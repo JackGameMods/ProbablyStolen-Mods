@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0.0",
+  "modId": "auto_trash_losing_tickets",
+  "targetModVersion": "1.2.3",
+  "description": "AutoTrashLosingTickets 開發與驗收測試資料集（涵蓋 1-indexed 刮刮樂格數、刮刮樂／彩券中獎判斷、trashcanInvElement 與 destroy 模式及邊界防護）",
+  "expectedScratcherSlots": [1, 2, 3],
+  "scratcherClassificationCases": [
+    { "id": "SCR-01", "hasStateTag": false, "identifier": "gold_watch",      "fullyScratched": true,  "scratcherCanRedeem": false, "lotteryCanRedeem": false, "expectedLosing": false, "note": "非刮刮樂物品不可誤判" },
+    { "id": "SCR-02", "hasStateTag": true,  "identifier": "scratcher_1",     "fullyScratched": false, "scratcherCanRedeem": false, "lotteryCanRedeem": false, "expectedLosing": false, "note": "尚未刮完的刮刮樂必須保留" },
+    { "id": "SCR-03", "hasStateTag": true,  "identifier": "scratcher_1",     "fullyScratched": true,  "scratcherCanRedeem": true,  "lotteryCanRedeem": false, "expectedLosing": false, "note": "已刮完的中獎刮刮樂（ScratcherHelper.CanRedeemPrize）必須保留" },
+    { "id": "SCR-04", "hasStateTag": true,  "identifier": "scratcher_1",     "fullyScratched": true,  "scratcherCanRedeem": false, "lotteryCanRedeem": true,  "expectedLosing": false, "note": "可透過 LotteryHelper 兌獎的刮刮樂必須保留" },
+    { "id": "SCR-05", "hasStateTag": true,  "identifier": "scratcher_1",     "fullyScratched": true,  "scratcherCanRedeem": false, "lotteryCanRedeem": false, "expectedLosing": true,  "note": "已刮完且未中獎刮刮樂應判定為未中獎" },
+    { "id": "SCR-06", "hasStateTag": false, "identifier": "bonus_scratcher", "fullyScratched": true,  "scratcherCanRedeem": false, "lotteryCanRedeem": false, "expectedLosing": true,  "note": "無狀態標籤但 identifier 含 scratch 且已刮完未中獎 -> 備援判定成立" }
+  ],
+  "lotteryClassificationCases": [
+    { "id": "LOT-01", "hasLotteryTag": false, "hasWinningTag": false, "canRedeem": false, "spritePath": "lottery_old", "expectedLosing": false, "note": "非彩券物品不可誤判" },
+    { "id": "LOT-02", "hasLotteryTag": true,  "hasWinningTag": false, "canRedeem": false, "spritePath": "lottery",     "expectedLosing": false, "note": "尚未開獎彩券（spritePath != lottery_old）必須保留" },
+    { "id": "LOT-03", "hasLotteryTag": true,  "hasWinningTag": true,  "canRedeem": false, "spritePath": "lottery_old", "expectedLosing": false, "note": "帶有 LOTTERY_IS_WINNING_TAG 的中獎彩券必須保留" },
+    { "id": "LOT-04", "hasLotteryTag": true,  "hasWinningTag": false, "canRedeem": true,  "spritePath": "lottery_old", "expectedLosing": false, "note": "LotteryHelper.CanRedeemPrize == true 的中獎彩券必須保留" },
+    { "id": "LOT-05", "hasLotteryTag": true,  "hasWinningTag": false, "canRedeem": false, "spritePath": "lottery_old", "expectedLosing": true,  "note": "已開獎（lottery_old）且未中獎彩券應判定為未中獎" }
+  ],
+  "disposalEdgeCases": [
+    { "id": "DSP-01", "owned": true,  "inTrashcan": false, "inTrashSlot": false, "destroyInstead": false, "trashcanFreeSlots": 3, "expectedAction": "moved_to_trashcan", "note": "預設模式：移入 trashcanInvElement（不可誤丟 trashInvElement）" },
+    { "id": "DSP-02", "owned": true,  "inTrashcan": false, "inTrashSlot": false, "destroyInstead": true,  "trashcanFreeSlots": 3, "expectedAction": "destroyed",         "note": "開啟 destroy_instead_of_trash：直接銷毀" },
+    { "id": "DSP-03", "owned": false, "inTrashcan": false, "inTrashSlot": false, "destroyInstead": false, "trashcanFreeSlots": 3, "expectedAction": "skipped",           "note": "未購買的顧客／櫃檯票券不可動" },
+    { "id": "DSP-04", "owned": true,  "inTrashcan": true,  "inTrashSlot": false, "destroyInstead": true,  "trashcanFreeSlots": 3, "expectedAction": "skipped",           "note": "已在 trashcanInvElement 的票券不可重複處理或銷毀" },
+    { "id": "DSP-05", "owned": true,  "inTrashcan": false, "inTrashSlot": true,  "destroyInstead": true,  "trashcanFreeSlots": 3, "expectedAction": "skipped",           "note": "已在 trashInvElement 的票券不可重複處理" },
+    { "id": "DSP-06", "owned": true,  "inTrashcan": false, "inTrashSlot": false, "destroyInstead": false, "trashcanFreeSlots": 0, "expectedAction": "kept_full_trash",   "note": "垃圾桶已滿且未開直接銷毀：安全保留於原地不崩潰" }
+  ],
+  "scratcherFinishFlowCases": [
+    { "id": "FLW-01", "trashScratchers": true,  "reward": 50, "fullyScratched": true,  "canRedeem": true,  "uiOpen": true,  "expectedOutcome": "keep",            "note": "中獎（reward > 0）不排入清理" },
+    { "id": "FLW-02", "trashScratchers": true,  "reward": 0,  "fullyScratched": false, "canRedeem": false, "uiOpen": true,  "expectedOutcome": "keep",            "note": "未刮完不排入清理" },
+    { "id": "FLW-03", "trashScratchers": true,  "reward": 0,  "fullyScratched": true,  "canRedeem": false, "uiOpen": true,  "expectedOutcome": "queue_for_close", "note": "UI 開啟中刮完未中獎 -> 暫存 _pendingScratcher 待關閉視窗時處理" },
+    { "id": "FLW-04", "trashScratchers": true,  "reward": 0,  "fullyScratched": true,  "canRedeem": false, "uiOpen": false, "expectedOutcome": "dispose_now",     "note": "UI 已關閉時觸發未中獎 -> 立即清理" },
+    { "id": "FLW-05", "trashScratchers": false, "reward": 0,  "fullyScratched": true,  "canRedeem": false, "uiOpen": false, "expectedOutcome": "keep",            "note": "關閉 trash_losing_scratchers -> 保留不清理" }
+  ],
+  "requiredLocalizationKeys": [
+    "__locale_probe__",
+    "config_scratchers", "config_scratchers_desc",
+    "config_lottery", "config_lottery_desc",
+    "config_destroy", "config_destroy_desc",
+    "config_quick_scratch", "config_quick_scratch_desc",
+    "config_auto_close_losing", "config_auto_close_losing_desc"
+  ]
+}

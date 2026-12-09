@@ -1,0 +1,10 @@
+# English (en) Localization for Auto Appraisal
+__locale_probe__,en
+cfg_enabled,Enable Auto Appraisal
+cfg_enabled_desc,Automatically pre-fill the appraisal value into the appraisal input box when inspecting an appraisal item.
+cfg_optimal,Use Optimal Quote (+5% Perfect Cap)
+cfg_optimal_desc,Pre-fill the highest quote that still achieves Perfect grade (105% of base value) to maximize appraisal fee; disable to fill exact base value.
+cfg_ultimate_lazy,Ultimate Lazy Mode (Instant Appraisal + Auto-Preselect Defects)
+cfg_ultimate_lazy_desc,When enabled, inspecting an appraisal item completes the appraisal without opening the panel, and confront panels for cigarettes, stamps, and injectors automatically pre-select the exact single-choice defect.
+cfg_dblclick_inspect,Double-Click Inspectable Items with Magnifier
+cfg_dblclick_inspect_desc,While you own a Magnifier in the store, double-clicking any inspectable item (appraisal items, cigarettes, stamps, injectors, etc.) opens inspection directly without dragging the Magnifier.

@@ -1,0 +1,58 @@
+# Probably Stolen Mods — 深空當鋪：可能是偷的 模組全集
+
+> ⭐ **喜歡這些模組嗎？歡迎在右上角按一顆 Star 支持作者持續開發與維護！**  
+> ⭐ **Enjoying these mods? Please consider giving this repository a Star to support ongoing development!**
+
+本專案收錄作者 **JackGameMods** 為 Steam 遊戲 **《深空當鋪：可能是偷的》（Probably Stolen，AppID: `4348910`）** 製作與維護的所有開源模組，全部支援繁體中文、簡體中文與英文，並以安全合規、零多餘權限為原則設計。
+
+This repository hosts all open-source mods created and maintained by **JackGameMods** for **Probably Stolen** (Steam AppID `4348910`), featuring Traditional Chinese, Simplified Chinese, and English localization.
+
+---
+
+## 📦 模組一覽 | Mod Catalog
+
+| 模組名稱 (中文 / English) | 版本 | 功能簡介 / Summary | 原始碼 | Steam 創意工坊 |
+| :--- | :---: | :--- | :---: | :---: |
+| **水商一條龍：全自動淨水與定量售水**<br>All-in-One Water System | `v0.9.4` | 水龍頭自動補水淨化、儲水桶／淨水器／集水器／蒸發器／水耕系統全自動水務物流、六階純度顯色、直接倒水與試劑檢測、可調容量專用售水壺。<br>Full water automation suite (faucet, tanks, purifiers, moisture farms, evaporators, hydroponics), 6-tier vivid water colors, direct pour/testing, and customizable sales jug. | [Folder](./mods/AllInOneWaterSystem) | [Workshop #3852779224](https://steamcommunity.com/sharedfiles/filedetails/?id=3852779224) |
+| **桌面香水快捷按鈕**<br>Desk Perfume Button | `v1.2.7` | 在櫃檯電話下方加入立體香水快捷按鈕（+25% 費洛蒙 / +15% 自動補充與神經活性），點擊即可噴霧使用。<br>Adds standing quick-spray perfume buttons below the desk phone (+25% pheromone / +15% self-refill & neuroactive) with spray mist feedback. | [Folder](./mods/DeskPerfumeButton) | [Workshop #3852791583](https://steamcommunity.com/sharedfiles/filedetails/?id=3852791583) |
+| **櫥窗拒絕銷贓暗燈**<br>Reject Fence Lamp | `v1.2.3` | 牆面展示櫃下方新增三色指示燈開關盒，可自由拒收小偷、扒手與慣竊並自動重抽正常顧客。<br>Adds a 3-bulb switchbox under the wall showcase to block food thieves, petty thieves, and thieves with automatic normal-customer re-roll. | [Folder](./mods/RejectFenceLamp) | [Workshop #3852791631](https://steamcommunity.com/sharedfiles/filedetails/?id=3852791631) |
+| **自動鑑定**<br>Auto Appraisal | `v1.3.0` | 開啟鑑定視窗時自動填入最佳 +5% 完美價格或基準價，並可啟用極致懶人模式直接完成鑑定。<br>Pre-fills optimal +5% perfect cap or base value in appraisal UI, with an optional Ultimate Lazy Mode to auto-complete appraisal. | [Folder](./mods/AutoFillAppraisal) | [Workshop #3852826213](https://steamcommunity.com/sharedfiles/filedetails/?id=3852826213) |
+| **快速電話**<br>Instant Phone Call | `v1.0.2` | 跳過電話響鈴與接聽延遲，直接開啟商店／黑市介面並快轉安全開場白至選項。<br>Skips phone ringing/pickup delay, opens Commissary & Wild Network UI directly, and skips safe greeting lines to choices. | [Folder](./mods/InstantPhoneCall) | [Workshop #3852826306](https://steamcommunity.com/sharedfiles/filedetails/?id=3852826306) |
+| **櫃檯風險物暫停自動叫客**<br>Counter Risk Auto-Call Guard | `v1.0.0` | 櫃檯上還留有贓物或違禁品時自動暫停叫下一位客人，避免忘記收起來被查水表。<br>Automatically pauses auto-calling the next customer whenever stolen goods or contraband remain on the counter. | [Folder](./mods/CounterRiskAutoCallGuard) | [Workshop #3852826392](https://steamcommunity.com/sharedfiles/filedetails/?id=3852826392) |
+| **贓物與違禁品優先入暗格**<br>Smuggler Priority Transfer | `v1.3.0` | 快速搬運時自動將違禁品、贓物與含風險物的未上鎖容器優先送進走私暗格。<br>Routes contraband, stolen goods, and unlocked risky containers into Smuggler Bays first during quick transfers. | [Folder](./mods/SmugglerPriorityTransfer) | [Workshop #3852826480](https://steamcommunity.com/sharedfiles/filedetails/?id=3852826480) |
+| **一鍵刮刮樂與清理**<br>One-Click Scratch & Trash | `v1.2.3` | 開啟、空白鍵或右鍵瞬間刮開刮刮樂，並自動將沒中獎的刮刮樂與已開獎未中獎彩券丟進垃圾桶。<br>Instant scratcher reveal (open / Space / Right-Click) and auto-trashes losing scratchers and drawn losing lottery tickets. | [Folder](./mods/AutoTrashLosingTickets) | [Workshop #3852826555](https://steamcommunity.com/sharedfiles/filedetails/?id=3852826555) |
+| **雙擊開上鎖箱**<br>Double-Click Unlock Crate | `v1.0.1` | 雙擊上鎖箱子自動消耗一張對應等級、贓物熱度最高的鑰匙卡開箱（相容鑰匙卡堆疊模組）。<br>Double-clicking a locked crate auto-consumes 1 matching keycard with the highest stolen heat (`KeycardStack` compatible). | [Folder](./mods/AutoUnlockWithHotKeycard) | [Workshop #3852826646](https://steamcommunity.com/sharedfiles/filedetails/?id=3852826646) |
+
+---
+
+## 🚀 安裝方式 | Installation
+
+### 方式一：Steam 創意工坊（推薦）
+直接點擊上方表格的 **Steam 創意工坊** 連結訂閱，進入遊戲後在模組管理員勾選啟用即可。
+
+### 方式二：自行編譯（開發者）
+1. Clone 本專案：
+   ```powershell
+   git clone https://github.com/JackGameMods/ProbablyStolen-Mods.git
+   cd ProbablyStolen-Mods
+   ```
+2. 編譯單一模組並執行安全掃描稽核（或加 `-Deploy` 部署到本機遊戲 `Mods/`）：
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\mods\AllInOneWaterSystem\build.ps1 -Audit
+   ```
+3. 一次執行全部模組的驗收測試：
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\run-all-tests.ps1
+   ```
+
+---
+
+## 🐛 問題回報與建議 | Issues & Feedback
+
+遇到 Bug、相容性問題或有新功能點子？歡迎直接在本專案的 [Issues](https://github.com/JackGameMods/ProbablyStolen-Mods/issues) 回報！
+
+---
+
+## 📄 授權條款 | License
+
+本專案所有模組均採用 [MIT License](./LICENSE) 開源授權。

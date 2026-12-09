@@ -1,0 +1,11 @@
+# Simplified Chinese (zh) Localization for Counter Risk Auto-Call Guard
+__locale_probe__,zh
+cfg_enabled,启用柜台风险物防误叫客
+cfg_enabled_desc,送走客人时，若柜台上仍有未收起的赃物或违禁品，自动暂停叫下一位客人。
+cfg_pause_stolen,桌上有赃物时暂停自动叫号
+cfg_pause_stolen_desc,送走客人时，若柜台（含未上锁容器内）仍有赃物，暂停自动呼叫下一位客人，避免安检员进门抓包。
+cfg_pause_contraband,桌上有违禁品时暂停自动叫号
+cfg_pause_contraband_desc,送走客人时，若柜台（含未上锁容器内）仍有违禁品，暂停自动呼叫下一位客人。
+cfg_check_containers,检查未上锁容器内容物
+cfg_check_containers_desc,一并检查放在柜台上且未上锁的容器（如箱子、瓶罐）内部是否装有赃物或违禁品。
+notify_paused_autocall,柜台仍有赃物／违禁品，已暂停自动叫号

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>auto_fill_appraisal</ID>
+  <Name>自動鑑定 | Auto Appraisal</Name>
+  <Author>JackGameMods</Author>
+  <ModVersion>1.3.0</ModVersion>
+  <Description>檢視鑑定委託物品時自動預填最優報價（標價 +5%，維持完美評級且鑑定費最高）；持有放大鏡時支援雙擊可檢視物品（含委託品、香菸、郵票、注射器等）直接開啟檢視；另可於設定開啟「究極偷懶模式」，委託品免開介面直接完成鑑定，且香菸／郵票／注射器對質面板會自動單選預勾正確瑕疵。 | Auto-fills optimal +5% perfect-grade appraisal quotes, lets you double-click any inspectable item (appraisal items, cigarettes, stamps, injectors) while owning a Magnifier, and offers an optional Ultimate Lazy Mode to finish appraisals without opening the panel and auto-preselect the exact single-choice defect on confront panels.</Description>
+  <GameVersions />
+  <Prerequisites />
+  <Assemblies>
+    <Assembly>AutoFillAppraisal.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Manifest>

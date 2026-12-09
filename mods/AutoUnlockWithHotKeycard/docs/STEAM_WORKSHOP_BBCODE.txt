@@ -1,0 +1,15 @@
+[h1]Double-Click Unlock Crate[/h1]
+
+Unlock owned locked crates with a single double-click—no more hunting through storage for the right keycard.
+
+[h3]Features[/h3]
+[list]
+[*][b]Automatic Hottest-Card Selection:[/b] Double-clicking an owned locked crate finds matching keycards in your store and consumes the one with the highest stolen heat first, then opens the crate right away.
+[*][b]KeycardStack Compatible:[/b] Properly consumes only 1 card from a stack instead of the entire stack.
+[*][b]Safe Defaults & Custom Options:[/b] Toggle clean keycard fallback, Command master keycard fallback (off by default), and whether to search inside Smuggler Bays.
+[/list]
+
+[h3]Languages[/h3]
+[list]
+[*]English, Traditional Chinese, and Simplified Chinese.
+[/list]

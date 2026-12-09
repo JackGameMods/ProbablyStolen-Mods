@@ -1,0 +1,14 @@
+# English (en) Localization for Smuggler Priority Transfer
+__locale_probe__,en
+cfg_enabled,Enable Smuggler Priority Transfer
+cfg_enabled_desc,When clicking Transfer All Items, route stolen goods and contraband into owned Smuggler Bays first.
+cfg_contraband,Prioritize Contraband
+cfg_contraband_desc,Route contraband items into Smuggler Bays first.
+cfg_stolen,Prioritize Stolen Goods
+cfg_stolen_desc,Route stolen items into Smuggler Bays first.
+cfg_containers,Check Unlocked Container Contents
+cfg_containers_desc,Route unlocked containers holding contraband or stolen goods into Smuggler Bays first when they fit.
+cfg_high_risk,High-Risk Items First
+cfg_high_risk_desc,When Smuggler Bay space is limited, prioritize higher contraband levels and higher-penalty stolen goods first.
+cfg_keep_overflow,Keep Overflow on Counter
+cfg_keep_overflow_desc,When enabled, contraband and stolen goods that do not fit in Smuggler Bays remain on the counter instead of entering normal storage.

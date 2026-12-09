@@ -1,0 +1,10 @@
+# English (en) Localization for Double-Click Unlock Crate
+__locale_probe__,en
+cfg_enabled,Enable Double-Click Unlock Crate
+cfg_enabled_desc,When opening an owned locked crate, automatically consume the matching keycard with the highest stolen heat and open it.
+cfg_allow_clean,Fallback to Clean Keycards
+cfg_allow_clean_desc,If no stolen matching keycard is available, allow using a clean matching keycard to unlock.
+cfg_allow_cmd_fallback,Allow Command Keycard Fallback
+cfg_allow_cmd_fallback_desc,When no department-specific keycard is available, allow using a Command master keycard (off by default).
+cfg_search_smuggler,Include Keycards in Smuggler Bays
+cfg_search_smuggler_desc,Include keycards stored inside Smuggler Bays when searching (cards outside Smuggler Bays are still preferred on equal heat).

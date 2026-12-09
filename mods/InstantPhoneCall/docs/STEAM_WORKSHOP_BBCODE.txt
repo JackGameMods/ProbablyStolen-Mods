@@ -1,0 +1,16 @@
+[h1]Instant Phone Call[/h1]
+
+Makes calling contacts fast and snappy by removing phone ringing delays and repetitive intro lines.
+
+[h3]Features[/h3]
+[list]
+[*][b]Skip Ringing & Pickup Delay:[/b] Connects immediately when you dial any contact.
+[*][b]Direct Commissary & Wild Network Access:[/b] Calling the Commissary or Joe Wild opens the shop/upgrade UI straight away.
+[*][b]Skip Safe Intro Lines:[/b] Jumps straight to dialogue choices for other contacts while preserving cooldowns and important notifications.
+[*]Every feature can be toggled individually in mod settings.
+[/list]
+
+[h3]Languages[/h3]
+[list]
+[*]English, Traditional Chinese, and Simplified Chinese.
+[/list]

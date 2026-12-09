@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "1.0.0",
+  "modId": "auto_fill_appraisal",
+  "targetModVersion": "1.3.0",
+  "description": "AutoFillAppraisal 開發與驗收測試資料集（涵蓋 +5% 整數下取整邊界、原價模式、手動編輯鎖定、究極偷懶免開介面、放大鏡雙擊權限隔離與三類對質面板嚴格單選預勾）",
+  "quoteCalculationCases": [
+    { "id": "QUO-01", "baseValue": 0,      "useOptimal": true,  "expectedQuote": 0,       "note": "0 元異常值回傳 0 不預填" },
+    { "id": "QUO-02", "baseValue": 1,      "useOptimal": true,  "expectedQuote": 1,       "note": "1 * 105 / 100 = 1（整數下取整不低於原價）" },
+    { "id": "QUO-03", "baseValue": 19,     "useOptimal": true,  "expectedQuote": 19,      "note": "19 * 105 / 100 = 19（未滿 +1 臨界點）" },
+    { "id": "QUO-04", "baseValue": 20,     "useOptimal": true,  "expectedQuote": 21,      "note": "20 * 105 / 100 = 21（首次進位 +1 臨界點）" },
+    { "id": "QUO-05", "baseValue": 21,     "useOptimal": true,  "expectedQuote": 22,      "note": "21 * 105 / 100 = 22.05 -> 22" },
+    { "id": "QUO-06", "baseValue": 99,     "useOptimal": true,  "expectedQuote": 103,     "note": "99 * 105 / 100 = 103.95 -> 103（嚴格下取整，不可超 105% 掉評級）" },
+    { "id": "QUO-07", "baseValue": 100,    "useOptimal": true,  "expectedQuote": 105,     "note": "100 * 105 / 100 = 105" },
+    { "id": "QUO-08", "baseValue": 101,    "useOptimal": true,  "expectedQuote": 106,     "note": "101 * 105 / 100 = 106.05 -> 106" },
+    { "id": "QUO-09", "baseValue": 999999, "useOptimal": true,  "expectedQuote": 1049998, "note": "超大標價 999999 * 105 / 100 = 1049998" },
+    { "id": "QUO-10", "baseValue": 100,    "useOptimal": false, "expectedQuote": 100,     "note": "原價模式（useOptimal=false）精確填入 100" },
+    { "id": "QUO-11", "baseValue": 999999, "useOptimal": false, "expectedQuote": 999999,  "note": "原價模式超大值精確填入 999999" },
+    { "id": "QUO-12", "baseValue": -50,    "useOptimal": true,  "expectedQuote": 0,       "note": "負數標價防禦回傳 0" }
+  ],
+  "editingFieldGuardCases": [
+    { "id": "EDT-01", "enabled": true,  "isEditing": true,  "panelActive": true,  "quote": 105, "expectedShouldFill": false, "note": "玩家正在手動輸入估價框（isEditingAppraisalField=true）必須跳過，絕不覆蓋" },
+    { "id": "EDT-02", "enabled": true,  "isEditing": false, "panelActive": true,  "quote": 105, "expectedShouldFill": true,  "note": "非編輯狀態且面板開啟時正常預填" },
+    { "id": "EDT-03", "enabled": true,  "isEditing": false, "panelActive": false, "quote": 105, "expectedShouldFill": false, "note": "面板未開啟時不預填" },
+    { "id": "EDT-04", "enabled": false, "isEditing": false, "panelActive": true,  "quote": 105, "expectedShouldFill": false, "note": "總開關關閉時不預填" },
+    { "id": "EDT-05", "enabled": true,  "isEditing": false, "panelActive": true,  "quote": 0,   "expectedShouldFill": false, "note": "估價為 0（非鑑定委託品）時不預填" }
+  ],
+  "ultimateLazyModeCases": [
+    { "id": "LAZ-01", "enabled": true,  "lazyMode": true,  "isAppraisalItem": true,  "quote": 105, "expectedDirectEstimate": true,  "note": "究極偷懶開啟＋委託品：直接呼叫 OnEstimate 並關閉 UI（跳過開啟面板）" },
+    { "id": "LAZ-02", "enabled": true,  "lazyMode": false, "isAppraisalItem": true,  "quote": 105, "expectedDirectEstimate": false, "note": "究極偷懶關閉：維持一般開啟面板＋自動預填" },
+    { "id": "LAZ-03", "enabled": true,  "lazyMode": true,  "isAppraisalItem": false, "quote": 0,   "expectedDirectEstimate": false, "note": "非委託品（如香菸／郵票／注射器）：不可攔截，須照常開啟對質檢視介面" },
+    { "id": "LAZ-04", "enabled": false, "lazyMode": true,  "isAppraisalItem": true,  "quote": 105, "expectedDirectEstimate": false, "note": "總開關關閉時停用究極偷懶模式" }
+  ],
+  "magnifierDoubleClickCases": [
+    { "id": "MAG-01", "hasInspectableTag": true,  "hasContentWindow": false, "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": true,  "note": "持有合法放大鏡＋可檢視物品＋非容器：雙擊直接開啟檢視" },
+    { "id": "MAG-02", "hasInspectableTag": false, "hasContentWindow": false, "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "無 INSPECTABLE_TAG：不攔截雙擊" },
+    { "id": "MAG-03", "hasInspectableTag": true,  "hasContentWindow": true,  "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "帶內容視窗的容器物品：優先保留原版雙擊開啟容器行為" },
+    { "id": "MAG-04", "hasInspectableTag": true,  "hasContentWindow": false, "magnifierOwned": false, "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "未購買商店展示中的放大鏡：不算持有" },
+    { "id": "MAG-05", "hasInspectableTag": true,  "hasContentWindow": false, "magnifierOwned": true,  "magnifierLocked": true,  "magnifierInTrash": false, "expectedTrigger": false, "note": "上鎖狀態的放大鏡：不可使用" },
+    { "id": "MAG-06", "hasInspectableTag": true,  "hasContentWindow": false, "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": true,  "expectedTrigger": false, "note": "垃圾桶內的放大鏡：不可使用" }
+  ],
+  "confrontPreselectCases": [
+    { "id": "CNF-01", "itemType": "cigarette", "fiveOptionMode": true,  "flawIndices": [],        "expectedSelectedIndex": -1, "expectedSelectedCount": 0, "note": "香菸 5 選項模式－無瑕疵（真品）：不勾任何瑕疵" },
+    { "id": "CNF-02", "itemType": "cigarette", "fiveOptionMode": true,  "flawIndices": [2],       "expectedSelectedIndex": 2,  "expectedSelectedCount": 1, "note": "香菸 5 選項模式－單一瑕疵（封條 index 2）：精準單選 index 2" },
+    { "id": "CNF-03", "itemType": "cigarette", "fiveOptionMode": true,  "flawIndices": [1, 3, 4], "expectedSelectedIndex": 1,  "expectedSelectedCount": 1, "note": "香菸 5 選項模式－多重瑕疵：必須嚴格單選（僅勾首個匹配 index 1，總勾選數 == 1）" },
+    { "id": "CNF-04", "itemType": "cigarette", "fiveOptionMode": false, "flawIndices": [],        "expectedSelectedIndex": 0,  "expectedSelectedCount": 1, "note": "香菸單選項模式－無瑕疵（真品）：勾選 index 0" },
+    { "id": "CNF-05", "itemType": "cigarette", "fiveOptionMode": false, "flawIndices": [0],       "expectedSelectedIndex": -1, "expectedSelectedCount": 0, "note": "香菸單選項模式－有瑕疵：不勾選" },
+    { "id": "CNF-06", "itemType": "stamp",     "fiveOptionMode": true,  "flawIndices": [],        "expectedSelectedIndex": -1, "expectedSelectedCount": 0, "note": "郵票 5 選項模式－真品：不勾任何瑕疵" },
+    { "id": "CNF-07", "itemType": "stamp",     "fiveOptionMode": true,  "flawIndices": [4],       "expectedSelectedIndex": 4,  "expectedSelectedCount": 1, "note": "郵票 5 選項模式－單一瑕疵（晶片 index 4）：精準單選 index 4" },
+    { "id": "CNF-08", "itemType": "stamp",     "fiveOptionMode": true,  "flawIndices": [0, 2],    "expectedSelectedIndex": 0,  "expectedSelectedCount": 1, "note": "郵票 5 選項模式－多重瑕疵：嚴格單選首個匹配 index 0" },
+    { "id": "CNF-09", "itemType": "injector",  "fiveOptionMode": true,  "flawIndices": [],        "expectedSelectedIndex": -1, "expectedSelectedCount": 0, "note": "注射器 5 選項模式－真品：不勾任何瑕疵" },
+    { "id": "CNF-10", "itemType": "injector",  "fiveOptionMode": true,  "flawIndices": [3],       "expectedSelectedIndex": 3,  "expectedSelectedCount": 1, "note": "注射器 5 選項模式－單一瑕疵（管身 index 3）：精準單選 index 3" },
+    { "id": "CNF-11", "itemType": "injector",  "fiveOptionMode": true,  "flawIndices": [2, 4],    "expectedSelectedIndex": 2,  "expectedSelectedCount": 1, "note": "注射器 5 選項模式－多重瑕疵：嚴格單選首個匹配 index 2" },
+    { "id": "CNF-12", "itemType": "injector",  "fiveOptionMode": false, "flawIndices": [],        "expectedSelectedIndex": 0,  "expectedSelectedCount": 1, "note": "注射器單選項模式－真品：勾選 index 0" }
+  ],
+  "requiredLocalizationKeys": [
+    "__locale_probe__",
+    "cfg_enabled", "cfg_enabled_desc",
+    "cfg_optimal", "cfg_optimal_desc",
+    "cfg_ultimate_lazy", "cfg_ultimate_lazy_desc",
+    "cfg_dblclick_inspect", "cfg_dblclick_inspect_desc"
+  ]
+}

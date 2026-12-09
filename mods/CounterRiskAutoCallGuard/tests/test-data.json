@@ -1,0 +1,190 @@
+{
+  "schemaVersion": "1.0.0",
+  "modId": "counter_risk_autocall_guard",
+  "targetModVersion": "1.0.0",
+  "description": "CounterRiskAutoCallGuard 開發與驗收測試資料集（涵蓋櫃檯前後區、未上鎖／上鎖容器、走私暗格隔離、違禁品無效等級與開關組合邊緣測資）",
+  "contrabandActiveCases": [
+    { "id": "CB-01", "hasContrabandTag": false, "levelInt": 0, "levelString": "", "expectedActive": false, "note": "一般乾淨物品（無 CONTRABAND_ITEM_TAG）" },
+    { "id": "CB-02", "hasContrabandTag": true,  "levelInt": 1, "levelString": "CONTRABAND_LEVEL_LOW", "expectedActive": true, "note": "低階違禁品（level > 0）" },
+    { "id": "CB-03", "hasContrabandTag": true,  "levelInt": 3, "levelString": "CONTRABAND_LEVEL_HIGH", "expectedActive": true, "note": "高階違禁品（level = 3）" },
+    { "id": "CB-04", "hasContrabandTag": true,  "levelInt": 0, "levelString": "CONTRABAND_LEVEL_NONE", "expectedActive": false, "note": "已失效或無等級違禁品（CONTRABAND_LEVEL_NONE）不應誤判" },
+    { "id": "CB-05", "hasContrabandTag": true,  "levelInt": 0, "levelString": "", "expectedActive": true, "note": "有 CONTRABAND_ITEM_TAG 但未標明 NONE 時保守視為有效違禁品" }
+  ],
+  "counterRiskScenarios": [
+    {
+      "id": "CRG-01",
+      "name": "前後櫃檯全空或僅有乾淨物品 -> 不暫停叫號",
+      "enabled": true, "pauseOnStolen": true, "pauseOnContraband": true, "checkContainers": true, "callNextBefore": true,
+      "backItems": [
+        { "id": "watch", "owned": true, "stolen": false, "contraband": false, "locked": false, "smugglerBay": false, "children": [] }
+      ],
+      "frontItems": [
+        { "id": "vase", "owned": false, "stolen": false, "contraband": false, "locked": false, "smugglerBay": false, "children": [] }
+      ],
+      "expectedPause": false, "expectedNotify": false
+    },
+    {
+      "id": "CRG-02",
+      "name": "後櫃檯（賣家側）留有已購買贓物 -> 暫停自動叫號並通知",
+      "enabled": true, "pauseOnStolen": true, "pauseOnContraband": true, "checkContainers": true, "callNextBefore": true,
+      "backItems": [
+        { "id": "stolen_ring", "owned": true, "stolen": true, "contraband": false, "locked": false, "smugglerBay": false, "children": [] }
+      ],
+      "frontItems": [],
+      "expectedPause": true, "expectedNotify": true
+    },
+    {
+      "id": "CRG-03",
+      "name": "前櫃檯（顧客側）留有未購買違禁品 -> 暫停自動叫號",
+      "enabled": true, "pauseOnStolen": true, "pauseOnContraband": true, "checkContainers": true, "callNextBefore": true,
+      "backItems": [],
+      "frontItems": [
+        { "id": "illegal_chem", "owned": false, "stolen": false, "contraband": true, "locked": false, "smugglerBay": false, "children": [] }
+      ],
+      "expectedPause": true, "expectedNotify": true
+    },
+    {
+      "id": "CRG-04",
+      "name": "櫃檯上未上鎖容器內藏有贓物（check_containers=true） -> 暫停自動叫號",
+      "enabled": true, "pauseOnStolen": true, "pauseOnContraband": true, "checkContainers": true, "callNextBefore": true,
+      "backItems": [
+        {
+          "id": "crate_open", "owned": true, "stolen": false, "contraband": false, "locked": false, "smugglerBay": false,
+          "children": [
+            { "id": "hot_gem", "owned": true, "stolen": true, "contraband": false, "locked": false, "smugglerBay": false, "children": [] }
+          ]
+        }
+      ],
+      "frontItems": [],
+      "expectedPause": true, "expectedNotify": true
+    },
+    {
+      "id": "CRG-05",
+      "name": "櫃檯上已上鎖容器內藏有贓物與違禁品 -> 不暫停（安檢看不到上鎖箱內）",
+      "enabled": true, "pauseOnStolen": true, "pauseOnContraband": true, "checkContainers": true, "callNextBefore": true,
+      "backItems": [
+        {
+          "id": "locked_crate", "owned": true, "stolen": false, "contraband": false, "locked": true, "smugglerBay": false,
+          "children": [
+            { "id": "hot_gem", "owned": true, "stolen": true, "contraband": true, "locked": false, "smugglerBay": false, "children": [] }
+          ]
+        }
+      ],
+      "frontItems": [],
+      "expectedPause": false, "expectedNotify": false
+    },
+    {
+      "id": "CRG-06",
+      "name": "未上鎖大箱內套上鎖小盒，小盒內有贓物 -> 不暫停（跳過上鎖子節點）",
+      "enabled": true, "pauseOnStolen": true, "pauseOnContraband": true, "checkContainers": true, "callNextBefore": true,
+      "backItems": [
+        {
+          "id": "outer_box", "owned": true, "stolen": false, "contraband": false, "locked": false, "smugglerBay": false,
+          "children": [
+            {
+              "id": "inner_locked_box", "owned": true, "stolen": false, "contraband": false, "locked": true, "smugglerBay": false,
+              "children": [
+                { "id": "hidden_contraband", "owned": true, "stolen": false, "contraband": true, "locked": false, "smugglerBay": false, "children": [] }
+              ]
+            }
+          ]
+        }
+      ],
+      "frontItems": [],
+      "expectedPause": false, "expectedNotify": false
+    },
+    {
+      "id": "CRG-07",
+      "name": "已擁有的走私暗格放在櫃檯上且內裝違禁品 -> 忽略（安全隱藏）",
+      "enabled": true, "pauseOnStolen": true, "pauseOnContraband": true, "checkContainers": true, "callNextBefore": true,
+      "backItems": [
+        {
+          "id": "smuggler_bay", "owned": true, "stolen": false, "contraband": false, "locked": false, "smugglerBay": true,
+          "children": [
+            { "id": "illegal_chem", "owned": true, "stolen": true, "contraband": true, "locked": false, "smugglerBay": false, "children": [] }
+          ]
+        }
+      ],
+      "frontItems": [],
+      "expectedPause": false, "expectedNotify": false
+    },
+    {
+      "id": "CRG-08",
+      "name": "未購買的走私暗格在櫃檯且內含贓物 -> 仍視為未隱藏容器觸發暫停",
+      "enabled": true, "pauseOnStolen": true, "pauseOnContraband": true, "checkContainers": true, "callNextBefore": true,
+      "backItems": [],
+      "frontItems": [
+        {
+          "id": "smuggler_bay", "owned": false, "stolen": false, "contraband": false, "locked": false, "smugglerBay": true,
+          "children": [
+            { "id": "hot_gem", "owned": false, "stolen": true, "contraband": false, "locked": false, "smugglerBay": false, "children": [] }
+          ]
+        }
+      ],
+      "expectedPause": true, "expectedNotify": true
+    },
+    {
+      "id": "CRG-09",
+      "name": "關閉 check_containers -> 未上鎖容器內贓物不觸發暫停",
+      "enabled": true, "pauseOnStolen": true, "pauseOnContraband": true, "checkContainers": false, "callNextBefore": true,
+      "backItems": [
+        {
+          "id": "crate_open", "owned": true, "stolen": false, "contraband": false, "locked": false, "smugglerBay": false,
+          "children": [
+            { "id": "hot_gem", "owned": true, "stolen": true, "contraband": false, "locked": false, "smugglerBay": false, "children": [] }
+          ]
+        }
+      ],
+      "frontItems": [],
+      "expectedPause": false, "expectedNotify": false
+    },
+    {
+      "id": "CRG-10",
+      "name": "僅開 pause_on_contraband（關閉 pause_on_stolen）-> 純贓物不暫停",
+      "enabled": true, "pauseOnStolen": false, "pauseOnContraband": true, "checkContainers": true, "callNextBefore": true,
+      "backItems": [
+        { "id": "stolen_ring", "owned": true, "stolen": true, "contraband": false, "locked": false, "smugglerBay": false, "children": [] }
+      ],
+      "frontItems": [],
+      "expectedPause": false, "expectedNotify": false
+    },
+    {
+      "id": "CRG-11",
+      "name": "僅開 pause_on_stolen（關閉 pause_on_contraband）-> 純違禁品不暫停",
+      "enabled": true, "pauseOnStolen": true, "pauseOnContraband": false, "checkContainers": true, "callNextBefore": true,
+      "backItems": [
+        { "id": "illegal_chem", "owned": true, "stolen": false, "contraband": true, "locked": false, "smugglerBay": false, "children": [] }
+      ],
+      "frontItems": [],
+      "expectedPause": false, "expectedNotify": false
+    },
+    {
+      "id": "CRG-12",
+      "name": "總開關 enabled=false -> 即使滿桌違禁品與贓物也不介入",
+      "enabled": false, "pauseOnStolen": true, "pauseOnContraband": true, "checkContainers": true, "callNextBefore": true,
+      "backItems": [
+        { "id": "illegal_chem", "owned": true, "stolen": true, "contraband": true, "locked": false, "smugglerBay": false, "children": [] }
+      ],
+      "frontItems": [],
+      "expectedPause": false, "expectedNotify": false
+    },
+    {
+      "id": "CRG-13",
+      "name": "玩家原本就關閉自動叫號（callNextWhenPossible=false） -> 不重複跳通知",
+      "enabled": true, "pauseOnStolen": true, "pauseOnContraband": true, "checkContainers": true, "callNextBefore": false,
+      "backItems": [
+        { "id": "stolen_ring", "owned": true, "stolen": true, "contraband": false, "locked": false, "smugglerBay": false, "children": [] }
+      ],
+      "frontItems": [],
+      "expectedPause": false, "expectedNotify": false
+    }
+  ],
+  "requiredLocalizationKeys": [
+    "__locale_probe__",
+    "cfg_enabled", "cfg_enabled_desc",
+    "cfg_pause_stolen", "cfg_pause_stolen_desc",
+    "cfg_pause_contraband", "cfg_pause_contraband_desc",
+    "cfg_check_containers", "cfg_check_containers_desc",
+    "notify_paused_autocall"
+  ]
+}

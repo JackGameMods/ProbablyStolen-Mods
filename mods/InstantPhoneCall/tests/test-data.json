@@ -1,0 +1,119 @@
+{
+  "schemaVersion": "1.0.0",
+  "modId": "instant_phone_call",
+  "targetModVersion": "1.0.2",
+  "description": "InstantPhoneCall 開發與驗收測試資料集（涵蓋響鈴計時歸零、福利社／喬懷爾德直開路由與安全跳過開場白狀態機，確保含 startAction/endAction 副作用或無選項通知絕不被跳過）",
+  "ringingBypassCases": [
+    { "id": "RNG-01", "initialCallTimer": 3.5, "expectedCallTimer": 0.0,   "note": "StartCalling Postfix 立即將 callTimerRoll 歸零" },
+    { "id": "RNG-02", "initialCallTimer": 0.0, "expectedCallTimer": 0.0,   "note": "原為 0 時維持 0" },
+    { "id": "SEQ-01", "initialSeqTimer":  1.2, "expectedSeqTimer":  0.001, "note": "StartPhoneDialogSequence Postfix 將 sequenceTimer 壓縮至 0.001s" }
+  ],
+  "directOpenRoutingCases": [
+    { "id": "DIR-01", "enabled": true,  "directCommissary": true,  "directWild": true,  "funcId": "Commissary", "hasCommissaryUI": true,  "expectedAction": "OPEN_COMMISSARY", "note": "福利社直開：關閉電話並開啟 CommissaryUI" },
+    { "id": "DIR-02", "enabled": true,  "directCommissary": false, "directWild": true,  "funcId": "Commissary", "hasCommissaryUI": true,  "expectedAction": "PASSTHROUGH",     "note": "關閉福利社直開時走原版通話流程" },
+    { "id": "DIR-03", "enabled": true,  "directCommissary": true,  "directWild": true,  "funcId": "Commissary", "hasCommissaryUI": false, "expectedAction": "PASSTHROUGH",     "note": "CommissaryUIManager.Instance 為 null 時安全退回原版" },
+    { "id": "DIR-04", "enabled": true,  "directCommissary": true,  "directWild": true,  "funcId": "Wild",       "hasCommissaryUI": true,  "expectedAction": "OPEN_WILD",       "note": "喬・懷爾德直開：直接開啟 WildNetworkUI 並收起電話" },
+    { "id": "DIR-05", "enabled": true,  "directCommissary": true,  "directWild": false, "funcId": "Wild",       "hasCommissaryUI": true,  "expectedAction": "PASSTHROUGH",     "note": "關閉喬・懷爾德直開時走原版對話" },
+    { "id": "DIR-06", "enabled": true,  "directCommissary": true,  "directWild": true,  "funcId": "WaterDealer","hasCommissaryUI": true,  "expectedAction": "PASSTHROUGH",     "note": "一般聯絡人不攔截直開，交給對話與開場白快轉" },
+    { "id": "DIR-07", "enabled": false, "directCommissary": true,  "directWild": true,  "funcId": "Commissary", "hasCommissaryUI": true,  "expectedAction": "PASSTHROUGH",     "note": "總開關關閉時完全放行" }
+  ],
+  "dialogueFastForwardCases": [
+    {
+      "id": "DLG-01",
+      "name": "空對話（null）防禦",
+      "nodes": [],
+      "cyclic": false,
+      "expectedResultIndex": -1
+    },
+    {
+      "id": "DLG-02",
+      "name": "首句即含選項（0 步直達）",
+      "nodes": [
+        { "hasChoices": true, "hasStartAction": false, "hasEndAction": false }
+      ],
+      "cyclic": false,
+      "expectedResultIndex": 0
+    },
+    {
+      "id": "DLG-03",
+      "name": "單句純問候（無 startAction/endAction）-> 直達選項節點 1",
+      "nodes": [
+        { "hasChoices": false, "hasStartAction": false, "hasEndAction": false },
+        { "hasChoices": true,  "hasStartAction": false, "hasEndAction": false }
+      ],
+      "cyclic": false,
+      "expectedResultIndex": 1
+    },
+    {
+      "id": "DLG-04",
+      "name": "多句純問候（3 句無副作用）-> 直達選項節點 3",
+      "nodes": [
+        { "hasChoices": false, "hasStartAction": false, "hasEndAction": false },
+        { "hasChoices": false, "hasStartAction": false, "hasEndAction": false },
+        { "hasChoices": false, "hasStartAction": false, "hasEndAction": false },
+        { "hasChoices": true,  "hasStartAction": false, "hasEndAction": false }
+      ],
+      "cyclic": false,
+      "expectedResultIndex": 3
+    },
+    {
+      "id": "DLG-05",
+      "name": "首句含 startAction 副作用 -> 嚴格禁止跳過（回傳 root 0）",
+      "nodes": [
+        { "hasChoices": false, "hasStartAction": true,  "hasEndAction": false },
+        { "hasChoices": true,  "hasStartAction": false, "hasEndAction": false }
+      ],
+      "cyclic": false,
+      "expectedResultIndex": 0
+    },
+    {
+      "id": "DLG-06",
+      "name": "首句含 endAction 副作用 -> 嚴格禁止跳過（回傳 root 0）",
+      "nodes": [
+        { "hasChoices": false, "hasStartAction": false, "hasEndAction": true  },
+        { "hasChoices": true,  "hasStartAction": false, "hasEndAction": false }
+      ],
+      "cyclic": false,
+      "expectedResultIndex": 0
+    },
+    {
+      "id": "DLG-07",
+      "name": "中段節點含 startAction 副作用 -> 嚴格禁止跳過（回傳 root 0）",
+      "nodes": [
+        { "hasChoices": false, "hasStartAction": false, "hasEndAction": false },
+        { "hasChoices": false, "hasStartAction": true,  "hasEndAction": false },
+        { "hasChoices": true,  "hasStartAction": false, "hasEndAction": false }
+      ],
+      "cyclic": false,
+      "expectedResultIndex": 0
+    },
+    {
+      "id": "DLG-08",
+      "name": "純通知／冷卻對話（全程無任何選項）-> 完整保留（回傳 root 0）",
+      "nodes": [
+        { "hasChoices": false, "hasStartAction": false, "hasEndAction": false },
+        { "hasChoices": false, "hasStartAction": false, "hasEndAction": false }
+      ],
+      "cyclic": false,
+      "expectedResultIndex": 0
+    },
+    {
+      "id": "DLG-09",
+      "name": "環狀對話圖防死迴圈（guard < 16）-> 安全中止並回傳 root 0",
+      "nodes": [
+        { "hasChoices": false, "hasStartAction": false, "hasEndAction": false },
+        { "hasChoices": false, "hasStartAction": false, "hasEndAction": false }
+      ],
+      "cyclic": true,
+      "expectedResultIndex": 0
+    }
+  ],
+  "requiredLocalizationKeys": [
+    "__locale_probe__",
+    "cfg_enabled", "cfg_enabled_desc",
+    "cfg_skip_ringing", "cfg_skip_ringing_desc",
+    "cfg_direct_commissary", "cfg_direct_commissary_desc",
+    "cfg_direct_wild", "cfg_direct_wild_desc",
+    "cfg_skip_intro", "cfg_skip_intro_desc"
+  ]
+}

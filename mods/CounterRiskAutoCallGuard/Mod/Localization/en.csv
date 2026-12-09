@@ -1,0 +1,11 @@
+# English (en) Localization for Counter Risk Auto-Call Guard
+__locale_probe__,en
+cfg_enabled,Enable Counter Risk Auto-Call Guard
+cfg_enabled_desc,Automatically pause calling the next customer when stolen goods or contraband remain on the counter.
+cfg_pause_stolen,Pause Auto-Call on Stolen Goods
+cfg_pause_stolen_desc,Pause auto-calling the next customer when stolen items remain on the counter (including inside unlocked containers).
+cfg_pause_contraband,Pause Auto-Call on Contraband
+cfg_pause_contraband_desc,Pause auto-calling the next customer when contraband remains on the counter (including inside unlocked containers).
+cfg_check_containers,Check Unlocked Container Contents
+cfg_check_containers_desc,Also inspect unlocked containers (boxes, bottles, etc.) left on the counter for stolen goods or contraband.
+notify_paused_autocall,Auto-call paused: stolen goods or contraband left on counter

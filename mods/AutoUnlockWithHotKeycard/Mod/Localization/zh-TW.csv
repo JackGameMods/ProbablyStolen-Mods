@@ -1,0 +1,10 @@
+# Traditional Chinese (zh-TW) Localization for Double-Click Unlock Crate
+__locale_probe__,zh
+cfg_enabled,啟用雙擊開上鎖箱
+cfg_enabled_desc,點開上鎖物資箱時，自動從店內尋找對應門禁卡開鎖（優先消耗贓物度最高的卡）。
+cfg_allow_clean,無贓物卡時使用乾淨門禁卡
+cfg_allow_clean_desc,若店內沒有帶贓物標籤的對應門禁卡，是否自動改用一般乾淨的對應門禁卡開鎖。
+cfg_allow_cmd_fallback,允許改用萬用指揮卡（Command）
+cfg_allow_cmd_fallback_desc,當店內沒有該部門專屬門禁卡時，是否允許改用萬用的指揮部門禁卡開鎖（預設關閉，避免誤耗指揮卡）。
+cfg_search_smuggler,包含走私暗格內的門禁卡
+cfg_search_smuggler_desc,搜尋門禁卡時是否一併包含放在走私暗格裡的卡片（同贓物度時仍會優先消耗放在暗格外的卡片）。

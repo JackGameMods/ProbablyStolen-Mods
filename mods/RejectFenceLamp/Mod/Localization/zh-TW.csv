@@ -1,0 +1,18 @@
+# Traditional Chinese (zh-TW) Localization for Reject Fence Lamp
+__locale_probe__,zh
+cfg_enabled,啟用櫥窗拒絕銷贓暗燈
+cfg_enabled_desc,在櫥窗正下方顯示三盞拒絕暗號燈，用來拒絕不想接待的銷贓人類型。
+cfg_reject_food,拒絕 1 號銷贓人（食物竊賊）
+cfg_reject_food_desc,點亮 1 號紅燈暗號，拒絕食物竊賊進店。
+cfg_reject_petty,拒絕 2 號銷贓人（慣竊）
+cfg_reject_petty_desc,點亮 2 號紅燈暗號，拒絕慣竊進店。
+cfg_reject_thief,拒絕 3 號銷贓人（職業大盜）
+cfg_reject_thief_desc,點亮 3 號紅燈暗號，拒絕職業大盜進店。
+cfg_offset_x,暗燈水平位置微調（X）
+cfg_offset_x_desc,調整櫥窗下方拒絕暗燈列的水平偏移像素。
+cfg_offset_y,暗燈垂直位置微調（Y）
+cfg_offset_y_desc,調整櫥窗下方拒絕暗燈列的垂直偏移像素。
+notify_reject_on,已點亮拒絕暗號：不再接待「{0}」
+notify_reject_off,已關閉拒絕暗號：恢復接待「{0}」
+tip_allowed,允許進店
+tip_rejected,已拒絕

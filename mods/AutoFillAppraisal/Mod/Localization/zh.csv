@@ -1,0 +1,10 @@
+# Simplified Chinese (zh) Localization for Auto Appraisal
+__locale_probe__,zh
+cfg_enabled,启用自动鉴定预填估价
+cfg_enabled_desc,开启鉴定物品面板时，自动在估价输入框中预先填入该物品的鉴定金额。
+cfg_optimal,使用最优报价（+5% 满评级上限）
+cfg_optimal_desc,开启时填入不影响完美评级的最高金额（标价 × 105%）以最大化鉴定费；关闭时则填入原标价。
+cfg_ultimate_lazy,究极偷懒模式（免开界面直接完成鉴定＋自动预选瑕疵）
+cfg_ultimate_lazy_desc,开启后，检视鉴定委托物品时免开面板直接完成鉴定；检视香烟／邮票／注射器等真伪鉴定对质面板时，也会自动单选预勾正确瑕疵项目。
+cfg_dblclick_inspect,持有放大镜时双击可鉴定物品直接打开检视
+cfg_dblclick_inspect_desc,只要店内拥有放大镜，双击鉴定委托物品、香烟、邮票等可检视物品即可直接打开检视（无须手动拖拽放大镜）。

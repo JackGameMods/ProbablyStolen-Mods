@@ -1,0 +1,10 @@
+# Traditional Chinese (zh-TW) Localization for Auto Appraisal
+__locale_probe__,zh
+cfg_enabled,啟用自動鑑定預填估價
+cfg_enabled_desc,開啟鑑定物品面板時，自動在估價輸入框中預先填入該物品的鑑定金額。
+cfg_optimal,使用最優報價（+5% 滿評級上限）
+cfg_optimal_desc,開啟時填入不影響完美評級的最高金額（標價 × 105%）以最大化鑑定費；關閉時則填入原標價。
+cfg_ultimate_lazy,究極偷懶模式（免開介面直接完成鑑定＋自動預選瑕疵）
+cfg_ultimate_lazy_desc,開啟後，檢視鑑定委託物品時免開面板直接完成鑑定；檢視香菸／郵票／注射器等真偽鑑定對質面板時，也會自動單選預勾正確瑕疵項目。
+cfg_dblclick_inspect,持有放大鏡時雙擊可鑑定物品直接開啟檢視
+cfg_dblclick_inspect_desc,只要店內擁有放大鏡，雙擊鑑定委託物品、香菸、郵票等可檢視物品即可直接開啟檢視（無須手動拖曳放大鏡）。

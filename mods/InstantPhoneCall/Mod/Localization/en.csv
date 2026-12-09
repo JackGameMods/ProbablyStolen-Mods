@@ -1,0 +1,12 @@
+# English (en) Localization for Instant Phone Call
+__locale_probe__,en
+cfg_enabled,Enable Instant Phone Call
+cfg_enabled_desc,Skip phone ringing delays and jump directly into shop windows or dialogue choices.
+cfg_skip_ringing,Skip Ringing & Pickup Delay
+cfg_skip_ringing_desc,Connect immediately without waiting for ringing tones or the pickup delay.
+cfg_direct_commissary,Direct Open Commissary Shop
+cfg_direct_commissary_desc,Skip the Commissary automated greeting and open the Commissary shop window immediately.
+cfg_direct_wild,Direct Open Wild Network UI
+cfg_direct_wild_desc,Skip Joe Wild assistant dialogue and open the Wild Network window immediately.
+cfg_skip_intro,Skip Intro Lines to Choices
+cfg_skip_intro_desc,Fast-forward safe greeting lines straight to the choice menu when calling contacts (preserves cooldown and info messages).

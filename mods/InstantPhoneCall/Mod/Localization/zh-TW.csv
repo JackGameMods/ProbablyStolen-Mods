@@ -1,0 +1,12 @@
+# Traditional Chinese (zh-TW) Localization for Instant Phone Call
+__locale_probe__,zh
+cfg_enabled,啟用快速電話
+cfg_enabled_desc,啟用後，撥打電話時會跳過響鈴等待並支援直達購買頁面或對話選項。
+cfg_skip_ringing,跳過響鈴與接通等待
+cfg_skip_ringing_desc,撥號後不需等待響鈴聲與接通延遲，立刻進入通話。
+cfg_direct_commissary,福利社直接開啟購買頁面
+cfg_direct_commissary_desc,撥打福利社時略過語音問候，直接開啟購買視窗並收起電話。
+cfg_direct_wild,喬・懷爾德直接開啟網路頁面
+cfg_direct_wild_desc,撥打喬・懷爾德助理時略過對話，直接開啟網路升級／購買頁面。
+cfg_skip_intro,跳過通話開場白直達選項
+cfg_skip_intro_desc,與其他聯絡人通話時，自動略過無副作用的純問候開場白，直接跳到選項畫面（冷卻或重要通知仍會完整顯示）。

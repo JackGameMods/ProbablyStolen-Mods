@@ -1,0 +1,18 @@
+# English (en) Localization for Reject Fence Lamp
+__locale_probe__,en
+cfg_enabled,Enable Reject Fence Lamps
+cfg_enabled_desc,Display 3 signal lamps below the showcase to reject specific thief/fence types.
+cfg_reject_food,Reject Lamp 1 (Food Thief)
+cfg_reject_food_desc,Turn on reject signal for Food Thieves.
+cfg_reject_petty,Reject Lamp 2 (Petty Thief)
+cfg_reject_petty_desc,Turn on reject signal for Petty Thieves.
+cfg_reject_thief,Reject Lamp 3 (Professional Thief)
+cfg_reject_thief_desc,Turn on reject signal for Professional Thieves.
+cfg_offset_x,Horizontal Offset (X)
+cfg_offset_x_desc,Fine-tune horizontal pixel offset below the showcase.
+cfg_offset_y,Vertical Offset (Y)
+cfg_offset_y_desc,Fine-tune vertical pixel offset below the showcase.
+notify_reject_on,Reject signal ON: blocking {0}
+notify_reject_off,Reject signal OFF: allowing {0}
+tip_allowed,Allowed
+tip_rejected,Rejected

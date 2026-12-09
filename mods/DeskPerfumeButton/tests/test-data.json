@@ -1,0 +1,173 @@
+{
+  "schemaVersion": "1.0.0",
+  "modId": "desk_perfume_button",
+  "targetModVersion": "1.2.7",
+  "description": "DeskPerfumeButton 開發與驗收測試資料集（涵蓋瓶身挑選優先序、走私暗格／鎖定／垃圾桶過濾、縮放與偏移邊界、UI 層級排序、噴灑狀態機、多房間／鏡頭平移場景可見性）",
+  "bottleSelectionScenarios": [
+    {
+      "id": "BTL-01",
+      "name": "最少剩餘次數優先消耗（1 次優先於 3 次與 5 次）",
+      "targetPerfumeId": "pheromone_perfume",
+      "includeSmugglerBays": true,
+      "bottles": [
+        { "name": "B_Full",  "id": "pheromone_perfume", "charges": 5, "owned": true, "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": false },
+        { "name": "B_Low",   "id": "pheromone_perfume", "charges": 1, "owned": true, "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": false },
+        { "name": "B_Mid",   "id": "pheromone_perfume", "charges": 3, "owned": true, "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": false }
+      ],
+      "expectedTotalCharges": 9,
+      "expectedBestBottle": "B_Low"
+    },
+    {
+      "id": "BTL-02",
+      "name": "同次數平手規則（嚴格小於 <，保留先掃描到的瓶子）",
+      "targetPerfumeId": "neuroactive_perfume",
+      "includeSmugglerBays": true,
+      "bottles": [
+        { "name": "B_First2",  "id": "neuroactive_perfume", "charges": 2, "owned": true, "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": false },
+        { "name": "B_Second2", "id": "neuroactive_perfume", "charges": 2, "owned": true, "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": false }
+      ],
+      "expectedTotalCharges": 4,
+      "expectedBestBottle": "B_First2"
+    },
+    {
+      "id": "BTL-03",
+      "name": "0 次空瓶與負數異常防禦（全部略過）",
+      "targetPerfumeId": "self_refilling_neuroactive_perfume",
+      "includeSmugglerBays": true,
+      "bottles": [
+        { "name": "B_Zero", "id": "self_refilling_neuroactive_perfume", "charges": 0,  "owned": true, "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": false },
+        { "name": "B_Neg",  "id": "self_refilling_neuroactive_perfume", "charges": -1, "owned": true, "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": false },
+        { "name": "B_Ok",   "id": "self_refilling_neuroactive_perfume", "charges": 1,  "owned": true, "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": false }
+      ],
+      "expectedTotalCharges": 1,
+      "expectedBestBottle": "B_Ok"
+    },
+    {
+      "id": "BTL-04",
+      "name": "權限隔離：未購買／垃圾桶／上鎖／上鎖容器內（ITEM_BEHIND_LOCK_TAG）全部排除",
+      "targetPerfumeId": "pheromone_perfume",
+      "includeSmugglerBays": true,
+      "bottles": [
+        { "name": "B_Unowned",    "id": "pheromone_perfume", "charges": 1, "owned": false, "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": false },
+        { "name": "B_Trash",      "id": "pheromone_perfume", "charges": 1, "owned": true,  "inTrash": true,  "locked": false, "behindLock": false, "inSmugglerBay": false },
+        { "name": "B_Locked",     "id": "pheromone_perfume", "charges": 1, "owned": true,  "inTrash": false, "locked": true,  "behindLock": false, "inSmugglerBay": false },
+        { "name": "B_BehindLock", "id": "pheromone_perfume", "charges": 1, "owned": true,  "inTrash": false, "locked": false, "behindLock": true,  "inSmugglerBay": false },
+        { "name": "B_Valid",      "id": "pheromone_perfume", "charges": 4, "owned": true,  "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": false }
+      ],
+      "expectedTotalCharges": 4,
+      "expectedBestBottle": "B_Valid"
+    },
+    {
+      "id": "BTL-05",
+      "name": "走私暗格開關開啟（includeSmugglerBays=true）：包含暗格違禁費洛蒙香水",
+      "targetPerfumeId": "pheromone_perfume",
+      "includeSmugglerBays": true,
+      "bottles": [
+        { "name": "B_Smuggler", "id": "pheromone_perfume", "charges": 2, "owned": true, "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": true },
+        { "name": "B_Shelf",    "id": "pheromone_perfume", "charges": 5, "owned": true, "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": false }
+      ],
+      "expectedTotalCharges": 7,
+      "expectedBestBottle": "B_Smuggler"
+    },
+    {
+      "id": "BTL-06",
+      "name": "走私暗格開關關閉（includeSmugglerBays=false）：排除暗格內香水",
+      "targetPerfumeId": "pheromone_perfume",
+      "includeSmugglerBays": false,
+      "bottles": [
+        { "name": "B_Smuggler", "id": "pheromone_perfume", "charges": 2, "owned": true, "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": true },
+        { "name": "B_Shelf",    "id": "pheromone_perfume", "charges": 5, "owned": true, "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": false }
+      ],
+      "expectedTotalCharges": 5,
+      "expectedBestBottle": "B_Shelf"
+    },
+    {
+      "id": "BTL-07",
+      "name": "走私暗格關閉且僅暗格有貨：應回傳 0 次且 bestBottle=null",
+      "targetPerfumeId": "pheromone_perfume",
+      "includeSmugglerBays": false,
+      "bottles": [
+        { "name": "B_SmugglerOnly", "id": "pheromone_perfume", "charges": 3, "owned": true, "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": true }
+      ],
+      "expectedTotalCharges": 0,
+      "expectedBestBottle": null
+    },
+    {
+      "id": "BTL-08",
+      "name": "嚴格區分香水種類 ID（不混算其他種類香水）",
+      "targetPerfumeId": "neuroactive_perfume",
+      "includeSmugglerBays": true,
+      "bottles": [
+        { "name": "B_Phero",  "id": "pheromone_perfume",                  "charges": 3, "owned": true, "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": false },
+        { "name": "B_Refill", "id": "self_refilling_neuroactive_perfume", "charges": 1, "owned": true, "inTrash": false, "locked": false, "behindLock": false, "inSmugglerBay": false }
+      ],
+      "expectedTotalCharges": 0,
+      "expectedBestBottle": null
+    }
+  ],
+  "scaleClampCases": [
+    { "id": "SCL-01", "inputPercent": -50, "expectedScale": 0.30, "note": "負數下限夾緊至 30%" },
+    { "id": "SCL-02", "inputPercent": 0,   "expectedScale": 0.30, "note": "0% 夾緊至 30%" },
+    { "id": "SCL-03", "inputPercent": 29,  "expectedScale": 0.30, "note": "低於下界 1% 夾緊至 30%" },
+    { "id": "SCL-04", "inputPercent": 30,  "expectedScale": 0.30, "note": "精確下界 30%" },
+    { "id": "SCL-05", "inputPercent": 60,  "expectedScale": 0.60, "note": "預設值 60%" },
+    { "id": "SCL-06", "inputPercent": 100, "expectedScale": 1.00, "note": "100% 原寸" },
+    { "id": "SCL-07", "inputPercent": 120, "expectedScale": 1.20, "note": "精確上界 120%" },
+    { "id": "SCL-08", "inputPercent": 121, "expectedScale": 1.20, "note": "超過上界 1% 夾緊至 120%" },
+    { "id": "SCL-09", "inputPercent": 999, "expectedScale": 1.20, "note": "極大異常值夾緊至 120%" }
+  ],
+  "offsetClampCases": [
+    { "id": "OFF-01", "input": -999, "expected": -400, "note": "極小負偏移夾緊 -400" },
+    { "id": "OFF-02", "input": -401, "expected": -400, "note": "下界外 1px 夾緊 -400" },
+    { "id": "OFF-03", "input": -400, "expected": -400, "note": "精確下界 -400" },
+    { "id": "OFF-04", "input": 0,    "expected": 0,    "note": "預設 0px" },
+    { "id": "OFF-05", "input": 400,  "expected": 400,  "note": "精確上界 +400" },
+    { "id": "OFF-06", "input": 401,  "expected": 400,  "note": "上界外 1px 夾緊 +400" },
+    { "id": "OFF-07", "input": 999,  "expected": 400,  "note": "極大正偏移夾緊 +400" }
+  ],
+  "layeringSiblingCases": [
+    { "id": "LAY-01", "curIdx": 5, "winIdx": 2, "expectedTargetIdx": 2, "note": "原本在 windowRoot 後方（5 > 2），移動至 index 2（原 windowRoot 順延至 3，保持在視窗後方）" },
+    { "id": "LAY-02", "curIdx": 0, "winIdx": 3, "expectedTargetIdx": 2, "note": "原本在 windowRoot 前方（0 < 3），調整至緊鄰 windowRoot 前一格（index 2）" },
+    { "id": "LAY-03", "curIdx": 2, "winIdx": 3, "expectedTargetIdx": 2, "note": "已緊鄰 windowRoot 前一格，維持不變" },
+    { "id": "LAY-04", "curIdx": 4, "winIdx": 0, "expectedTargetIdx": 0, "note": "windowRoot 在 index 0，dock 移至 0（不可為負數）" }
+  ],
+  "clientSprayStateCases": [
+    { "id": "SPR-01", "hasClient": false, "perfumeInfluence": 0,  "expectedCanSpray": false, "expectedAlreadyActive": false, "note": "無顧客時禁止噴灑，顯示 [無顧客]" },
+    { "id": "SPR-02", "hasClient": true,  "perfumeInfluence": 0,  "expectedCanSpray": true,  "expectedAlreadyActive": false, "note": "有顧客且尚未受香水影響時可噴灑，顯示 [點擊噴灑]" },
+    { "id": "SPR-03", "hasClient": true,  "perfumeInfluence": 15, "expectedCanSpray": false, "expectedAlreadyActive": true,  "note": "顧客已有 +15% 香水效果時禁止重複噴灑，顯示 [已生效]" },
+    { "id": "SPR-04", "hasClient": true,  "perfumeInfluence": 25, "expectedCanSpray": false, "expectedAlreadyActive": true,  "note": "顧客已有 +25% 費洛蒙效果時禁止重複噴灑，顯示 [已生效]" }
+  ],
+  "sceneVisibilityCases": [
+    { "id": "SCN-01", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": true,  "note": "主店面正常畫面：全部條件滿足時顯示" },
+    { "id": "SCN-02", "modEnabled": false, "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "模組停用時隱藏" },
+    { "id": "SCN-03", "modEnabled": true,  "isOutside": true,  "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "外出地圖場景（isOutside=true）隱藏" },
+    { "id": "SCN-04", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": false, "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "Claims & Uprisings 等擴充場景隱藏 storePhysical 時隱藏" },
+    { "id": "SCN-05", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": false, "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "擴充場景隱藏 storeInteractables 時隱藏" },
+    { "id": "SCN-06", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": false, "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "切換房間隱藏 invWindow 時隱藏" },
+    { "id": "SCN-07", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": false, "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "切換房間隱藏 backInvWindow 時隱藏" },
+    { "id": "SCN-08", "modEnabled": true,  "isOutside": false, "windowRootActive": false, "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "windowRootObject 停用時隱藏" },
+    { "id": "SCN-09", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": false, "anchorActive": true,  "expectedVisible": false, "note": "主鏡頭 mainCamera 停用（改用他房鏡頭）時隱藏" },
+    { "id": "SCN-10", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": true,  "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "原版射擊模式（isShootingMode=true）隱藏" },
+    { "id": "SCN-11", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": true,  "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "原版放大鏡模式（isMagnifyingMode=true）隱藏" },
+    { "id": "SCN-12", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": false, "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "worldInteractCanvas 停用時隱藏" },
+    { "id": "SCN-13", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": false, "expectedVisible": false, "note": "電話物件停用時隱藏" }
+  ],
+  "cameraPanViewportCases": [
+    { "id": "PAN-01", "baseX": 0.295, "baseY": 0.385, "homeVpX": 0.295, "homeVpY": 0.450, "curVpX": 0.295, "curVpY": 0.450, "curVpZ": 10.0, "expectedVisible": true,  "expectedAnchorX": 0.295, "expectedAnchorY": 0.385, "note": "主店面靜止：維持預設錨點" },
+    { "id": "PAN-02", "baseX": 0.295, "baseY": 0.385, "homeVpX": 0.295, "homeVpY": 0.450, "curVpX": 0.595, "curVpY": 0.450, "curVpZ": 10.0, "expectedVisible": true,  "expectedAnchorX": 0.595, "expectedAnchorY": 0.385, "note": "Shop Expansion 向左平移途中（+0.30）：瓶身跟隨電話同步右移" },
+    { "id": "PAN-03", "baseX": 0.295, "baseY": 0.385, "homeVpX": 0.295, "homeVpY": 0.450, "curVpX": 1.295, "curVpY": 0.450, "curVpZ": 10.0, "expectedVisible": false, "expectedAnchorX": 0.295, "expectedAnchorY": 0.385, "note": "Shop Expansion 切至左側儲藏室（電話移出右邊界）：自動隱藏" },
+    { "id": "PAN-04", "baseX": 0.295, "baseY": 0.385, "homeVpX": 0.295, "homeVpY": 0.450, "curVpX": -0.305, "curVpY": 0.450, "curVpZ": 10.0, "expectedVisible": false, "expectedAnchorX": 0.295, "expectedAnchorY": 0.385, "note": "向右切至其他房間（電話移出左邊界）：自動隱藏" },
+    { "id": "PAN-05", "baseX": 0.295, "baseY": 0.385, "homeVpX": 0.295, "homeVpY": 0.450, "curVpX": 0.295, "curVpY": 1.450, "curVpZ": 10.0, "expectedVisible": false, "expectedAnchorX": 0.295, "expectedAnchorY": 0.385, "note": "垂直切換樓層／設施房間（電話移出上邊界）：自動隱藏" },
+    { "id": "PAN-06", "baseX": 0.295, "baseY": 0.385, "homeVpX": 0.295, "homeVpY": 0.450, "curVpX": 0.295, "curVpY": 0.450, "curVpZ": -1.0, "expectedVisible": false, "expectedAnchorX": 0.295, "expectedAnchorY": 0.385, "note": "位於鏡頭後方（z <= 0）：自動隱藏" }
+  ],
+  "requiredLocalizationKeys": [
+    "__locale_probe__",
+    "cfg_enabled", "cfg_enabled_desc",
+    "cfg_smuggler", "cfg_smuggler_desc",
+    "cfg_offset_x", "cfg_offset_x_desc",
+    "cfg_offset_y", "cfg_offset_y_desc",
+    "cfg_scale", "cfg_scale_desc",
+    "name_pheromone", "name_self_refill", "name_neuroactive",
+    "tip_ready", "tip_active", "tip_no_client"
+  ]
+}

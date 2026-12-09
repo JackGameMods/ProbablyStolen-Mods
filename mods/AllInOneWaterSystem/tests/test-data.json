@@ -1,0 +1,437 @@
+{
+  "schemaVersion": "1.0.0",
+  "modId": "jackgamemods.all_in_one_water",
+  "targetModVersion": "0.9.4",
+  "description": "AllInOneWaterSystem 開發與驗收測試資料集（涵蓋邊界值、歷史回歸與全子系統邊緣測資）",
+  "purityTierBoundaries": [
+    { "id": "PUR-01", "purity": 10000, "expectedTier": 0, "tierName": "Pure", "expectedHex": "#2EE6FF", "note": "100.00% 純水上限" },
+    { "id": "PUR-02", "purity": 9990,  "expectedTier": 0, "tierName": "Pure", "expectedHex": "#2EE6FF", "note": "99.90% 純水下界（含）" },
+    { "id": "PUR-03", "purity": 9989,  "expectedTier": 1, "tierName": "HQ",   "expectedHex": "#2EF070", "note": "99.89% 優質水上界（差 0.01% 純水）" },
+    { "id": "PUR-04", "purity": 9900,  "expectedTier": 1, "tierName": "HQ",   "expectedHex": "#2EF070", "note": "99.00% 優質水下界（含）" },
+    { "id": "PUR-05", "purity": 9899,  "expectedTier": 2, "tierName": "Base", "expectedHex": "#FFDB33", "note": "98.99% 基礎水上界" },
+    { "id": "PUR-06", "purity": 9800,  "expectedTier": 2, "tierName": "Base", "expectedHex": "#FFDB33", "note": "98.00% 基礎水下界（含）" },
+    { "id": "PUR-07", "purity": 9799,  "expectedTier": 3, "tierName": "Ghost","expectedHex": "#CC57FF", "note": "97.99% 幽靈水上界" },
+    { "id": "PUR-08", "purity": 9600,  "expectedTier": 3, "tierName": "Ghost","expectedHex": "#CC57FF", "note": "96.00% 幽靈水下界（含）" },
+    { "id": "PUR-09", "purity": 9599,  "expectedTier": 4, "tierName": "Rust", "expectedHex": "#FF6B24", "note": "95.99% 鐵鏽水上界" },
+    { "id": "PUR-10", "purity": 9000,  "expectedTier": 4, "tierName": "Rust", "expectedHex": "#FF6B24", "note": "90.00% 鐵鏽水下界（含）" },
+    { "id": "PUR-11", "purity": 8999,  "expectedTier": 5, "tierName": "Gutter","expectedHex": "#D9383D", "note": "89.99% 溝渠水上界" },
+    { "id": "PUR-12", "purity": 3500,  "expectedTier": 5, "tierName": "Gutter","expectedHex": "#D9383D", "note": "35.00% 溝渠水下界（含）" },
+    { "id": "PUR-13", "purity": 3499,  "expectedTier": -1,"tierName": "Invalid","expectedHex": "#9AA4B2", "note": "34.99% 低於溝渠水門檻，應回傳 -1（非有效水質）" },
+    { "id": "PUR-14", "purity": 0,     "expectedTier": -1,"tierName": "Invalid","expectedHex": "#9AA4B2", "note": "0% 純雜質/空容器" },
+    { "id": "PUR-15", "purity": -1,    "expectedTier": -1,"tierName": "Invalid","expectedHex": "#9AA4B2", "note": "負數異常純度防禦" }
+  ],
+  "tankModeMappings": [
+    { "mode": -1, "expectedWaterIndex": -1, "note": "負數模式防禦" },
+    { "mode": 0,  "expectedWaterIndex": -1, "note": "關閉" },
+    { "mode": 1,  "expectedWaterIndex": 0,  "note": "純水" },
+    { "mode": 2,  "expectedWaterIndex": 1,  "note": "優質水" },
+    { "mode": 3,  "expectedWaterIndex": 2,  "note": "基礎水" },
+    { "mode": 4,  "expectedWaterIndex": 3,  "note": "幽靈水" },
+    { "mode": 5,  "expectedWaterIndex": 4,  "note": "鐵鏽水" },
+    { "mode": 6,  "expectedWaterIndex": 5,  "note": "溝渠水" },
+    { "mode": 7,  "expectedWaterIndex": -1, "note": "超界模式防禦" }
+  ],
+  "machineAnyMatchCapabilities": [
+    { "machineId": "water_purifier", "expectedAllowAny": false, "note": "淨水器不支援自動配對（需明確指定目標水質，免誤送生水）" },
+    { "machineId": "moisture_farm",  "expectedAllowAny": true,  "note": "產水器支援自動配對儲水槽" },
+    { "machineId": "evaporator",     "expectedAllowAny": true,  "note": "蒸發器支援自動配對儲水槽" },
+    { "machineId": "hydroponic",     "expectedAllowAny": true,  "note": "水耕箱支援自動配對儲水槽（過夜需淨水植物特性）" },
+    { "machineId": "furnace",        "expectedAllowAny": false, "note": "非水資源機器" },
+    { "machineId": "",               "expectedAllowAny": false, "note": "空字串防禦" }
+  ],
+  "containerVisualEdgeCases": [
+    {
+      "id": "VIS-01",
+      "itemId": "water_jug",
+      "isDropper": false,
+      "volumeParts": 0,
+      "capacityParts": 6000000,
+      "owned": true,
+      "hasWineTag": false,
+      "hasNonWaterChem": false,
+      "expectedRenderVividFill": false,
+      "note": "完全空水桶（0 parts）不可渲染水線"
+    },
+    {
+      "id": "VIS-02",
+      "itemId": "water_jug",
+      "isDropper": false,
+      "volumeParts": 1,
+      "capacityParts": 6000000,
+      "owned": true,
+      "hasWineTag": false,
+      "hasNonWaterChem": false,
+      "expectedRenderVividFill": false,
+      "note": "v0.9.1 回歸：殘留 1 part（0.001 ml，UI 顯示 0 ml / 6000 ml）不可強行渲染 10% 藍色水線"
+    },
+    {
+      "id": "VIS-03",
+      "itemId": "water_jug",
+      "isDropper": false,
+      "volumeParts": 999,
+      "capacityParts": 6000000,
+      "owned": true,
+      "hasWineTag": false,
+      "hasNonWaterChem": false,
+      "expectedRenderVividFill": false,
+      "note": "v0.9.1 回歸：殘留 999 parts（< 1 ml，GetCurrentCapacityML == 0）不可渲染水線"
+    },
+    {
+      "id": "VIS-04",
+      "itemId": "mini_bottle",
+      "isDropper": false,
+      "volumeParts": 1000,
+      "capacityParts": 100000,
+      "owned": true,
+      "hasWineTag": false,
+      "hasNonWaterChem": false,
+      "expectedRenderVividFill": true,
+      "note": "剛好 1 ml（1000 parts）且佔比 > 0% 時正常渲染鮮明配色"
+    },
+    {
+      "id": "VIS-05",
+      "itemId": "1ml_dropper",
+      "isDropper": true,
+      "volumeParts": 500,
+      "capacityParts": 1000,
+      "owned": true,
+      "hasWineTag": false,
+      "hasNonWaterChem": false,
+      "expectedRenderVividFill": true,
+      "note": "滴管類（isDropper=true）即使 < 1 ml（0.5 ml = 50%）仍應渲染鮮明水色"
+    },
+    {
+      "id": "VIS-06",
+      "itemId": "large_bottled_water",
+      "isDropper": false,
+      "volumeParts": 2000000,
+      "capacityParts": 2000000,
+      "owned": false,
+      "hasWineTag": false,
+      "hasNonWaterChem": false,
+      "expectedRenderVividFill": true,
+      "note": "v0.9.2 回歸：水商／採冰礦工擺在櫃檯上尚未購買的水瓶，灌水上架瞬間即須渲染 6 階鮮明配色"
+    },
+    {
+      "id": "VIS-07",
+      "itemId": "water_jug",
+      "isDropper": false,
+      "volumeParts": 3000000,
+      "capacityParts": 6000000,
+      "owned": true,
+      "hasWineTag": true,
+      "hasNonWaterChem": false,
+      "expectedRenderVividFill": false,
+      "note": "酒類容器（WINE_CONTAINER_TAG）必須保留原版液體顏色"
+    },
+    {
+      "id": "VIS-08",
+      "itemId": "100ml_cylinder",
+      "isDropper": false,
+      "volumeParts": 50000,
+      "capacityParts": 100000,
+      "owned": true,
+      "hasWineTag": false,
+      "hasNonWaterChem": true,
+      "expectedRenderVividFill": false,
+      "note": "混入化學試劑（非 water/microbe/mineral/chemical_contaminant）必須保留原版液體顏色"
+    },
+    {
+      "id": "VIS-09",
+      "itemId": "jgm_sales_jug",
+      "isDropper": false,
+      "volumeParts": 999,
+      "capacityParts": 30000000,
+      "owned": true,
+      "hasWineTag": false,
+      "hasNonWaterChem": false,
+      "expectedRenderVividFill": false,
+      "note": "v0.9.1 回歸：定量售水桶殘留 < 1 ml 時不渲染水體"
+    }
+  ],
+  "multiTankShippingScenarios": [
+    {
+      "id": "SHIP-01",
+      "name": "v0.9.3 回歸：1 號槽半滿 + 2 號槽空，1 號槽收完瓶水後不可提前補水把鐵鏽水灌進 2 號槽",
+      "machineId": "water_purifier",
+      "machineTargetTier": 1,
+      "bottleVolumeMl": 2000,
+      "bottleTier": 1,
+      "faucetWaterTier": 4,
+      "faucetAutoRefill": true,
+      "tanks": [
+        { "name": "Tank1", "targetTier": 1, "capacityMl": 40000, "currentMl": 34730, "currentTier": 1, "owned": true, "locked": false, "inTrash": false },
+        { "name": "Tank2", "targetTier": 1, "capacityMl": 40000, "currentMl": 0,     "currentTier": -1, "owned": true, "locked": false, "inTrash": false }
+      ],
+      "expectedTankFinalMl": [36730, 0],
+      "expectedTankFinalTier": [1, -1],
+      "expectedBottleRefilledAfterLoop": true,
+      "expectedBottleFinalTier": 4
+    },
+    {
+      "id": "SHIP-02",
+      "name": "跨槽溢出：1 號槽僅剩 500 ml 空間，2 號槽空，2000 ml 優質水分流至兩槽後才補水一次",
+      "machineId": "water_purifier",
+      "machineTargetTier": 1,
+      "bottleVolumeMl": 2000,
+      "bottleTier": 1,
+      "faucetWaterTier": 4,
+      "faucetAutoRefill": true,
+      "tanks": [
+        { "name": "Tank1", "targetTier": 1, "capacityMl": 40000, "currentMl": 39500, "currentTier": 1, "owned": true, "locked": false, "inTrash": false },
+        { "name": "Tank2", "targetTier": 1, "capacityMl": 40000, "currentMl": 0,     "currentTier": -1, "owned": true, "locked": false, "inTrash": false }
+      ],
+      "expectedTankFinalMl": [40000, 1500],
+      "expectedTankFinalTier": [1, 1],
+      "expectedBottleRefilledAfterLoop": true,
+      "expectedBottleFinalTier": 4
+    },
+    {
+      "id": "SHIP-03",
+      "name": "部分出貨不可補水：所有目標槽全滿，剩餘 500 ml 留在水瓶中，不可觸發水龍頭補水",
+      "machineId": "water_purifier",
+      "machineTargetTier": 1,
+      "bottleVolumeMl": 2000,
+      "bottleTier": 1,
+      "faucetWaterTier": 4,
+      "faucetAutoRefill": true,
+      "tanks": [
+        { "name": "Tank1", "targetTier": 1, "capacityMl": 40000, "currentMl": 38500, "currentTier": 1, "owned": true, "locked": false, "inTrash": false }
+      ],
+      "expectedTankFinalMl": [40000],
+      "expectedTankFinalTier": [1],
+      "expectedBottleRefilledAfterLoop": false,
+      "expectedBottleFinalTier": 1
+    },
+    {
+      "id": "SHIP-04",
+      "name": "既有槽內水質不符保護：槽設為接收優質水但槽內已裝基礎水，必須拒絕混入",
+      "machineId": "water_purifier",
+      "machineTargetTier": 1,
+      "bottleVolumeMl": 2000,
+      "bottleTier": 1,
+      "faucetWaterTier": 4,
+      "faucetAutoRefill": true,
+      "tanks": [
+        { "name": "TankMismatch", "targetTier": 1, "capacityMl": 40000, "currentMl": 5000, "currentTier": 2, "owned": true, "locked": false, "inTrash": false },
+        { "name": "TankClean",    "targetTier": 1, "capacityMl": 40000, "currentMl": 0,    "currentTier": -1, "owned": true, "locked": false, "inTrash": false }
+      ],
+      "expectedTankFinalMl": [5000, 2000],
+      "expectedTankFinalTier": [2, 1],
+      "expectedBottleRefilledAfterLoop": true,
+      "expectedBottleFinalTier": 4
+    },
+    {
+      "id": "SHIP-05",
+      "name": "權限隔離：未購買／上鎖／垃圾桶內的儲水槽全部跳過",
+      "machineId": "water_purifier",
+      "machineTargetTier": 0,
+      "bottleVolumeMl": 2000,
+      "bottleTier": 0,
+      "faucetWaterTier": 4,
+      "faucetAutoRefill": true,
+      "tanks": [
+        { "name": "UnownedTank", "targetTier": 0, "capacityMl": 40000, "currentMl": 0, "currentTier": -1, "owned": false, "locked": false, "inTrash": false },
+        { "name": "LockedTank",  "targetTier": 0, "capacityMl": 40000, "currentMl": 0, "currentTier": -1, "owned": true,  "locked": true,  "inTrash": false },
+        { "name": "TrashedTank", "targetTier": 0, "capacityMl": 40000, "currentMl": 0, "currentTier": -1, "owned": true,  "locked": false, "inTrash": true  }
+      ],
+      "expectedTankFinalMl": [0, 0, 0],
+      "expectedTankFinalTier": [-1, -1, -1],
+      "expectedBottleRefilledAfterLoop": false,
+      "expectedBottleFinalTier": 0
+    },
+    {
+      "id": "SHIP-06",
+      "name": "產水器出貨後不可補生水（產水器為冷凝產水）",
+      "machineId": "moisture_farm",
+      "machineTargetTier": 2,
+      "bottleVolumeMl": 2000,
+      "bottleTier": 2,
+      "faucetWaterTier": 4,
+      "faucetAutoRefill": true,
+      "tanks": [
+        { "name": "TankBase", "targetTier": 2, "capacityMl": 40000, "currentMl": 0, "currentTier": -1, "owned": true, "locked": false, "inTrash": false }
+      ],
+      "expectedTankFinalMl": [2000],
+      "expectedTankFinalTier": [2],
+      "expectedBottleRefilledAfterLoop": false,
+      "expectedBottleFinalTier": -1
+    }
+  ],
+  "faucetPurificationScenarios": [
+    {
+      "id": "FAU-01",
+      "name": "UV 優先於淨水錠：僅有微生物且 chem == 500，UV 殺菌後不可浪費淨水錠",
+      "hasUv": true,
+      "hasTablet": true,
+      "microbeBefore": 50000,
+      "chemBefore": 500,
+      "expectedUvTriggered": true,
+      "expectedTabletConsumed": false
+    },
+    {
+      "id": "FAU-02",
+      "name": "化學汙染物邊界：microbe == 0 且 chem == 500（未超過 500），不可消耗淨水錠",
+      "hasUv": true,
+      "hasTablet": true,
+      "microbeBefore": 0,
+      "chemBefore": 500,
+      "expectedUvTriggered": false,
+      "expectedTabletConsumed": false
+    },
+    {
+      "id": "FAU-03",
+      "name": "化學汙染物邊界：microbe == 0 且 chem == 501（超過 500），應消耗 1 顆淨水錠",
+      "hasUv": true,
+      "hasTablet": true,
+      "microbeBefore": 0,
+      "chemBefore": 501,
+      "expectedUvTriggered": false,
+      "expectedTabletConsumed": true
+    },
+    {
+      "id": "FAU-04",
+      "name": "無 UV 時有微生物：microbe == 1 且 chem == 0，應消耗 1 顆淨水錠",
+      "hasUv": false,
+      "hasTablet": true,
+      "microbeBefore": 1,
+      "chemBefore": 0,
+      "expectedUvTriggered": false,
+      "expectedTabletConsumed": true
+    },
+    {
+      "id": "FAU-05",
+      "name": "純淨水：microbe == 0 且 chem == 0，UV 與淨水錠皆不觸發",
+      "hasUv": true,
+      "hasTablet": true,
+      "microbeBefore": 0,
+      "chemBefore": 0,
+      "expectedUvTriggered": false,
+      "expectedTabletConsumed": false
+    }
+  ],
+  "faucetFilterLoadBalanceCases": [
+    {
+      "id": "FLT-01",
+      "name": "兩支高級濾水器耐久不同（70 vs 100）：優先用耐久較高的 #1，達到分散消耗",
+      "isRegen": [true, true],
+      "durabilities": [70, 100],
+      "expectedOrder": [1, 0]
+    },
+    {
+      "id": "FLT-02",
+      "name": "三支高級濾水器耐久（80, 95, 95）：最高耐久優先，同耐久保序",
+      "isRegen": [true, true, true],
+      "durabilities": [80, 95, 95],
+      "expectedOrder": [1, 2, 0]
+    },
+    {
+      "id": "FLT-03",
+      "name": "高級自回復濾水器（耐久 40）與一般消耗性濾水器（耐久 100）：優先使用可過夜回復的高級濾水器",
+      "isRegen": [false, true],
+      "durabilities": [100, 40],
+      "expectedOrder": [1, 0]
+    },
+    {
+      "id": "FLT-04",
+      "name": "兩支高級濾水器＋一支一般濾水器：高級濾水器依耐久高到低分散使用，一般濾水器墊後備援",
+      "isRegen": [false, true, true],
+      "durabilities": [100, 60, 85],
+      "expectedOrder": [2, 1, 0]
+    },
+    {
+      "id": "FLT-05",
+      "name": "耐久為 0 或負數的濾水器必須排除",
+      "isRegen": [true, true, false],
+      "durabilities": [0, 50, -5],
+      "expectedOrder": [1]
+    },
+    {
+      "id": "FLT-06",
+      "name": "兩支一般消耗性濾水器（30 vs 90）：一樣按高耐久優先分散消耗",
+      "isRegen": [false, false],
+      "durabilities": [30, 90],
+      "expectedOrder": [1, 0]
+    }
+  ],
+  "scalePartsProportionallyCases": [
+    {
+      "id": "SCL-01",
+      "refParts": [985000, 10000, 5000],
+      "targetTotalParts": 1000000,
+      "expectedSum": 1000000,
+      "note": "等比例 1:1 縮放保持總和守恆"
+    },
+    {
+      "id": "SCL-02",
+      "refParts": [1, 1, 1],
+      "targetTotalParts": 100,
+      "expectedSum": 100,
+      "note": "整數除法餘數（100 % 3 = 1）必須補回最大分量，確保總和嚴格等於 targetTotalParts"
+    },
+    {
+      "id": "SCL-03",
+      "refParts": [999000, 500, 500],
+      "targetTotalParts": 500000000,
+      "expectedSum": 500000000,
+      "note": "500L 上限極端值不可發生 Int32 乘法溢位（999000 * 500000000 > Int32.MaxValue）"
+    },
+    {
+      "id": "SCL-04",
+      "refParts": [985000, 15000],
+      "targetTotalParts": 0,
+      "expectedSum": 0,
+      "note": "目標為 0 時全部歸零"
+    },
+    {
+      "id": "SCL-05",
+      "refParts": [0, 0, 0],
+      "targetTotalParts": 1000,
+      "expectedSum": 1000,
+      "note": "參考陣列全零防禦（避免除以零），fallback 指派至 index 0"
+    },
+    {
+      "id": "SCL-06",
+      "refParts": [999900, 100],
+      "targetTotalParts": 1,
+      "expectedSum": 1,
+      "note": "極小目標 1 part（0.001 ml）總和仍嚴格為 1"
+    }
+  ],
+  "requiredLocalizationKeys": [
+    "__locale_probe__",
+    "sec_general", "sec_faucet", "sec_logistics", "sec_sales_jug", "sec_visuals",
+    "cfg_enabled", "cfg_enabled_desc",
+    "cfg_fix_drag_overlay", "cfg_fix_drag_overlay_desc",
+    "cfg_fix_stuck_audio", "cfg_fix_stuck_audio_desc",
+    "cfg_faucet_purify_enabled", "cfg_faucet_purify_enabled_desc",
+    "cfg_faucet_auto_refill", "cfg_faucet_auto_refill_desc",
+    "cfg_tank_auto_collect", "cfg_tank_auto_collect_desc",
+    "cfg_purifier_auto_ship", "cfg_purifier_auto_ship_desc",
+    "cfg_moisture_auto_ship", "cfg_moisture_auto_ship_desc",
+    "cfg_evaporator_auto_ship", "cfg_evaporator_auto_ship_desc",
+    "cfg_hydroponic_auto_ship", "cfg_hydroponic_auto_ship_desc",
+    "cfg_sales_jug_enabled", "cfg_sales_jug_enabled_desc",
+    "cfg_sales_jug_cap_budget", "cfg_sales_jug_cap_budget_desc",
+    "cfg_sales_jug_one_click", "cfg_sales_jug_one_click_desc",
+    "cfg_sales_jug_prefer_pure", "cfg_sales_jug_prefer_pure_desc",
+    "cfg_vivid_containers", "cfg_vivid_containers_desc",
+    "cfg_vivid_purifier", "cfg_vivid_purifier_desc",
+    "cfg_vivid_moisture", "cfg_vivid_moisture_desc",
+    "cfg_vivid_evaporator", "cfg_vivid_evaporator_desc",
+    "cfg_vivid_hydroponic", "cfg_vivid_hydroponic_desc",
+    "cfg_vivid_tank", "cfg_vivid_tank_desc",
+    "cfg_vivid_sales_jug", "cfg_vivid_sales_jug_desc",
+    "cfg_direct_pour", "cfg_direct_pour_desc",
+    "cfg_direct_use_supplies", "cfg_direct_use_supplies_desc",
+    "panel_uv", "panel_filters", "panel_tablets",
+    "tier_off", "tier_pure", "tier_hq", "tier_base", "tier_ghost", "tier_rust", "tier_gutter", "tier_any_match",
+    "panel_auto_receive", "panel_auto_ship",
+    "btn_collect_now", "btn_collect_now_desc",
+    "btn_ship_now", "btn_ship_now_desc",
+    "sales_jug_name", "sales_jug_desc",
+    "tooltip_ship_target", "tooltip_ship_off",
+    "tooltip_tank_target", "tooltip_tank_off",
+    "tooltip_jug_budget", "tooltip_jug_dblclick"
+  ]
+}

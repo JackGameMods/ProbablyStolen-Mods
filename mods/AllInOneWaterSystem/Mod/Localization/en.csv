@@ -1,0 +1,78 @@
+# English (en) Localization for All-in-One Water System
+__locale_probe__,en
+sec_general,1. General & Engine Fixes
+sec_faucet,2. Faucet Purification & Auto-Refill
+sec_logistics,3. Tank / Purifier / Moisture / Evaporator / Hydroponic Logistics
+sec_sales_jug,4. Quantitative Sales Jug
+sec_visuals,5. Vivid Tier Visuals & Direct Pour
+cfg_enabled,Enable All-in-One Water System
+cfg_enabled_desc,Master switch. Disabling pauses all automation and visual overlays from this mod.
+cfg_fix_drag_overlay,Fix Item Drag Interruption & Floating Overlay Bug
+cfg_fix_drag_overlay_desc,"Eliminates transparent overlay raycast blocks and floating overlay artifacts while dragging items."
+cfg_fix_stuck_audio,Fix Stuck Continuous Audio After Loading Save
+cfg_fix_stuck_audio_desc,Automatically resets and stops stuck non-ambient SFX channels right after loading a save.
+cfg_faucet_purify_enabled,Enable Faucet Purification Window & Auto-Purify
+cfg_faucet_purify_enabled_desc,"Double-click the wall faucet to equip a UV Filter, Water Filters (including Hydroreed Filters), and Purification Tablets that automatically purify tap water (Advanced Filters regenerate durability overnight)."
+cfg_faucet_auto_refill,Auto-Refill Emptied Bottles from Faucet After Tank Pour
+cfg_faucet_auto_refill_desc,Pouring and emptying a hand container or machine bottle into a Water Tank automatically refills it from your unlocked tap and purifies it.
+cfg_tank_auto_collect,Enable Vanilla Water Tank Auto-Receive Window
+cfg_tank_auto_collect_desc,Upgrades all vanilla Water Tanks with a double-click Auto-Receive tier selector (sorted High to Low across all 6 water tiers + Collect Now) without needing a separate item.
+cfg_purifier_auto_ship,Enable Water Purifier Auto-Ship Panel
+cfg_purifier_auto_ship_desc,Adds an Auto-Ship target panel and Ship Now button to Water Purifiers to route finished water into matching Water Tanks overnight and auto-refill from the faucet.
+cfg_moisture_auto_ship,Enable Moisture Farm Auto-Ship Panel
+cfg_moisture_auto_ship_desc,Adds an Auto-Ship panel (specific tier or Auto-Match Any Tank) to Moisture Farms so produced water transfers into tanks overnight.
+cfg_evaporator_auto_ship,Enable Evaporator (Distilled Pure Water) Auto-Ship & Refill
+cfg_evaporator_auto_ship_desc,"Adds an Auto-Ship panel to Evaporators: equip +Quality modules (without Solvent Recovery) and place an empty bottle in Distillate to recover 100% Pure Water, auto-shipping distillate overnight and refilling a completely dry non-chemical input container from the faucet."
+cfg_hydroponic_auto_ship,Enable Hydroponic (Hydroreed Purification) Auto-Ship & Refill
+cfg_hydroponic_auto_ship_desc,"Adds an Auto-Ship panel to Hydroponics: growing Hydroreed (or plants with the Purifying trait) purifies the water slot bottle and auto-ships matching water into tanks overnight with faucet auto-refill."
+cfg_sales_jug_enabled,Enable Auto Quantitative Sales Jug on Counter
+cfg_sales_jug_enabled_desc,"Automatically places a Quantitative Sales Jug on the counter when a water-buying customer visits, and returns unsold water to your tanks when they leave."
+cfg_sales_jug_cap_budget,Cap Poured Water Volume to Customer Budget
+cfg_sales_jug_cap_budget_desc,"Automatically adjusts jug capacity when bargain discounts/markups change (e.g. -10% / +10%) and caps poured water to the customer's remaining budget."
+cfg_sales_jug_one_click,Double-Click Sales Jug to Auto-Fill / Trim from Water Tanks
+cfg_sales_jug_one_click_desc,Double-click the Quantitative Sales Jug to pull water from owned Water Tanks up to exact budget, or return excess water if markup pushed it over budget.
+cfg_sales_jug_prefer_pure,Prioritize Highest-Purity Water Tanks on Auto-Fill
+cfg_sales_jug_prefer_pure_desc,When enabled, pulls Pure / High Quality Water tanks first; when disabled, clears lower-purity tanks first.
+cfg_vivid_containers,6-Tier Vivid Water Colors on General Jugs & Bottles
+cfg_vivid_containers_desc,"Tints all vanilla transparent water jugs, bottles, filter pitchers, and machine water containers with the 6-tier vivid water quality palette (preserving native liquid colors when mixed with reagents or alcohol)."
+cfg_vivid_purifier,6-Tier Vivid Tube Colors on Water Purifiers
+cfg_vivid_purifier_desc,"Tints Water Purifier tubes dynamically by internal water quality (Pure Cyan, HQ Emerald, Base Gold, Ghost Purple, Rust Orange, Gutter Crimson)."
+cfg_vivid_moisture,6-Tier Vivid Indicator Colors on Moisture Farms
+cfg_vivid_moisture_desc,Tints Moisture Farm condenser indicators dynamically by internal water quality.
+cfg_vivid_evaporator,6-Tier Vivid Condenser Colors on Evaporators
+cfg_vivid_evaporator_desc,Tints Evaporator condenser overlays dynamically by internal Distillate water quality.
+cfg_vivid_hydroponic,6-Tier Vivid Reservoir Bar on Hydroponics
+cfg_vivid_hydroponic_desc,Displays a 6-tier vivid water quality bar on Hydroponic basins based on the internal Water slot bottle.
+cfg_vivid_tank,6-Tier Vivid Gauge & Receive Badge on Water Tanks
+cfg_vivid_tank_desc,Displays a 10-step color-coded water level gauge and top auto-receive tier indicator bar on vanilla Water Tanks.
+cfg_vivid_sales_jug,6-Tier Vivid Water Colors on Sales Jug
+cfg_vivid_sales_jug_desc,"Tints the official 2.5D water fill and highlight inside the Quantitative Sales Jug with the mod's 6-tier vivid water quality palette (no custom indicator bars); turn off for vanilla water colors."
+cfg_direct_pour,Direct-Pour from Purifiers / Moisture Farms / Evaporators / Hydroponics
+cfg_direct_pour_desc,Select or drag a Water Purifier, Moisture Farm, Evaporator (distillate first), or Hydroponic directly onto a Water Tank or Sales Jug to pour without opening its window.
+cfg_direct_use_supplies,Direct-Use Water Test Kit & Purification Tablet Bottle on Containers
+cfg_direct_use_supplies_desc,Drag a Water Testing Kit or Water Purification Tablet Bottle directly onto any filled water bottle/jug to test or purify without opening the container first.
+panel_uv,UV Filter
+panel_filters,Water Filters
+panel_tablets,Purif. Tablets
+tier_off,Off
+tier_pure,Pure Water
+tier_hq,High Quality
+tier_base,Base Water
+tier_ghost,Ghostwater
+tier_rust,Rustwater
+tier_gutter,Gutterflow
+tier_any_match,Auto-Match Tank
+panel_auto_receive,Auto-Receive Tier
+panel_auto_ship,Auto-Ship
+btn_collect_now,Collect Now
+btn_collect_now_desc,"Immediately collect matching water from all auto-shipping Water Purifiers, Moisture Farms, Evaporators, and Hydroponics"
+btn_ship_now,Ship Now
+btn_ship_now_desc,Immediately transfer matching water into owned Water Tanks configured for this tier
+sales_jug_name,Quantitative Sales Jug
+sales_jug_desc,"Sales jug that automatically matches the customer's remaining budget. Double-click to fill or return excess water from your Water Tanks; unsold water returns automatically."
+tooltip_ship_target,"Auto-Ship Target: "
+tooltip_ship_off,"Auto-Ship: Off"
+tooltip_tank_target,"Auto-Receive Tier: "
+tooltip_tank_off,"Auto-Receive Tier: Off (Double-click to set)"
+tooltip_jug_budget,"Customer Budget Cap: "
+tooltip_jug_dblclick,"Tip: Double-click to auto-fill from tanks (or return excess)"

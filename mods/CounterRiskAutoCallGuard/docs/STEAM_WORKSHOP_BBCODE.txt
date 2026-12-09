@@ -1,0 +1,16 @@
+[h1]Counter Risk Auto-Call Guard[/h1]
+
+Prevents accidental inspector busts when using Auto-Call Next Customer.
+
+[h3]Features[/h3]
+[list]
+[*][b]Automatic Risk Check on Departure:[/b] Whenever a customer leaves, checks both front and back counters for leftover stolen goods or contraband.
+[*][b]Inspects Unlocked Containers:[/b] Also checks inside unlocked boxes or bottles left on the counter (ignores locked containers and Smuggler Bays).
+[*][b]Pauses Auto-Call & Notifies:[/b] Automatically turns off auto-call for the next customer and pops a reminder so you can stash risky items safely first.
+[*]Separate toggles for stolen goods, contraband, and unlocked container inspection.
+[/list]
+
+[h3]Languages[/h3]
+[list]
+[*]English, Traditional Chinese, and Simplified Chinese.
+[/list]

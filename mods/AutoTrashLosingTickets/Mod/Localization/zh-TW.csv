@@ -1,0 +1,12 @@
+# Traditional Chinese (zh-TW) Localization for One-Click Scratch & Trash
+__locale_probe__,zh
+config_scratchers,自動清理未中獎刮刮樂
+config_scratchers_desc,刮完且未中獎的刮刮樂自動移入垃圾桶，中獎的會保留。
+config_lottery,自動清理未中獎彩券
+config_lottery_desc,開獎後未中獎的彩券自動移入垃圾桶，未開獎與中獎的會保留。
+config_destroy,直接銷毀而非移入垃圾桶
+config_destroy_desc,預設關閉（移入垃圾桶）；開啟後直接銷毀未中獎票券。
+config_quick_scratch,開啟刮刮樂自動一鍵全刮
+config_quick_scratch_desc,打開刮刮樂時立即一次刮開全部 3 格（在刮刮樂介面也可隨時按空白鍵或右鍵全刮）。
+config_auto_close_losing,未中獎刮刮樂自動關閉視窗
+config_auto_close_losing_desc,開啟後，一鍵刮完若沒中獎會自動關閉並丟入垃圾桶；有中獎則保持開啟。

@@ -1,0 +1,16 @@
+[h1]Smuggler Priority Transfer[/h1]
+
+Automatically hides your stolen goods and contraband inside Smuggler Bays first whenever you transfer items or buy stock.
+
+[h3]Features[/h3]
+[list]
+[*][b]Smuggler Bay First:[/b] Works with Transfer All Items, auto-store purchases, wholesale buys, and trades—routing contraband and stolen items directly into owned Smuggler Bays before normal storage.
+[*][b]Unlocked Container Detection:[/b] Unlocked boxes or bottles holding contraband/stolen goods are also routed into Smuggler Bays when they fit.
+[*][b]High-Risk Priority:[/b] When Smuggler Bay space is tight, protects higher contraband tiers and higher-value stolen goods first.
+[*][b]Optional Overflow Guard:[/b] Optionally leave overflow risky items on the counter instead of mixing them into regular storage.
+[/list]
+
+[h3]Languages[/h3]
+[list]
+[*]English, Traditional Chinese, and Simplified Chinese.
+[/list]

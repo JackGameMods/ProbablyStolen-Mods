@@ -1,0 +1,16 @@
+[h1]Reject Fence Lamp[/h1]
+
+Mounts a 3-bulb signal switchbox directly below your wall showcase so you can choose which thief/fence types you want to turn away.
+
+[h3]Features[/h3]
+[list]
+[*][b]Individual Controls for All 3 Fence Types:[/b] Toggle Lamp 1 (Food Thief), Lamp 2 (Petty Thief), and Lamp 3 (Professional Thief) right from the showcase or mod settings.
+[*][b]No Loss in Daily Customers:[/b] Lit red lamps block matching fence types and automatically reroll them into normal customers so your daily foot traffic stays full.
+[*][b]Instant Queue Purge:[/b] Flipping a lamp on mid-day immediately clears matching fences waiting in the remaining daily queue.
+[*][b]Responsive Showcase Layout:[/b] Automatically follows both small and large showcases, with horizontal/vertical offset fine-tuning in mod settings.
+[/list]
+
+[h3]Languages[/h3]
+[list]
+[*]English, Traditional Chinese, and Simplified Chinese.
+[/list]

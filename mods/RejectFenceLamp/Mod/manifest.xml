@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>reject_fence_lamp</ID>
+  <Name>櫥窗拒絕銷贓暗燈 | Reject Fence Lamp</Name>
+  <Author>JackGameMods</Author>
+  <ModVersion>1.2.3</ModVersion>
+  <Description>在櫥窗正下方新增 3 盞「拒絕暗號燈」，對應三種銷贓人（食物竊賊、慣竊、職業大盜）。點亮紅燈即可拒絕該類銷贓人進店並自動改抽其他正常顧客（不減少每日客流量），當日尚未進門的也會立即撤回。 | Adds 3 toggleable signal lamps below the wall showcase for Food Thieves, Petty Thieves, and Professional Thieves. Lit red lamps block those fence types from entering (rerolling them into normal customers without reducing daily foot traffic) and purge them from the remaining queue.</Description>
+  <GameVersions />
+  <Prerequisites />
+  <Assemblies>
+    <Assembly>RejectFenceLamp.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Manifest>

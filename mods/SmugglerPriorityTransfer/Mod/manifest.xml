@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>smuggler_priority_transfer</ID>
+  <Name>贓物與違禁品優先入暗格 | Smuggler Priority Transfer</Name>
+  <Author>JackGameMods</Author>
+  <ModVersion>1.3.0</ModVersion>
+  <Description>點擊「轉移所有物品」、批發購買、自動入倉收購或以物易物時，自動將贓物與違禁品（以及裝有違禁品／贓物的未上鎖小容器）優先塞入店內的走私暗格；空間不足時優先保護高風險物品。 | Automatically routes stolen goods, contraband, and unlocked containers holding them into your Smuggler Bays first when transferring items or buying stock, prioritizing higher-risk items when space is limited.</Description>
+  <GameVersions />
+  <Prerequisites />
+  <Assemblies>
+    <Assembly>SmugglerPriorityTransfer.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Manifest>

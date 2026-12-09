@@ -1,0 +1,78 @@
+# Simplified Chinese (zh) Localization for All-in-One Water System
+__locale_probe__,zh
+sec_general,1. 总开关与系统修复
+sec_faucet,2. 水龙头净水与自动补水
+sec_logistics,3. 储水槽／净水／产水／蒸发／水芦苇自动收发
+sec_sales_jug,4. 定量售水专用桶
+sec_visuals,5. 鲜明水质配色与直觉倒水
+cfg_enabled,启用水商一条龙系统
+cfg_enabled_desc,模组总开关。关闭时暂停本模组所有自动化与视觉功能。
+cfg_fix_drag_overlay,修复拖拽中断与指示条分离问题
+cfg_fix_drag_overlay_desc,消除透明图层阻挡鼠标射线导致拖拽中断，以及拖拽时叠加图层残留问题。
+cfg_fix_stuck_audio,修复读档后卡住持续音效问题
+cfg_fix_stuck_audio_desc,读档进入店铺时自动重置并停止异常卡住的非环境音效通道（例如需手动倒水才会消失的残留音效）。
+cfg_faucet_purify_enabled,启用水龙头净水装备视窗与自动净化
+cfg_faucet_purify_enabled_desc,双击墙上水龙头可开启紫外线灯、滤水器（含水芦苇滤芯）与净水片插槽，装入装备后接水时自动依序过滤、杀菌与投片（高级滤水器过夜自动回耐久）。
+cfg_faucet_auto_refill,倒入储水槽清空水瓶后自动从水龙头补水
+cfg_faucet_auto_refill_desc,手持水瓶或机器净水完成倒入储水槽并清空时，自动从已解锁的水龙头补满并套用水龙头净化。
+cfg_tank_auto_collect,启用原生储水槽双击设定与自动接收
+cfg_tank_auto_collect_desc,直接赋予游戏内原生储水槽双击设定视窗（依水质高至低支持 6 种水质自动接收与立即收集按钮），无须额外购买模组水桶。
+cfg_purifier_auto_ship,启用净水器自动出货面板
+cfg_purifier_auto_ship_desc,在净水器视窗附加目标水质自动出货设定与立即出货按钮，睡觉结算后自动送入对应储水槽并从水龙头补满。
+cfg_moisture_auto_ship,启用产水器自动出货面板
+cfg_moisture_auto_ship_desc,在产水器视窗附加自动出货面板（支持指定水质或自动配对任意储水槽），过夜产水后自动归仓。
+cfg_evaporator_auto_ship,启用蒸发器（蒸馏纯水）自动出货与空瓶补水
+cfg_evaporator_auto_ship_desc,在蒸发器视窗附加自动出货面板：装上「+品质」模组（勿装溶剂回收模组）并于「馏出液」放入空桶即可蒸馏回收 100% 纯水，过夜自动送入储水槽，且若「容器」输入瓶完全蒸干无化学残留则自动从水龙头补水。
+cfg_hydroponic_auto_ship,启用水耕箱（水芦苇净水）自动出货与补水
+cfg_hydroponic_auto_ship_desc,在水耕箱视窗附加自动出货面板：种植水芦苇（或具净水特性植物）将水格内的水净化达标后，过夜自动送入储水槽并从水龙头补满新水；收割的水芦苇滤芯亦可放入水龙头过滤槽。
+cfg_sales_jug_enabled,启用定量售水专用桶自动放置与回收
+cfg_sales_jug_enabled_desc,收购水的顾客到访时自动在柜台放置售水专用桶；未售出离开时自动将余水退回储水槽并回收空桶。
+cfg_sales_jug_cap_budget,倒水入售水桶时自动截断至顾客剩余预算
+cfg_sales_jug_cap_budget_desc,倒水或调整议价折数（如 -10%／+10%）时，自动依顾客剩余预算调整容量上限并精准截断水量。
+cfg_sales_jug_one_click,双击售水桶一键从储水槽精准抽水／退水
+cfg_sales_jug_one_click_desc,双击柜台上的定量售水桶即可自动从店内储水槽抽水至顾客预算上限；若调高议价导致超额，再次双击可自动将超额水量退回储水槽。
+cfg_sales_jug_prefer_pure,一键抽水时优先抽取最高纯度储水槽
+cfg_sales_jug_prefer_pure_desc,开启时优先抽取纯水／优质水等高单价储水槽；关闭时优先清出低纯度储水槽。
+cfg_vivid_containers,一般水桶、水瓶与机器内储水容器 6 阶鲜明配色
+cfg_vivid_containers_desc,让所有一般透明水桶、水瓶、滤水壶及机器内的储水容器同步显示 6 阶鲜明水质颜色（混合化学药剂或酒类时自动保留原版液体颜色）。
+cfg_vivid_purifier,净水器灯管 6 阶水质鲜明配色
+cfg_vivid_purifier_desc,依内部水瓶当前水质为净水器灯管动态着色（纯水冰蓝／优质翠绿／基础金黄／幽灵紫／铁锈橘／沟渠红）。
+cfg_vivid_moisture,产水器 6 阶水质鲜明配色
+cfg_vivid_moisture_desc,依内部水瓶当前水质为产水器冷凝视窗动态着色。
+cfg_vivid_evaporator,蒸发器（馏出液）6 阶水质鲜明配色
+cfg_vivid_evaporator_desc,依蒸发器「馏出液」水瓶当前水质为蒸发器冷凝区动态着色。
+cfg_vivid_hydroponic,水耕箱（水芦苇水槽）6 阶水质鲜明配色
+cfg_vivid_hydroponic_desc,依水耕箱「水」格水瓶当前水质于底座显示 6 阶水质状态灯条。
+cfg_vivid_tank,原生储水槽水位视窗与接收状态条配色
+cfg_vivid_tank_desc,在储水槽正面显示 10 段式 6 阶水质水位计，并于顶部显示自动接收目标水质指示灯条。
+cfg_vivid_sales_jug,定量售水专用桶 6 阶水质鲜明配色
+cfg_vivid_sales_jug_desc,开启时售水桶内的水体会使用与净水器、储水槽一致的 6 阶鲜明水质颜色（套用于官方原生透明水桶水体形状与反光，无额外指示线）；关闭则显示原版水色。
+cfg_direct_pour,支持直接拿净水器／产水器／蒸发器／水耕箱对容器倒水
+cfg_direct_pour_desc,无须双击打开机器视窗取出水瓶，直接选取或拖拽机器对准储水槽或售水桶即可倒出内部水体（蒸发器优先倒出馏出液）。
+cfg_direct_use_supplies,支持直接拖拽水质检验组与瓶装净水锭至水瓶使用
+cfg_direct_use_supplies_desc,无须先双击点开容器取出试纸或净水锭，直接将水质检验组或瓶装净水锭拖拽到有水的水瓶／水桶上即可立即检验或投锭净化。
+panel_uv,紫外线灯
+panel_filters,滤水器
+panel_tablets,净水药片
+tier_off,关闭
+tier_pure,纯水
+tier_hq,优质水
+tier_base,基础水
+tier_ghost,幽灵水
+tier_rust,铁锈水
+tier_gutter,沟渠水
+tier_any_match,自动配对储水槽
+panel_auto_receive,自动接收品质
+panel_auto_ship,自动出货
+btn_collect_now,立即收集
+btn_collect_now_desc,立即从所有符合品质的自动出货净水器、产水器、蒸发器与水耕箱收集水分
+btn_ship_now,立即出货
+btn_ship_now_desc,立即将符合条件的水送入店内对应水质的储水槽
+sales_jug_name,定量售水专用桶
+sales_jug_desc,自动依顾客剩余预算截断水量的售水桶。双击可从储水槽一键抽水或退回超额水量，顾客离开时余水自动退回。
+tooltip_ship_target,自动出货目标：
+tooltip_ship_off,自动出货：关闭
+tooltip_tank_target,自动接收水质：
+tooltip_tank_off,自动接收水质：关闭（双击设定）
+tooltip_jug_budget,此桶可用预算上限：
+tooltip_jug_dblclick,提示：双击一键从储水槽精准抽水／退回超额水量

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>auto_trash_losing_tickets</ID>
+  <Name>一鍵刮刮樂與清理 | One-Click Scratch &amp; Trash</Name>
+  <Author>JackGameMods</Author>
+  <ModVersion>1.2.3</ModVersion>
+  <Description>打開刮刮樂自動一鍵刮開全部 3 格（也支援空白鍵／右鍵全刮），未中獎的刮刮樂與已開獎未中獎彩券會自動移入垃圾桶，中獎票券完整保留。 | Reveals all 3 scratcher slots automatically on open (or with Space / Right-Click) and automatically trashes losing scratchers and drawn losing lottery tickets while keeping all winners.</Description>
+  <GameVersions />
+  <Prerequisites />
+  <Assemblies>
+    <Assembly>AutoTrashLosingTickets.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Manifest>

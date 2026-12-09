@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>auto_unlock_hot_keycard</ID>
+  <Name>雙擊開上鎖箱 | Double-Click Unlock Crate</Name>
+  <Author>JackGameMods</Author>
+  <ModVersion>1.0.1</ModVersion>
+  <Description>雙擊擁有的上鎖物資箱時，自動搜尋店內對應部門的門禁卡，優先消耗贓物度最高的卡片開鎖並立即開啟箱子（完整相容可疊鑰匙卡，只消耗 1 張）。 | Double-clicking an owned locked crate automatically finds a matching keycard in your store, consumes the one with the highest stolen heat first (1 card only, KeycardStack compatible), and opens the crate immediately.</Description>
+  <GameVersions />
+  <Prerequisites />
+  <Assemblies>
+    <Assembly>AutoUnlockWithHotKeycard.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Manifest>

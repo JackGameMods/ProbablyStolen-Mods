@@ -1,0 +1,14 @@
+[h1]Auto Appraisal[/h1]
+
+Automatically pre-fills the appraisal quote whenever you inspect an appraisal commission item—just click submit.
+
+[h3]Features[/h3]
+[list]
+[*][b]Optimal +5% Perfect Quote:[/b] Pre-fills the highest price (105% of base value) that still achieves Perfect grade so you earn the maximum appraisal fee every time.
+[*][b]Optional Exact Base Value:[/b] Toggle off the +5% cap in mod settings to fill the exact base value instead.
+[/list]
+
+[h3]Languages[/h3]
+[list]
+[*]English, Traditional Chinese, and Simplified Chinese.
+[/list]

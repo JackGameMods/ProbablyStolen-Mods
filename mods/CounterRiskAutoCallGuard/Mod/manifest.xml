@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>counter_risk_autocall_guard</ID>
+  <Name>櫃檯風險物暫停自動叫客 | Counter Risk Auto-Call Guard</Name>
+  <Author>JackGameMods</Author>
+  <ModVersion>1.0.0</ModVersion>
+  <Description>送走客人時，若櫃檯（含未上鎖容器內）仍留有贓物或違禁品，自動暫停叫下一位客人並跳出提醒，避免安檢員進門直接抓包。 | Automatically pauses auto-calling the next customer whenever stolen goods or contraband (including inside unlocked containers) remain on the counter, preventing surprise inspector busts.</Description>
+  <GameVersions />
+  <Prerequisites />
+  <Assemblies>
+    <Assembly>CounterRiskAutoCallGuard.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Manifest>

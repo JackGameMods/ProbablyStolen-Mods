@@ -1,0 +1,16 @@
+[h1]Desk Perfume Button[/h1]
+
+Adds quick-spray standing perfume bottles directly below the counter phone so you never have to dig through storage mid-negotiation.
+
+[h3]Features[/h3]
+[list]
+[*][b]Automatic Inventory Detection:[/b] Automatically displays standing perfume bottles and total remaining charges whenever usable perfumes are stored in your warehouse (or Smuggler Bays).
+[*][b]Supports All 3 Perfume Types:[/b] Pheromone Perfume (+25%), Self-Refilling Neuroactive Perfume (+15%), and Neuroactive Perfume (+15%).
+[*][b]One-Click Spray:[/b] Click a bottle while a customer is at the counter to spray immediately with a mist animation, automatically consuming from the lowest-charge bottle first.
+[*][b]Customizable Settings:[/b] Fine-tune horizontal/vertical offset, bottle display scale (30%–120%), and toggle whether to include perfumes inside Smuggler Bays.
+[/list]
+
+[h3]Languages[/h3]
+[list]
+[*]English, Traditional Chinese, and Simplified Chinese.
+[/list]

@@ -1,0 +1,18 @@
+# English (en) Localization for Desk Perfume Button
+__locale_probe__,en
+cfg_enabled,Enable Desk Perfume Buttons
+cfg_enabled_desc,Display quick-spray perfume buttons below the desk phone whenever usable perfumes are owned.
+cfg_smuggler,Include Perfumes in Smuggler Bays
+cfg_smuggler_desc,Allow spraying contraband pheromone perfumes stored inside Smuggler Bays.
+cfg_offset_x,Horizontal Offset (X)
+cfg_offset_x_desc,Fine-tune horizontal pixel offset below the desk phone.
+cfg_offset_y,Vertical Offset (Y)
+cfg_offset_y_desc,Fine-tune vertical pixel offset below the desk phone.
+cfg_scale,Bottle Scale (%)
+cfg_scale_desc,"Adjust the display size of the perfume bottles on the counter (default 60%, range 30%-120%; tooltip stays readable)."
+name_pheromone,Pheromone Perfume
+name_self_refill,Auto-Refill Perfume
+name_neuroactive,Neuroactive Perfume
+tip_ready,[Click to Spray]
+tip_active,[Active]
+tip_no_client,[No Customer]

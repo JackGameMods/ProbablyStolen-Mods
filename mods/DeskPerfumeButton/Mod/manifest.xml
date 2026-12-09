@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>desk_perfume_button</ID>
+  <Name>桌面香水快捷按鈕 | Desk Perfume Button</Name>
+  <Author>JackGameMods</Author>
+  <ModVersion>1.2.7</ModVersion>
+  <Description>在櫃檯電話下方新增香水快捷按鈕列：倉庫或走私暗格持有可用香水（費洛蒙 +25%、神經活性 +15%、自動回充 +15%）時自動顯示對應香水瓶與剩餘次數，點擊一下直接對當前顧客噴灑。 | Adds standing quick-spray perfume buttons below the desk phone whenever usable Pheromone (+25%), Neuroactive (+15%), or Self-Refilling (+15%) perfumes are stored in your warehouse or Smuggler Bays—click once to spray the current customer.</Description>
+  <GameVersions />
+  <Prerequisites />
+  <Assemblies>
+    <Assembly>DeskPerfumeButton.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Manifest>

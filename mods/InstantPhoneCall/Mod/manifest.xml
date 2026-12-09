@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>instant_phone_call</ID>
+  <Name>快速電話 | Instant Phone Call</Name>
+  <Author>JackGameMods</Author>
+  <ModVersion>1.0.2</ModVersion>
+  <Description>打電話時跳過響鈴與接通等待直接進入通話；撥打福利社或喬・懷爾德網路時直接開啟購買／升級頁面；其他聯絡人可自動略過重複開場白直達選項。 | Skips phone ringing and pickup delays, opens Commissary and Joe Wild Network windows directly, and skips repetitive greeting lines straight to dialogue choices.</Description>
+  <GameVersions />
+  <Prerequisites />
+  <Assemblies>
+    <Assembly>InstantPhoneCall.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Manifest>

@@ -1,0 +1,12 @@
+# English (en) Localization for One-Click Scratch & Trash
+__locale_probe__,en
+config_scratchers,Auto-Trash Losing Scratchers
+config_scratchers_desc,Automatically moves scratched losing scratchers to the trash while keeping winning ones.
+config_lottery,Auto-Trash Losing Lottery Tickets
+config_lottery_desc,Automatically moves drawn losing lottery tickets to the trash. Never affects undrawn or winning tickets.
+config_destroy,Destroy Instead of Moving to Trash
+config_destroy_desc,Disabled by default (moves to trash). When enabled, losing tickets are destroyed directly.
+config_quick_scratch,Quick Scratch on Open
+config_quick_scratch_desc,Automatically reveals all 3 slots as soon as you open a scratcher (you can also press Space or Right-Click anytime in the scratcher UI).
+config_auto_close_losing,Auto-Close Losing Scratchers
+config_auto_close_losing_desc,When enabled, losing scratchers automatically close and move to trash right after quick-scratching; winning ones stay open.

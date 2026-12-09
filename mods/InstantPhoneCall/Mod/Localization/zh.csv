@@ -1,0 +1,12 @@
+# Simplified Chinese (zh) Localization for Instant Phone Call
+__locale_probe__,zh
+cfg_enabled,启用快速电话
+cfg_enabled_desc,启用后，拨打电话时会跳过响铃等待并支持直达购买页面或对话选项。
+cfg_skip_ringing,跳过响铃与接通等待
+cfg_skip_ringing_desc,拨号后不需等待响铃声与接通延迟，立刻进入通话。
+cfg_direct_commissary,福利社直接开启购买页面
+cfg_direct_commissary_desc,拨打福利社时略过语音问候，直接开启购买窗口并收起电话。
+cfg_direct_wild,乔・怀尔德直接开启网络页面
+cfg_direct_wild_desc,拨打乔・怀尔德助理时略过对话，直接开启网络升级／购买页面。
+cfg_skip_intro,跳过通话开场白直达选项
+cfg_skip_intro_desc,与其他联络人通话时，自动略过无副作用的纯问候开场白，直接跳到选项画面（冷却或重要通知仍会完整显示）。

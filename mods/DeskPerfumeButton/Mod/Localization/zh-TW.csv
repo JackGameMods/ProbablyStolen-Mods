@@ -1,0 +1,18 @@
+# Traditional Chinese (zh-TW) Localization for Desk Perfume Button
+__locale_probe__,zh
+cfg_enabled,啟用桌面香水快捷按鈕
+cfg_enabled_desc,在櫃檯電話下方顯示倉庫中可使用的各類費洛蒙／神經活性香水快捷按鈕。
+cfg_smuggler,包含走私暗格內的香水
+cfg_smuggler_desc,搜尋可用香水時是否一併包含藏在走私暗格內的違禁費洛蒙香水。
+cfg_offset_x,按鈕水平位置微調（X）
+cfg_offset_x_desc,調整電話下方香水按鈕列的水平偏移像素（正數往右、負數往左）。
+cfg_offset_y,按鈕垂直位置微調（Y）
+cfg_offset_y_desc,調整電話下方香水按鈕列的垂直偏移像素（正數往上、負數往下）。
+cfg_scale,香水瓶縮放比例（%）
+cfg_scale_desc,調整櫃檯上香水瓶模型的顯示大小（預設 60%，範圍 30%～120%，不影響提示文字大小）。
+name_pheromone,費洛蒙香水
+name_self_refill,自動回充香水
+name_neuroactive,神經活性香水
+tip_ready,[點擊噴灑]
+tip_active,[已生效]
+tip_no_client,[無顧客]

@@ -1,0 +1,16 @@
+[h1]One-Click Scratch & Trash[/h1]
+
+Speeds up scratching lottery tickets and keeps your counter clutter-free.
+
+[h3]Features[/h3]
+[list]
+[*][b]Instant Full Reveal:[/b] Automatically scratches all 3 slots when you open a scratcher (or press Space / Right-Click anytime).
+[*][b]Auto-Close & Trash Losers:[/b] Losing scratchers close and move straight to the trash; winning scratchers stay open so you never miss a prize.
+[*][b]Auto-Trash Losing Lottery Tickets:[/b] Drawn losing lottery tickets are moved to the trash automatically (undrawn and winning tickets are never touched).
+[*][b]Optional Direct Destroy:[/b] Optionally destroy losing tickets directly instead of moving them to the trash.
+[/list]
+
+[h3]Languages[/h3]
+[list]
+[*]English, Traditional Chinese, and Simplified Chinese.
+[/list]

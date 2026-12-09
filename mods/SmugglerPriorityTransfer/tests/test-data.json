@@ -1,0 +1,149 @@
+{
+  "schemaVersion": "1.0.0",
+  "modId": "smuggler_priority_transfer",
+  "targetModVersion": "1.3.0",
+  "description": "SmugglerPriorityTransfer 開發與驗收測試資料集（涵蓋風險評分、暗格優先序、未上鎖／上鎖容器、空間滿載退回與 TryAcceptAll 回傳語意）",
+  "bayPriorityCases": [
+    { "id": "BAY-01", "bayId": "smuggler_bay_mod",        "expectedPriority": 0, "note": "改裝型走私暗格最優先" },
+    { "id": "BAY-02", "bayId": "smuggler_bay",            "expectedPriority": 1, "note": "標準走私暗格次之" },
+    { "id": "BAY-03", "bayId": "be_compact_smuggler_bay", "expectedPriority": 2, "note": "緊湊型走私暗格（Better Equipment 相容）" },
+    { "id": "BAY-04", "bayId": "smuggler_bay_mini",       "expectedPriority": 3, "note": "迷你走私暗格" },
+    { "id": "BAY-05", "bayId": "custom_hidden_box",       "expectedPriority": 4, "note": "其他 ITEM_HIDDEN_TAG 容器殿後" }
+  ],
+  "riskScoringCases": [
+    { "id": "SCR-01", "contrabandActive": false, "contrabandLevel": 0, "stolen": false, "baseValue": 100, "negValue": 200,  "routeContra": true, "routeStolen": true, "expectedFlagged": false, "expectedScore": 0,    "note": "乾淨物品不標記" },
+    { "id": "SCR-02", "contrabandActive": true,  "contrabandLevel": 1, "stolen": false, "baseValue": 50,  "negValue": 120,  "routeContra": true, "routeStolen": true, "expectedFlagged": true,  "expectedScore": 1120, "note": "1 級違禁品 = 1000 + 議價 120" },
+    { "id": "SCR-03", "contrabandActive": true,  "contrabandLevel": 3, "stolen": false, "baseValue": 50,  "negValue": 2500, "routeContra": true, "routeStolen": true, "expectedFlagged": true,  "expectedScore": 3999, "note": "3 級違禁品 + 議價上限截斷 999" },
+    { "id": "SCR-04", "contrabandActive": false, "contrabandLevel": 0, "stolen": true,  "baseValue": 17,  "negValue": 10,   "routeContra": true, "routeStolen": true, "expectedFlagged": true,  "expectedScore": 510,  "note": "低價贓物邊界（baseValue == 17 -> +500）" },
+    { "id": "SCR-05", "contrabandActive": false, "contrabandLevel": 0, "stolen": true,  "baseValue": 18,  "negValue": 0,    "routeContra": true, "routeStolen": true, "expectedFlagged": true,  "expectedScore": 1000, "note": "中低價贓物邊界（baseValue == 18 -> +1000）" },
+    { "id": "SCR-06", "contrabandActive": false, "contrabandLevel": 0, "stolen": true,  "baseValue": 50,  "negValue": 0,    "routeContra": true, "routeStolen": true, "expectedFlagged": true,  "expectedScore": 1500, "note": "中價贓物邊界（baseValue == 50 -> +1500）" },
+    { "id": "SCR-07", "contrabandActive": false, "contrabandLevel": 0, "stolen": true,  "baseValue": 85,  "negValue": 0,    "routeContra": true, "routeStolen": true, "expectedFlagged": true,  "expectedScore": 2000, "note": "高價贓物邊界（baseValue == 85 -> +2000）" },
+    { "id": "SCR-08", "contrabandActive": false, "contrabandLevel": 0, "stolen": true,  "baseValue": 140, "negValue": 500,  "routeContra": true, "routeStolen": true, "expectedFlagged": true,  "expectedScore": 3000, "note": "超高價贓物邊界（baseValue >= 140 -> +2500 + 500）" },
+    { "id": "SCR-09", "contrabandActive": true,  "contrabandLevel": 2, "stolen": true,  "baseValue": 140, "negValue": 300,  "routeContra": true, "routeStolen": true, "expectedFlagged": true,  "expectedScore": 4800, "note": "雙重風險（2 級違禁 + 高價贓物）分數累加" },
+    { "id": "SCR-10", "contrabandActive": true,  "contrabandLevel": 2, "stolen": false, "baseValue": 100, "negValue": 100,  "routeContra": false,"routeStolen": true, "expectedFlagged": false, "expectedScore": 0,    "note": "關閉 route_contraband 時不標記違禁品" }
+  ],
+  "transferRoutingScenarios": [
+    {
+      "id": "SPT-01",
+      "name": "乾淨物品 -> 直接進一般倉庫，暗格不佔用",
+      "routeContraband": true, "routeStolen": true, "checkContainers": true, "highRiskFirst": true, "keepOverflow": false,
+      "bays": [ { "name": "Bay1", "freeSlots": 2 } ],
+      "items": [
+        { "id": "clean_watch", "owned": true, "stolen": false, "contraband": false, "contraLvl": 0, "baseVal": 100, "locked": false, "isBay": false, "childFlagged": false, "childScore": 0 }
+      ],
+      "expectedInBay": [],
+      "expectedInNormal": ["clean_watch"],
+      "expectedOnCounter": [],
+      "expectedRunVanilla": true
+    },
+    {
+      "id": "SPT-02",
+      "name": "贓物與違禁品 -> 優先進走私暗格，乾淨物進一般倉庫",
+      "routeContraband": true, "routeStolen": true, "checkContainers": true, "highRiskFirst": true, "keepOverflow": false,
+      "bays": [ { "name": "Bay1", "freeSlots": 2 } ],
+      "items": [
+        { "id": "clean_watch", "owned": true, "stolen": false, "contraband": false, "contraLvl": 0, "baseVal": 100, "locked": false, "isBay": false, "childFlagged": false, "childScore": 0 },
+        { "id": "stolen_ring", "owned": true, "stolen": true,  "contraband": false, "contraLvl": 0, "baseVal": 90,  "locked": false, "isBay": false, "childFlagged": false, "childScore": 0 },
+        { "id": "contra_chem", "owned": true, "stolen": false, "contraband": true,  "contraLvl": 2, "baseVal": 50,  "locked": false, "isBay": false, "childFlagged": false, "childScore": 0 }
+      ],
+      "expectedInBay": ["stolen_ring", "contra_chem"],
+      "expectedInNormal": ["clean_watch"],
+      "expectedOnCounter": [],
+      "expectedRunVanilla": true
+    },
+    {
+      "id": "SPT-03",
+      "name": "未上鎖容器內含贓物 -> 整箱優先進走私暗格",
+      "routeContraband": true, "routeStolen": true, "checkContainers": true, "highRiskFirst": true, "keepOverflow": false,
+      "bays": [ { "name": "Bay1", "freeSlots": 1 } ],
+      "items": [
+        { "id": "unlocked_box", "owned": true, "stolen": false, "contraband": false, "contraLvl": 0, "baseVal": 20, "locked": false, "isBay": false, "childFlagged": true, "childScore": 1500 }
+      ],
+      "expectedInBay": ["unlocked_box"],
+      "expectedInNormal": [],
+      "expectedOnCounter": [],
+      "expectedRunVanilla": true
+    },
+    {
+      "id": "SPT-04",
+      "name": "已上鎖容器內含贓物 -> 不掃描內部，轉進一般倉庫",
+      "routeContraband": true, "routeStolen": true, "checkContainers": true, "highRiskFirst": true, "keepOverflow": false,
+      "bays": [ { "name": "Bay1", "freeSlots": 1 } ],
+      "items": [
+        { "id": "locked_crate", "owned": true, "stolen": false, "contraband": false, "contraLvl": 0, "baseVal": 20, "locked": true, "isBay": false, "childFlagged": true, "childScore": 2500 }
+      ],
+      "expectedInBay": [],
+      "expectedInNormal": ["locked_crate"],
+      "expectedOnCounter": [],
+      "expectedRunVanilla": true
+    },
+    {
+      "id": "SPT-05",
+      "name": "暗格滿載 + keep_overflow=false -> 高風險先搶暗格，溢出優雅退回一般倉庫",
+      "routeContraband": true, "routeStolen": true, "checkContainers": true, "highRiskFirst": true, "keepOverflow": false,
+      "bays": [ { "name": "Bay1", "freeSlots": 1 } ],
+      "items": [
+        { "id": "low_stolen",  "owned": true, "stolen": true,  "contraband": false, "contraLvl": 0, "baseVal": 10, "locked": false, "isBay": false, "childFlagged": false, "childScore": 0 },
+        { "id": "high_contra", "owned": true, "stolen": false, "contraband": true,  "contraLvl": 3, "baseVal": 50, "locked": false, "isBay": false, "childFlagged": false, "childScore": 0 }
+      ],
+      "expectedInBay": ["high_contra"],
+      "expectedInNormal": ["low_stolen"],
+      "expectedOnCounter": [],
+      "expectedRunVanilla": true
+    },
+    {
+      "id": "SPT-06",
+      "name": "暗格滿載 + keep_overflow=true -> 溢出風險物留在櫃檯，一般物品仍轉入倉庫，Prefix 回傳 false",
+      "routeContraband": true, "routeStolen": true, "checkContainers": true, "highRiskFirst": true, "keepOverflow": true,
+      "bays": [ { "name": "Bay1", "freeSlots": 1 } ],
+      "items": [
+        { "id": "clean_item",  "owned": true, "stolen": false, "contraband": false, "contraLvl": 0, "baseVal": 30, "locked": false, "isBay": false, "childFlagged": false, "childScore": 0 },
+        { "id": "low_stolen",  "owned": true, "stolen": true,  "contraband": false, "contraLvl": 0, "baseVal": 10, "locked": false, "isBay": false, "childFlagged": false, "childScore": 0 },
+        { "id": "high_contra", "owned": true, "stolen": false, "contraband": true,  "contraLvl": 3, "baseVal": 50, "locked": false, "isBay": false, "childFlagged": false, "childScore": 0 }
+      ],
+      "expectedInBay": ["high_contra"],
+      "expectedInNormal": ["clean_item"],
+      "expectedOnCounter": ["low_stolen"],
+      "expectedRunVanilla": false
+    },
+    {
+      "id": "SPT-07",
+      "name": "多暗格跨格轉移（TryAcceptAll 回傳 >0 代表尚有剩餘，繼續嘗試下一個暗格；回傳 0 代表完全接收）",
+      "routeContraband": true, "routeStolen": true, "checkContainers": true, "highRiskFirst": true, "keepOverflow": false,
+      "bays": [
+        { "name": "BayFull", "freeSlots": 0 },
+        { "name": "BayOpen", "freeSlots": 1 }
+      ],
+      "items": [
+        { "id": "stolen_gem", "owned": true, "stolen": true, "contraband": false, "contraLvl": 0, "baseVal": 120, "locked": false, "isBay": false, "childFlagged": false, "childScore": 0 }
+      ],
+      "expectedInBay": ["stolen_gem"],
+      "expectedInNormal": [],
+      "expectedOnCounter": [],
+      "expectedRunVanilla": true
+    },
+    {
+      "id": "SPT-08",
+      "name": "未購買物品不轉移（保留於櫃檯）；走私暗格本身不套娃塞進暗格",
+      "routeContraband": true, "routeStolen": true, "checkContainers": true, "highRiskFirst": true, "keepOverflow": false,
+      "bays": [ { "name": "Bay1", "freeSlots": 2 } ],
+      "items": [
+        { "id": "unowned_stolen", "owned": false, "stolen": true,  "contraband": false, "contraLvl": 0, "baseVal": 100, "locked": false, "isBay": false, "childFlagged": false, "childScore": 0 },
+        { "id": "bay_on_counter", "owned": true,  "stolen": false, "contraband": false, "contraLvl": 0, "baseVal": 100, "locked": false, "isBay": true,  "childFlagged": true,  "childScore": 2000 }
+      ],
+      "expectedInBay": [],
+      "expectedInNormal": ["bay_on_counter"],
+      "expectedOnCounter": ["unowned_stolen"],
+      "expectedRunVanilla": true
+    }
+  ],
+  "requiredLocalizationKeys": [
+    "__locale_probe__",
+    "cfg_enabled", "cfg_enabled_desc",
+    "cfg_contraband", "cfg_contraband_desc",
+    "cfg_stolen", "cfg_stolen_desc",
+    "cfg_containers", "cfg_containers_desc",
+    "cfg_high_risk", "cfg_high_risk_desc",
+    "cfg_keep_overflow", "cfg_keep_overflow_desc"
+  ]
+}

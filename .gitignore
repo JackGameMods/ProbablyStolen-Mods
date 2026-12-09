@@ -1,0 +1,27 @@
+# Build outputs & temp files
+bin/
+obj/
+*.pdb
+*.mdb
+*.bak
+*.tmp
+mods/*/Mod/*.dll
+.tools/
+mods/*/.tools/
+dist/
+mods/*/dist/
+*.vdf
+
+# Never commit copyrighted game assemblies
+Managed/
+*Assembly-CSharp*.dll
+*UnityEngine*.dll
+0Harmony.dll
+DseCecil.dll
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

@@ -1,0 +1,14 @@
+# Simplified Chinese (zh) Localization for Smuggler Priority Transfer
+__locale_probe__,zh
+cfg_enabled,启用暗格优先转移
+cfg_enabled_desc,点击「转移所有物品」按钮时，自动将赃物与违禁品优先转移至店内已安装的走私暗格。
+cfg_contraband,优先转移违禁品
+cfg_contraband_desc,将带有违禁品标签的物品优先塞入走私暗格。
+cfg_stolen,优先转移赃物
+cfg_stolen_desc,将带有赃物标签的物品优先塞入走私暗格。
+cfg_containers,检查未上锁容器内容物
+cfg_containers_desc,若柜台上未上锁的容器（如箱子、瓶罐）内装有赃物或违禁品，也优先将该容器塞入走私暗格。
+cfg_high_risk,高风险物品优先占位
+cfg_high_risk_desc,当走私暗格空间不足以容纳全部物品时，优先保护高危险等级违禁品与高价赃物。
+cfg_keep_overflow,暗格满时保留于柜台
+cfg_keep_overflow_desc,开启后，若走私暗格已满或尚未拥有暗格，超出的赃物与违禁品会保留在柜台上而不混入一般仓库（默认关闭：塞满后转入一般仓库）。

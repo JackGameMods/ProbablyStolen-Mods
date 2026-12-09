@@ -1,0 +1,150 @@
+{
+  "schemaVersion": "1.0.0",
+  "modId": "reject_fence_lamp",
+  "targetModVersion": "1.2.3",
+  "description": "RejectFenceLamp 開發與驗收測試資料集（涵蓋 3 種銷贓人 8 種開關組合、非銷贓人放行、佇列清理與重抽上限、黑燈機率／邀請過濾、櫥窗與水管錨點、UI 層級排序及多房間／鏡頭平移場景可見性）",
+  "switchboxCombinations": [
+    {
+      "id": "SW-000",
+      "food": false, "petty": false, "thief": false,
+      "expectedFood": false, "expectedPetty": false, "expectedThief": false, "expectedNormal": false,
+      "note": "三燈全滅：全部銷贓人與一般顧客皆允許進店"
+    },
+    {
+      "id": "SW-100",
+      "food": true, "petty": false, "thief": false,
+      "expectedFood": true, "expectedPetty": false, "expectedThief": false, "expectedNormal": false,
+      "note": "僅拒 1 號食物竊賊（foodThief）"
+    },
+    {
+      "id": "SW-010",
+      "food": false, "petty": true, "thief": false,
+      "expectedFood": false, "expectedPetty": true, "expectedThief": false, "expectedNormal": false,
+      "note": "僅拒 2 號慣竊（pettyThief）"
+    },
+    {
+      "id": "SW-001",
+      "food": false, "petty": false, "thief": true,
+      "expectedFood": false, "expectedPetty": false, "expectedThief": true, "expectedNormal": false,
+      "note": "僅拒 3 號職業大盜（thief）"
+    },
+    {
+      "id": "SW-110",
+      "food": true, "petty": true, "thief": false,
+      "expectedFood": true, "expectedPetty": true, "expectedThief": false, "expectedNormal": false,
+      "note": "拒絕食物竊賊＋慣竊，保留職業大盜"
+    },
+    {
+      "id": "SW-101",
+      "food": true, "petty": false, "thief": true,
+      "expectedFood": true, "expectedPetty": false, "expectedThief": true, "expectedNormal": false,
+      "note": "拒絕食物竊賊＋職業大盜，保留慣竊"
+    },
+    {
+      "id": "SW-011",
+      "food": false, "petty": true, "thief": true,
+      "expectedFood": false, "expectedPetty": true, "expectedThief": true, "expectedNormal": false,
+      "note": "拒絕慣竊＋職業大盜，保留食物竊賊"
+    },
+    {
+      "id": "SW-111",
+      "food": true, "petty": true, "thief": true,
+      "expectedFood": true, "expectedPetty": true, "expectedThief": true, "expectedNormal": false,
+      "note": "三燈全亮：全部銷贓人皆拒絕，但一般顧客必須放行"
+    }
+  ],
+  "rerollAndQueueScenarios": [
+    {
+      "id": "RR-01",
+      "name": "重抽補位：被拒銷贓人自動重抽改為正常顧客，不減少每日客流量",
+      "rejectFood": true, "rejectPetty": false, "rejectThief": true,
+      "drawSequence": ["foodThief", "thief", "normal_buyer"],
+      "maxRerolls": 10,
+      "expectedSelected": "normal_buyer",
+      "expectedAttempts": 3
+    },
+    {
+      "id": "RR-02",
+      "name": "非銷贓人直通：第一抽為一般顧客，零重抽直接進店",
+      "rejectFood": true, "rejectPetty": true, "rejectThief": true,
+      "drawSequence": ["water_stockpiler", "foodThief"],
+      "maxRerolls": 10,
+      "expectedSelected": "water_stockpiler",
+      "expectedAttempts": 1
+    },
+    {
+      "id": "RR-03",
+      "name": "重抽上限防護：整個抽樣池全為被拒銷贓人時，必須在 maxRerolls 處終止不可死迴圈",
+      "rejectFood": true, "rejectPetty": true, "rejectThief": true,
+      "drawSequence": ["foodThief", "pettyThief", "thief", "foodThief", "pettyThief"],
+      "maxRerolls": 5,
+      "expectedSelected": null,
+      "expectedAttempts": 5
+    },
+    {
+      "id": "RR-04",
+      "name": "部分拒絕放行：僅拒職業大盜，抽到慣竊時正常進店",
+      "rejectFood": false, "rejectPetty": false, "rejectThief": true,
+      "drawSequence": ["thief", "pettyThief", "normal_buyer"],
+      "maxRerolls": 10,
+      "expectedSelected": "pettyThief",
+      "expectedAttempts": 2
+    }
+  ],
+  "queuePurgeScenarios": [
+    {
+      "id": "PRG-01",
+      "name": "即時撤回佇列：點亮 foodThief 紅燈時移除佇列中全部 foodThief，保留其他顧客",
+      "initialQueue": ["normal_1", "foodThief", "pettyThief", "foodThief", "normal_2"],
+      "purgeId": "foodThief",
+      "expectedRemaining": ["normal_1", "pettyThief", "normal_2"]
+    },
+    {
+      "id": "PRG-02",
+      "name": "空佇列或無匹配項：安全無例外",
+      "initialQueue": ["normal_1", "normal_2"],
+      "purgeId": "thief",
+      "expectedRemaining": ["normal_1", "normal_2"]
+    }
+  ],
+  "layeringSiblingCases": [
+    { "id": "LAY-01", "curIdx": 6, "winIdx": 2, "expectedTargetIdx": 2, "note": "原本在 windowRoot 後方，移至 windowRoot 之前" },
+    { "id": "LAY-02", "curIdx": 0, "winIdx": 4, "expectedTargetIdx": 3, "note": "原本在 windowRoot 前方，緊貼 windowRoot 前一格" },
+    { "id": "LAY-03", "curIdx": 3, "winIdx": 4, "expectedTargetIdx": 3, "note": "已位於 windowRoot 前一格，維持不變" },
+    { "id": "LAY-04", "curIdx": 3, "winIdx": 0, "expectedTargetIdx": 0, "note": "windowRoot 在 index 0，目標不可為負" }
+  ],
+  "sceneVisibilityCases": [
+    { "id": "SCN-01", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": true,  "note": "主店面正常畫面：全部條件滿足時顯示" },
+    { "id": "SCN-02", "modEnabled": false, "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "模組停用時隱藏" },
+    { "id": "SCN-03", "modEnabled": true,  "isOutside": true,  "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "外出地圖場景（isOutside=true）隱藏" },
+    { "id": "SCN-04", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": false, "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "Claims & Uprisings 等擴充場景隱藏 storePhysical 時隱藏" },
+    { "id": "SCN-05", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": false, "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "擴充場景隱藏 storeInteractables 時隱藏" },
+    { "id": "SCN-06", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": false, "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "切換房間隱藏 invWindow 時隱藏" },
+    { "id": "SCN-07", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": false, "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "切換房間隱藏 backInvWindow 時隱藏" },
+    { "id": "SCN-08", "modEnabled": true,  "isOutside": false, "windowRootActive": false, "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "windowRootObject 停用時隱藏" },
+    { "id": "SCN-09", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": false, "anchorActive": true,  "expectedVisible": false, "note": "主鏡頭 mainCamera 停用（改用他房鏡頭）時隱藏" },
+    { "id": "SCN-10", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": true,  "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "原版射擊模式（isShootingMode=true）隱藏" },
+    { "id": "SCN-11", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": true,  "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "原版放大鏡模式（isMagnifyingMode=true）隱藏" },
+    { "id": "SCN-12", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": false, "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": true,  "expectedVisible": false, "note": "worldInteractCanvas 停用時隱藏" },
+    { "id": "SCN-13", "modEnabled": true,  "isOutside": false, "windowRootActive": true,  "storePhysicalActive": true,  "storeInteractablesActive": true,  "invWindowVisible": true,  "backInvWindowVisible": true,  "isShootingMode": false, "isMagnifyingMode": false, "worldInteractCanvasActive": true,  "inventoryCanvasActive": true,  "mainCameraActive": true,  "anchorActive": false, "expectedVisible": false, "note": "櫥窗／牆面錨點物件停用時隱藏" }
+  ],
+  "cameraPanViewportCases": [
+    { "id": "PAN-01", "baseX": 0.185, "baseY": 0.514, "homeVpX": 0.185, "homeVpY": 0.620, "curVpX": 0.185, "curVpY": 0.620, "curVpZ": 10.0, "expectedVisible": true,  "expectedAnchorX": 0.185, "expectedAnchorY": 0.514, "note": "主店面靜止：維持預設櫥窗下方錨點" },
+    { "id": "PAN-02", "baseX": 0.185, "baseY": 0.514, "homeVpX": 0.185, "homeVpY": 0.620, "curVpX": 0.485, "curVpY": 0.620, "curVpZ": 10.0, "expectedVisible": true,  "expectedAnchorX": 0.485, "expectedAnchorY": 0.514, "note": "Shop Expansion 向左平移途中（+0.30）：暗燈跟隨櫥窗同步右移" },
+    { "id": "PAN-03", "baseX": 0.185, "baseY": 0.514, "homeVpX": 0.185, "homeVpY": 0.620, "curVpX": 1.185, "curVpY": 0.620, "curVpZ": 10.0, "expectedVisible": false, "expectedAnchorX": 0.185, "expectedAnchorY": 0.514, "note": "Shop Expansion 切至左側儲藏室（櫥窗移出右邊界）：自動隱藏" },
+    { "id": "PAN-04", "baseX": 0.185, "baseY": 0.514, "homeVpX": 0.185, "homeVpY": 0.620, "curVpX": -0.250, "curVpY": 0.620, "curVpZ": 10.0, "expectedVisible": false, "expectedAnchorX": 0.185, "expectedAnchorY": 0.514, "note": "向右切至其他房間（櫥窗移出左邊界）：自動隱藏" },
+    { "id": "PAN-05", "baseX": 0.185, "baseY": 0.514, "homeVpX": 0.185, "homeVpY": 0.620, "curVpX": 0.185, "curVpY": 1.620, "curVpZ": 10.0, "expectedVisible": false, "expectedAnchorX": 0.185, "expectedAnchorY": 0.514, "note": "垂直切換樓層／設施房間（櫥窗移出上邊界）：自動隱藏" },
+    { "id": "PAN-06", "baseX": 0.185, "baseY": 0.514, "homeVpX": 0.185, "homeVpY": 0.620, "curVpX": 0.185, "curVpY": 0.620, "curVpZ": -1.0, "expectedVisible": false, "expectedAnchorX": 0.185, "expectedAnchorY": 0.514, "note": "位於鏡頭後方（z <= 0）：自動隱藏" }
+  ],
+  "requiredLocalizationKeys": [
+    "__locale_probe__",
+    "cfg_enabled", "cfg_enabled_desc",
+    "cfg_reject_food", "cfg_reject_food_desc",
+    "cfg_reject_petty", "cfg_reject_petty_desc",
+    "cfg_reject_thief", "cfg_reject_thief_desc",
+    "cfg_offset_x", "cfg_offset_x_desc",
+    "cfg_offset_y", "cfg_offset_y_desc",
+    "notify_reject_on", "notify_reject_off",
+    "tip_allowed", "tip_rejected"
+  ]
+}
