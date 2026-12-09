@@ -1,0 +1,6 @@
+# Simplified Chinese (zh) Localization for BayMerger
+__bay_merger_locale_probe__,zh
+confirm_merge_body,"确定要将「{0}」（{1} 页、内含 {2} 件物品）合并进目标「{0}」（{3} 页）吗？\n\n合并后将拥有 {4} 页，所有物品与位置会完整转移，不会丢失，来源仓储区将会消耗。"
+confirm_merge_yes,确认合并
+confirm_merge_no,取消
+tooltip_tabs_unlimited,分页数：{0}（无上限）

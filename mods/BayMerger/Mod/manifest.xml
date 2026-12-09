@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>jackgamemods.bay_merger</ID>
+  <Name>倉儲區合併與分頁解限 | Storage &amp; Machine Bay Merger</Name>
+  <Author>JackGameMods</Author>
+  <ModVersion>1.0.0</ModVersion>
+  <Description>將同類型的機器區、擴充機器區、儲藏區、大型儲藏區、槍械／化學／超科技儲藏區直接拖曳到另一台上，點擊確認即可實體合併；所有內含物品、格位與分頁名稱皆完整保留不遺失，同時移除所有儲藏區分頁上限。 | Drag any Machine Bay, Extended Machine Bay, Storage Bay, Large Storage Bay, or Gunsmith/Chemist/Hypertech Bay onto another bay of the same type and confirm to physically merge them. All items, positions, and tab names are safely transferred without loss, and the storage tab limit is removed.</Description>
+  <GameVersions />
+  <Prerequisites />
+  <Assemblies>
+    <Assembly>BayMerger.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Manifest>

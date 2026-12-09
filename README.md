@@ -22,6 +22,7 @@ This repository hosts all open-source mods created and maintained by **JackGameM
 | **贓物與違禁品優先入暗格**<br>Smuggler Priority Transfer | `v1.3.0` | 快速搬運時自動將違禁品、贓物與含風險物的未上鎖容器優先送進走私暗格。<br>Routes contraband, stolen goods, and unlocked risky containers into Smuggler Bays first during quick transfers. | [Folder](./mods/SmugglerPriorityTransfer) | [Workshop #3852826480](https://steamcommunity.com/sharedfiles/filedetails/?id=3852826480) |
 | **一鍵刮刮樂與清理**<br>One-Click Scratch & Trash | `v1.2.3` | 開啟、空白鍵或右鍵瞬間刮開刮刮樂，並自動將沒中獎的刮刮樂與已開獎未中獎彩券丟進垃圾桶。<br>Instant scratcher reveal (open / Space / Right-Click) and auto-trashes losing scratchers and drawn losing lottery tickets. | [Folder](./mods/AutoTrashLosingTickets) | [Workshop #3852826555](https://steamcommunity.com/sharedfiles/filedetails/?id=3852826555) |
 | **雙擊開上鎖箱**<br>Double-Click Unlock Crate | `v1.0.1` | 雙擊上鎖箱子自動消耗一張對應等級、贓物熱度最高的鑰匙卡開箱（相容鑰匙卡堆疊模組）。<br>Double-clicking a locked crate auto-consumes 1 matching keycard with the highest stolen heat (`KeycardStack` compatible). | [Folder](./mods/AutoUnlockWithHotKeycard) | [Workshop #3852826646](https://steamcommunity.com/sharedfiles/filedetails/?id=3852826646) |
+| **倉儲區合併與分頁解限**<br>Storage & Machine Bay Merger | `v1.0.0` | 將同類型的機器區與儲藏區拖曳合併並彈出確認視窗，所有物品、格位與分頁名稱完整保留不遺失，同時解除分頁數量上限。<br>Drag-to-merge identical Machine/Storage Bays with a confirmation dialog, zero item loss, preserved positions/tab names, and unlimited storage tabs. | [Folder](./mods/BayMerger) | [Workshop #3853432275](https://steamcommunity.com/sharedfiles/filedetails/?id=3853432275) |
 
 ---
 

@@ -1,0 +1,6 @@
+# English Localization for BayMerger
+__bay_merger_locale_probe__,en
+confirm_merge_body,"Merge {0} ({1} tab(s), {2} item(s)) into target {0} ({3} tab(s))?\n\nResult: {4} tabs total. All items inside will be safely transferred and the dragged bay will be consumed."
+confirm_merge_yes,Merge
+confirm_merge_no,Cancel
+tooltip_tabs_unlimited,Tabs: {0} (Unlimited)

@@ -1,0 +1,37 @@
+[h1]倉儲區合併與分頁解限 | Storage & Machine Bay Merger[/h1]
+
+將同類型的機器區與儲藏區直接拖曳合併，節省店內空間、物品零遺失，同時徹底解除分頁數量上限！
+
+[h2]主要功能[/h2]
+[list]
+[*][b]拖曳實體合併（附確認視窗）[/b]：把同類型的機器區或儲藏區直接拖曳放到另一台上，會彈出確認視窗顯示來源頁數、物品數與合併後總頁數，點擊確認才會執行合併。
+[*][b]支援所有主要倉儲與機器區[/b]：機器區、擴充機器區、儲藏區、大型／擴充儲藏區、槍械儲藏區、化學儲藏區、超科技儲藏區。
+[*][b]物品與位置完整轉移[/b]：合併時會自動建立對應頁數的新分頁，將來源各頁的所有物品依原格位與方向安全搬移，並保留自訂分頁名稱與合併後價值；所有物品確認搬移完成前絕不銷毀來源倉儲區。
+[*][b]移除分頁上限[/b]：解除原版 5 頁上限，無論是實體合併或使用儲藏區擴建套件都能持續增加分頁，存讀檔完整保留。
+[*][b]多語系支援[/b]：內建繁體中文、簡體中文與英文。
+[/list]
+
+[h2]開源與全系列模組[/h2]
+本模組原始碼與作者全系列《深空當鋪》模組已統一收錄於 GitHub：
+[url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
+如果喜歡這個模組，歡迎到 GitHub 按一顆 ⭐ Star 支持作者！
+
+[hr][/hr]
+
+[h1]Storage & Machine Bay Merger (Unlimited Tabs)[/h1]
+
+Physically merge bays of the same type by dragging one onto another, with a confirmation dialog, zero item loss, and no tab limit!
+
+[h2]Features[/h2]
+[list]
+[*][b]Drag-to-Merge with Confirmation[/b]: Drag any supported bay onto another bay of the same type to open a confirmation dialog showing source tabs, item count, and resulting total tabs before merging.
+[*][b]Supported Bays[/b]: Machine Bay, Extended Machine Bay, Storage Bay, Large Storage Bay, Gunsmith Storage Bay, Chemist Storage Bay, and Hypertech Storage Bay.
+[*][b]Zero Item Loss[/b]: All stored items are safely transferred into newly added tabs while preserving exact grid positions, orientations, custom tab names, and combined bay value. The source bay is only consumed after verifying zero items remain inside.
+[*][b]Unlimited Tabs[/b]: Completely removes the vanilla 5-tab cap for both bay merging and Storage Bay Expansion Kits, with full save/load persistence.
+[*][b]Localized[/b]: Supports English, Traditional Chinese, and Simplified Chinese.
+[/list]
+
+[h2]Open Source & Full Mod Collection[/h2]
+Source code and all of my Probably Stolen mods are hosted on GitHub:
+[url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
+If you enjoy this mod, please consider giving the repository a ⭐ Star on GitHub!
