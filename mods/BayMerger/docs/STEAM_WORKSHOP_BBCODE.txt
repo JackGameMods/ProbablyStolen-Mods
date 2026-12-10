@@ -7,6 +7,7 @@
 [*][b]拖曳實體合併（附確認視窗）[/b]：把同類型的機器區或儲藏區直接拖曳放到另一台上，會彈出確認視窗顯示來源頁數、物品數與合併後總頁數，點擊確認才會執行合併。
 [*][b]支援所有主要倉儲與機器區[/b]：機器區、擴充機器區、儲藏區、大型／擴充儲藏區、槍械儲藏區、化學儲藏區、超科技儲藏區。
 [*][b]物品與位置完整轉移[/b]：合併時會自動建立對應頁數的新分頁，將來源各頁的所有物品依原格位與方向安全搬移，並保留自訂分頁名稱與合併後價值；所有物品確認搬移完成前絕不銷毀來源倉儲區。
+[*][b]2 合 1 擴大單頁空間（含原生鎖定格）[/b]：當倉儲區擁有至少 2 個標準分頁時，視窗標題列會出現「2合1」按鈕，可將兩個標準分頁合併成一個雙倍空間單頁（儲藏區 10×10 → 20×10、大型／槍械／化學儲藏區 17×10 → 17×20、機器區 6×8 → 12×8、擴充機器區 11×14 → 22×14）。其餘尚未合併的分頁會以原生鎖定格填補空出區域，視覺整齊不留白，且支援完整存讀檔與後續再次配對解鎖！
 [*][b]移除分頁上限[/b]：解除原版 5 頁上限，無論是實體合併或使用儲藏區擴建套件都能持續增加分頁，存讀檔完整保留。
 [*][b]多語系支援[/b]：內建繁體中文、簡體中文與英文。
 [/list]
@@ -25,6 +26,7 @@ Physically merge bays of the same type by dragging one onto another, with a conf
 [*][b]Drag-to-Merge with Confirmation[/b]: Drag any supported bay onto another bay of the same type to open a confirmation dialog showing source tabs, item count, and resulting total tabs before merging.
 [*][b]Supported Bays[/b]: Machine Bay, Extended Machine Bay, Storage Bay, Large Storage Bay, Gunsmith Storage Bay, Chemist Storage Bay, and Hypertech Storage Bay.
 [*][b]Zero Item Loss[/b]: All stored items are safely transferred into newly added tabs while preserving exact grid positions, orientations, custom tab names, and combined bay value. The source bay is only consumed after verifying zero items remain inside.
+[*][b]2-in-1 Expanded Single Page (with Native Locked Cells)[/b]: When a supported bay has at least 2 standard tabs, a "2in1" button appears in the window title bar to merge 2 standard tabs into 1 double-size page (Storage Bay 10×10 → 20×10, Large/Gunsmith/Chemist Bay 17×10 → 17×20, Machine Bay 6×8 → 12×8, Extended Machine Bay 11×14 → 22×14). Remaining unmerged tabs fill the unused half with native locked cells so window dimensions stay uniform until paired, with full save/load persistence.
 [*][b]Unlimited Tabs[/b]: Completely removes the vanilla 5-tab cap for both bay merging and Storage Bay Expansion Kits, with full save/load persistence.
 [*][b]Localized[/b]: Supports English, Traditional Chinese, and Simplified Chinese.
 [/list]
