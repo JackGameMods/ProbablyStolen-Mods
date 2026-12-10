@@ -382,6 +382,69 @@ namespace BuyerDemandGrid
         }
     }
 
+    [HarmonyPatch(typeof(PlayerStore), "RefreshCounterItem")]
+    public static class Patch_RefreshCounterItem
+    {
+        public static void Postfix()
+        {
+            ModEntry.RequestRefresh();
+        }
+    }
+
+    [HarmonyPatch(typeof(PlayerStore), "BuyItem")]
+    public static class Patch_BuyItem
+    {
+        public static void Postfix()
+        {
+            ModEntry.RequestRefresh();
+        }
+    }
+
+    [HarmonyPatch(typeof(PlayerStore), "BuyAllItemFromTable")]
+    public static class Patch_BuyAllItemFromTable
+    {
+        public static void Postfix()
+        {
+            ModEntry.RequestRefresh();
+        }
+    }
+
+    [HarmonyPatch(typeof(EmporiumEntry), "TransferOwnedItemBackToInv")]
+    public static class Patch_TransferBackToInv
+    {
+        public static void Postfix()
+        {
+            ModEntry.RequestRefresh();
+        }
+    }
+
+    [HarmonyPatch(typeof(EmporiumEntry), "TransferOwnedItemFrontToInv")]
+    public static class Patch_TransferFrontToInv
+    {
+        public static void Postfix()
+        {
+            ModEntry.RequestRefresh();
+        }
+    }
+
+    [HarmonyPatch(typeof(GraphUtils), "TryAcceptAll")]
+    public static class Patch_TryAcceptAll
+    {
+        public static void Postfix(int __result)
+        {
+            if (__result <= 0) ModEntry.RequestRefresh();
+        }
+    }
+
+    [HarmonyPatch(typeof(GraphUtils), "TryAccept")]
+    public static class Patch_TryAccept
+    {
+        public static void Postfix(int __result)
+        {
+            if (__result > 0) ModEntry.RequestRefresh();
+        }
+    }
+
     internal class DemandItemGroup
     {
         public readonly List<GameItem> Items = new List<GameItem>();
@@ -416,6 +479,17 @@ namespace BuyerDemandGrid
         public string LabelSignature;
         public string SourceLabel;
         public int SourceOrder;
+        public int GridCells;
+    }
+
+    internal struct InvClassification
+    {
+        public bool IsExcluded;
+        public bool IsLocked;
+        public bool InShowcase;
+        public bool InSmuggler;
+        public string SourceLabel;
+        public int SourceOrder;
     }
 
     internal class BuyerDemandGridController : MonoBehaviour
@@ -433,6 +507,8 @@ namespace BuyerDemandGrid
         private TextMeshProUGUI _titleText;
         private TextMeshProUGUI _budgetText;
         private TextMeshProUGUI _statusText;
+        private GameObject _offerPagerObj;
+        private TextMeshProUGUI _offerPagerText;
 
         private GameObject _scalePopoverObj;
         private TMP_InputField _scaleInput;
@@ -483,9 +559,13 @@ namespace BuyerDemandGrid
         private bool _dismissedForCurrentClient;
         private bool _manualOpen;
         private bool _dirty;
-        private float _nextAutoRefreshTime;
         private int _lastBackCounterCount = -1;
         private int _lastBudget = -1;
+        private int _lastPerfumeInfluence = int.MinValue;
+        private bool _lastOfferPagerShow;
+        private int _lastOfferPagerCur = -1;
+        private int _lastOfferPagerTotal = -1;
+        private float _nextAllowedRefreshTime;
         private bool _hasSavedPos;
         private Vector2 _savedPanelPos;
 
@@ -635,25 +715,33 @@ namespace BuyerDemandGrid
                         _dirty = false;
                         RefreshEmptyWaitingState();
                     }
+                    UpdateClientOfferPager(store);
                     return;
                 }
 
                 int curBackCount = (entry.backInvinvElement != null && entry.backInvinvElement.childItems != null)
                     ? entry.backInvinvElement.childItems.Count : 0;
                 int curBudget = activeBuyer.useClientBudget ? activeBuyer.GetBudget() : -1;
+                int curPerfume = activeBuyer.perfumeInfluence;
 
-                if (curBackCount != _lastBackCounterCount || curBudget != _lastBudget)
+                if (curBackCount != _lastBackCounterCount || curBudget != _lastBudget || curPerfume != _lastPerfumeInfluence)
                 {
                     _lastBackCounterCount = curBackCount;
                     _lastBudget = curBudget;
+                    _lastPerfumeInfluence = curPerfume;
                     _dirty = true;
                 }
 
-                if (_dirty || Time.unscaledTime >= _nextAutoRefreshTime)
+                // Event-driven refresh with 0.12s debounce (zero idle polling lag!)
+                if (_dirty && Time.unscaledTime >= _nextAllowedRefreshTime)
                 {
                     _dirty = false;
-                    _nextAutoRefreshTime = Time.unscaledTime + 0.55f;
+                    _nextAllowedRefreshTime = Time.unscaledTime + 0.12f;
                     RefreshPanel(store, entry, activeBuyer);
+                }
+                else
+                {
+                    UpdateClientOfferPager(store);
                 }
             }
         }
@@ -1428,6 +1516,51 @@ namespace BuyerDemandGrid
             stfRt.offsetMin = new Vector2(2f, 0f);
             stfRt.offsetMax = new Vector2(-2f, 0f);
 
+            // Right-aligned customer selling offer pager (< 客貨 1/2 >), shown only when current customer has multiple item pages
+            _offerPagerObj = new GameObject("OfferPager", typeof(RectTransform));
+            _offerPagerObj.transform.SetParent(footerObj.transform, false);
+            RectTransform pgRt = _offerPagerObj.GetComponent<RectTransform>();
+            pgRt.anchorMin = new Vector2(1f, 0.5f);
+            pgRt.anchorMax = new Vector2(1f, 0.5f);
+            pgRt.pivot = new Vector2(1f, 0.5f);
+            pgRt.sizeDelta = new Vector2(108f, 16f);
+            pgRt.anchoredPosition = new Vector2(0f, 0f);
+
+            Image prevBg; TextMeshProUGUI prevTxt;
+            Button prevBtn = CreateButton(_offerPagerObj.transform, "PrevOfferBtn", "<", 9.5f,
+                new Color(0.24f, 0.36f, 0.38f, 0.94f), new Color(0.72f, 0.96f, 0.96f, 1f), out prevBg, out prevTxt);
+            RectTransform prevRt = prevBtn.GetComponent<RectTransform>();
+            prevRt.anchorMin = new Vector2(0f, 0.5f);
+            prevRt.anchorMax = new Vector2(0f, 0.5f);
+            prevRt.pivot = new Vector2(0f, 0.5f);
+            prevRt.sizeDelta = new Vector2(20f, 16f);
+            prevRt.anchoredPosition = new Vector2(0f, 0f);
+            prevBtn.onClick.AddListener(delegate { CycleClientOfferPage(-1); });
+            AttachSimpleTooltip(prevBtn.gameObject, delegate { return ModEntry.L("tip_prev_page", "客人物品：上一頁"); });
+
+            _offerPagerText = CreateTMP(_offerPagerObj.transform, "OfferPageText", "1/2", 9.5f,
+                new Color(0.72f, 0.96f, 0.96f, 1f), TextAlignmentOptions.Center);
+            RectTransform pgTxtRt = _offerPagerText.GetComponent<RectTransform>();
+            pgTxtRt.anchorMin = new Vector2(0.5f, 0.5f);
+            pgTxtRt.anchorMax = new Vector2(0.5f, 0.5f);
+            pgTxtRt.pivot = new Vector2(0.5f, 0.5f);
+            pgTxtRt.sizeDelta = new Vector2(66f, 16f);
+            pgTxtRt.anchoredPosition = new Vector2(0f, 0f);
+
+            Image nextBg; TextMeshProUGUI nextTxt;
+            Button nextBtn = CreateButton(_offerPagerObj.transform, "NextOfferBtn", ">", 9.5f,
+                new Color(0.24f, 0.36f, 0.38f, 0.94f), new Color(0.72f, 0.96f, 0.96f, 1f), out nextBg, out nextTxt);
+            RectTransform nextPgRt = nextBtn.GetComponent<RectTransform>();
+            nextPgRt.anchorMin = new Vector2(1f, 0.5f);
+            nextPgRt.anchorMax = new Vector2(1f, 0.5f);
+            nextPgRt.pivot = new Vector2(1f, 0.5f);
+            nextPgRt.sizeDelta = new Vector2(20f, 16f);
+            nextPgRt.anchoredPosition = new Vector2(0f, 0f);
+            nextBtn.onClick.AddListener(delegate { CycleClientOfferPage(1); });
+            AttachSimpleTooltip(nextBtn.gameObject, delegate { return ModEntry.L("tip_next_page", "客人物品：下一頁"); });
+
+            _offerPagerObj.SetActive(false);
+
             // Top-left Scale Popover (hidden by default; opened by clicking the blue staircase Zoom icon)
             BuildScalePopover(_panelObj.transform);
 
@@ -1626,6 +1759,102 @@ namespace BuyerDemandGrid
             if (_scrollBgImg != null) _scrollBgImg.color = new Color(0.133f, 0.137f, 0.157f, op);
         }
 
+        private static void PlayBellSound()
+        {
+            try
+            {
+                StoreBell bell = UnityEngine.Object.FindObjectOfType<StoreBell>();
+                if (bell != null && bell.audioSource != null)
+                {
+                    bell.audioSource.Play();
+                    return;
+                }
+                if (EmporiumAudioPlayer.Instance != null && EmporiumAudioPlayer.Instance.audioButton1 != null)
+                {
+                    EmporiumAudioPlayer.Instance.audioButton1.Play();
+                }
+            }
+            catch { }
+        }
+
+        private void CycleClientOfferPage(int offset)
+        {
+            try
+            {
+                NegociationUIManager nego = NegociationUIManager.Instance;
+                if (nego != null)
+                {
+                    if (offset < 0) nego.OnLeftArrowButtonClick();
+                    else nego.OnRightArrowButtonClick();
+                }
+                else
+                {
+                    PlayerStore store = PlayerStore.Instance;
+                    if (store != null && store.currentClientInstance != null)
+                    {
+                        StoreClient c = store.currentClientInstance.GetClientBlueprint();
+                        if (c != null && c.isIntroduced && c.barterOffer != null && c.barterOffer.UseOfferSets())
+                        {
+                            c.barterOffer.ShowSetByOffset(offset);
+                            if (EmporiumAudioPlayer.Instance != null && EmporiumAudioPlayer.Instance.audioButton1 != null)
+                                EmporiumAudioPlayer.Instance.audioButton1.Play();
+                        }
+                    }
+                }
+                UpdateClientOfferPager(PlayerStore.Instance);
+            }
+            catch { }
+        }
+
+        private void UpdateClientOfferPager(PlayerStore store)
+        {
+            if (_offerPagerObj == null) return;
+            bool show = false;
+            int curPage = 1;
+            int totalPages = 1;
+            try
+            {
+                if (store != null && store.IsClientPresent() && store.currentClientInstance != null)
+                {
+                    StoreClient c = store.currentClientInstance.GetClientBlueprint();
+                    if (c != null && c.isIntroduced && c.barterOffer != null && c.barterOffer.UseOfferSets())
+                    {
+                        totalPages = c.barterOffer.OfferSetCount();
+                        if (totalPages > 1)
+                        {
+                            curPage = c.barterOffer.currentSetIndex + 1;
+                            show = true;
+                        }
+                    }
+                }
+            }
+            catch { show = false; }
+
+            if (show == _lastOfferPagerShow && (!show || (curPage == _lastOfferPagerCur && totalPages == _lastOfferPagerTotal)))
+                return;
+
+            _lastOfferPagerShow = show;
+            _lastOfferPagerCur = curPage;
+            _lastOfferPagerTotal = totalPages;
+
+            if (_offerPagerObj.activeSelf != show)
+                _offerPagerObj.SetActive(show);
+
+            if (show && _offerPagerText != null)
+            {
+                _offerPagerText.text = string.Format(ModEntry.L("lbl_client_page", "客貨 {0}/{1}"), curPage, totalPages);
+            }
+
+            if (_statusText != null)
+            {
+                RectTransform stfRt = _statusText.GetComponent<RectTransform>();
+                if (stfRt != null)
+                {
+                    stfRt.offsetMax = show ? new Vector2(-112f, 0f) : new Vector2(-2f, 0f);
+                }
+            }
+        }
+
         private void CallNextCustomer()
         {
             PlayerStore store = PlayerStore.Instance;
@@ -1637,15 +1866,19 @@ namespace BuyerDemandGrid
                 {
                     if (store.CanDismissCurrentClient())
                     {
+                        PlayBellSound();
                         store.TryPlayerDismissCurrentClient(true);
                     }
                     else
                     {
+                        if (EmporiumAudioPlayer.Instance != null && EmporiumAudioPlayer.Instance.audioNegativeTwoBeep != null)
+                            EmporiumAudioPlayer.Instance.audioNegativeTwoBeep.Play();
                         NotifyUser(ModEntry.L("notify_cannot_dismiss", "目前無法送走這位客人"));
                     }
                 }
                 else if (store.CanNextClient())
                 {
+                    PlayBellSound();
                     store.TryCallNextClient();
                 }
             }
@@ -1734,6 +1967,7 @@ namespace BuyerDemandGrid
             {
                 _statusText.text = ModEntry.L("status_waiting", "等待買家上門（可按鈴鐺叫下一位）");
             }
+            UpdateClientOfferPager(PlayerStore.Instance);
         }
 
         private void RefreshPanel(PlayerStore store, EmporiumEntry entry, StoreClient client)
@@ -1802,6 +2036,7 @@ namespace BuyerDemandGrid
                         items.Count);
                 }
             }
+            UpdateClientOfferPager(store);
         }
 
         private static List<DemandItemGroup> BuildGroupedItems(List<DemandItemInfo> sortedItems)
@@ -1937,18 +2172,37 @@ namespace BuyerDemandGrid
             h.Group = group;
             h.MarqueeSelector = _marqueeSelector;
 
+            bool overBudget = (!group.OnCounter && remainingBudget >= 0 && group.EstimatedPrice > remainingBudget);
+            int opPct = ModEntry.UiOpacityPercent;
+            string visSig = (group.PrimaryItem.identifier ?? "")
+                + "|" + (group.PrimaryItem.spritePath ?? "")
+                + "|" + group.EstimatedPrice
+                + "|" + group.TotalUnits
+                + "|" + (group.OnCounter ? 1 : 0)
+                + "|" + (overBudget ? 1 : 0)
+                + "|" + (group.IsContraband ? 1 : 0)
+                + "|" + (group.IsStolen ? 1 : 0)
+                + "|" + (group.WillBeExposed ? 1 : 0)
+                + "|" + (group.IsRepRisk ? 1 : 0)
+                + "|" + (group.HasFakeLabel ? 1 : 0)
+                + "|" + (group.IsPinned ? 1 : 0)
+                + "|" + opPct;
+
+            if (h.LastVisualSig == visSig)
+                return;
+            h.LastVisualSig = visSig;
+
             Sprite sp = ResolveItemSprite(group.PrimaryItem);
             h.IconImage.sprite = (sp != null) ? sp : RenderHandler.unknownSprite;
             h.IconImage.color = Color.white;
 
-            bool overBudget = (!group.OnCounter && remainingBudget >= 0 && group.EstimatedPrice > remainingBudget);
             h.PriceText.text = group.EstimatedPrice + "₡";
             h.PriceText.color = overBudget ? new Color(0.86f, 0.42f, 0.42f, 0.95f) : new Color(0.86f, 0.84f, 0.72f, 0.92f);
 
             h.CountText.text = (group.TotalUnits > 1) ? ("x" + group.TotalUnits) : "";
 
             // Exact vanilla cell tone (#2C2D33 scaled by configured window opacity)
-            float cellAlpha = ModEntry.UiOpacityPercent / 100f;
+            float cellAlpha = opPct / 100f;
             h.DefaultBgColor = group.OnCounter
                 ? new Color(0.18f, 0.25f, 0.20f, Mathf.Clamp01(cellAlpha + 0.05f))
                 : new Color(0.173f, 0.176f, 0.200f, cellAlpha);
@@ -1970,7 +2224,7 @@ namespace BuyerDemandGrid
                 {
                     h.DefaultBorderColor = new Color(0.80f, 0.56f, 0.22f, 0.95f);
                 }
-                else if (group.WillBeExposed)
+                else if (group.WillBeExposed || group.IsRepRisk)
                 {
                     h.DefaultBorderColor = new Color(0.76f, 0.28f, 0.28f, 0.90f);
                 }
@@ -1981,7 +2235,7 @@ namespace BuyerDemandGrid
 
                 // Always show ★ when pinned (even on red contraband or yellow stolen borders!)
                 string star = group.IsPinned ? "★" : "";
-                if (group.WillBeExposed)
+                if (group.WillBeExposed || group.IsRepRisk)
                 {
                     h.BadgeText.text = star + "!";
                     h.BadgeText.color = new Color(0.96f, 0.32f, 0.32f, 1f);
@@ -2639,6 +2893,12 @@ namespace BuyerDemandGrid
             List<GameItem> allOwned = store.FindAllItem(true);
             if (allOwned == null || allOwned.Count == 0) return results;
 
+            // Precompute client-only price modifier ONCE per scan instead of per item
+            int clientExtraPct = ComputeClientExtraPct(client);
+            bool needGridCells = (ModEntry.CurrentSortMode == SortMode.LowDensity || (forAutoStock && ModEntry.JunkFirstAutoStock));
+
+            // Per-scan GameInventory classification cache: reduces O(N * 5 BFS) down to O(unique inventories)
+            Dictionary<GameInventory, InvClassification> invCache = new Dictionary<GameInventory, InvClassification>();
             HashSet<GameItem> seen = new HashSet<GameItem>();
 
             for (int i = 0; i < allOwned.Count; i++)
@@ -2653,22 +2913,29 @@ namespace BuyerDemandGrid
                 bool onCounter = (parentInv == entry.backInvinvElement);
                 if (forAutoStock && onCounter) continue;
 
+                InvClassification invInfo;
                 if (!onCounter)
                 {
-                    if (IsExcludedInventory(item, parentInv, entry)) continue;
+                    if (!invCache.TryGetValue(parentInv, out invInfo))
+                    {
+                        invInfo = ClassifyInventory(item, parentInv, entry);
+                        invCache[parentInv] = invInfo;
+                    }
+                    if (invInfo.IsExcluded || invInfo.IsLocked) continue;
                     if (!item.MayRemove() || parentInv.IsRemoveLocked()) continue;
-                    if (IsInsideLockedContainer(item)) continue;
+                    if (invInfo.InShowcase && !ModEntry.IncludeShowcase) continue;
+                    if (invInfo.InSmuggler && !ModEntry.IncludeSmuggler) continue;
+                }
+                else
+                {
+                    invInfo = new InvClassification();
+                    invInfo.SourceLabel = ModEntry.L("src_counter", "櫃台");
+                    invInfo.SourceOrder = 0;
                 }
 
                 bool isProtectedPerfume = ModEntry.ProtectDeskPerfumes && IsProtectedPerfume(item);
                 bool isPinned = ItemPinHelper.IsPinned(item) || isProtectedPerfume;
                 if (forAutoStock && isPinned) continue;
-
-                bool inShowcase = IsInShowcase(item, entry);
-                if (!onCounter && inShowcase && !ModEntry.IncludeShowcase) continue;
-
-                bool inSmuggler = IsInSmugglerOrHidden(item, entry);
-                if (!onCounter && inSmuggler && !ModEntry.IncludeSmuggler) continue;
 
                 bool isContraband = IsActiveContraband(item);
                 if (client.noAcceptingContraband && isContraband) continue;
@@ -2682,10 +2949,8 @@ namespace BuyerDemandGrid
                 bool wants = false;
                 try
                 {
-                    if (!client.IsClientRefusingItem(item, false) && client.IsClientBuyingThisItem(item))
-                    {
-                        wants = true;
-                    }
+                    // IsClientBuyingThisItem already calls IsClientRefusingItem(item, false) internally
+                    wants = client.IsClientBuyingThisItem(item);
                 }
                 catch { wants = false; }
 
@@ -2703,14 +2968,11 @@ namespace BuyerDemandGrid
                 // Skip items that would be exposed or cause chemical/contraband reputation loss / compensation in Auto-Stock
                 if (forAutoStock && (willExpose || isRepRisk)) continue;
 
-                long estPrice = EstimateSellPrice(item, client, onCounter);
+                long estPrice = EstimateSellPrice(item, client, onCounter, clientExtraPct);
                 if (estPrice <= 0 && !onCounter) continue;
 
                 bool hasFakeLabel;
                 string labelSig = GetLabelSignature(item, out hasFakeLabel);
-
-                int srcOrder;
-                string srcLabel = ResolveSourceLabel(item, entry, onCounter, inShowcase, inSmuggler, out srcOrder);
 
                 DemandItemInfo info = new DemandItemInfo();
                 info.Item = item;
@@ -2723,12 +2985,31 @@ namespace BuyerDemandGrid
                 info.WillBeExposed = willExpose;
                 info.IsRepRisk = isRepRisk;
                 info.LabelSignature = labelSig;
-                info.SourceLabel = srcLabel;
-                info.SourceOrder = srcOrder;
+                info.SourceLabel = invInfo.SourceLabel;
+                info.SourceOrder = invInfo.SourceOrder;
+                info.GridCells = needGridCells ? GetItemGridCells(item) : 1;
                 results.Add(info);
             }
 
             return results;
+        }
+
+        private static InvClassification ClassifyInventory(GameItem sampleItem, GameInventory inv, EmporiumEntry entry)
+        {
+            InvClassification c = new InvClassification();
+            c.IsExcluded = IsExcludedInventory(sampleItem, inv, entry);
+            if (c.IsExcluded) return c;
+
+            c.IsLocked = IsInsideLockedContainer(sampleItem);
+            if (c.IsLocked) return c;
+
+            c.InShowcase = IsInShowcase(sampleItem, entry);
+            c.InSmuggler = IsInSmugglerOrHidden(sampleItem, entry);
+
+            int srcOrder;
+            c.SourceLabel = ResolveSourceLabel(sampleItem, entry, false, c.InShowcase, c.InSmuggler, out srcOrder);
+            c.SourceOrder = srcOrder;
+            return c;
         }
 
         private static bool CheckChemicalRepRisk(GameItem item, StoreClient client)
@@ -2736,8 +3017,15 @@ namespace BuyerDemandGrid
             if (item == null) return false;
             try
             {
-                if (ChemicalFeedbackHelper.IsLethal(item)) return true;
-                if (ChemicalProductHelper.HasChemicalPurity(item))
+                bool hasPurity = ChemicalProductHelper.HasChemicalPurity(item);
+                bool mightBeLethal = hasPurity
+                    || item.IsTag("LIQUID_CONTAINER_TAG")
+                    || item.HaveType("NARCOTIC")
+                    || item.HaveType("POISON")
+                    || item.HaveType("MEDICAL");
+
+                if (mightBeLethal && ChemicalFeedbackHelper.IsLethal(item)) return true;
+                if (hasPurity)
                 {
                     int fb = ChemicalFeedbackHelper.GetItemFeedbackLevel(item);
                     if (fb >= 4) return true;
@@ -2820,8 +3108,8 @@ namespace BuyerDemandGrid
                 }
                 else if (mode == SortMode.LowDensity)
                 {
-                    double da = (double)a.EstimatedPrice / GetItemGridCells(a.Item);
-                    double db = (double)b.EstimatedPrice / GetItemGridCells(b.Item);
+                    double da = (double)a.EstimatedPrice / (a.GridCells > 0 ? a.GridCells : 1);
+                    double db = (double)b.EstimatedPrice / (b.GridCells > 0 ? b.GridCells : 1);
                     int c = da.CompareTo(db);
                     if (c != 0) return c;
                     int p = a.EstimatedPrice.CompareTo(b.EstimatedPrice);
@@ -2839,7 +3127,49 @@ namespace BuyerDemandGrid
             });
         }
 
-        private static long EstimateSellPrice(GameItem item, StoreClient client, bool onCounter)
+        private static int ComputeClientExtraPct(StoreClient client)
+        {
+            int extraPct = 0;
+            if (client == null) return 0;
+            try
+            {
+                extraPct += client.buyPriceModifier;
+                extraPct += client.perfumeInfluence;
+
+                // Tourists (isRequireVariety + onItemAddedToCounters) apply TouristTax (+30%) on counter placement
+                if (client.isRequireVariety && client.onItemAddedToCounters != null)
+                {
+                    try
+                    {
+                        ItemFeature tax = ItemFeatureList.TouristTax();
+                        if (tax != null) extraPct += tax.GetActualValueModifier();
+                    }
+                    catch { }
+                }
+
+                if (client.clientItemFeatureBuying != null && ItemFeatureList.SpecialFeature != null)
+                {
+                    for (int i = 0; i < client.clientItemFeatureBuying.Count; i++)
+                    {
+                        string fid = client.clientItemFeatureBuying[i];
+                        if (string.IsNullOrEmpty(fid)) continue;
+                        Func<ItemFeature> factory;
+                        if (ItemFeatureList.SpecialFeature.TryGetValue(fid, out factory) && factory != null)
+                        {
+                            ItemFeature feat = factory();
+                            if (feat != null)
+                            {
+                                extraPct += feat.GetActualValueModifier();
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+            return extraPct;
+        }
+
+        private static long EstimateSellPrice(GameItem item, StoreClient client, bool onCounter, int clientExtraPct)
         {
             if (item == null) return 0;
             try
@@ -2853,45 +3183,9 @@ namespace BuyerDemandGrid
                 if (baseVal <= 0) baseVal = item.GetRefreshedValue();
                 if (baseVal <= 0) baseVal = item.GetBaseValue();
 
-                int extraPct = 0;
-                if (client != null)
+                if (clientExtraPct != 0)
                 {
-                    extraPct += client.buyPriceModifier;
-                    extraPct += client.perfumeInfluence;
-
-                    // Tourists (isRequireVariety + onItemAddedToCounters) apply TouristTax (+30%) on counter placement
-                    if (client.isRequireVariety && client.onItemAddedToCounters != null)
-                    {
-                        try
-                        {
-                            ItemFeature tax = ItemFeatureList.TouristTax();
-                            if (tax != null) extraPct += tax.GetActualValueModifier();
-                        }
-                        catch { }
-                    }
-
-                    if (client.clientItemFeatureBuying != null && ItemFeatureList.SpecialFeature != null)
-                    {
-                        for (int i = 0; i < client.clientItemFeatureBuying.Count; i++)
-                        {
-                            string fid = client.clientItemFeatureBuying[i];
-                            if (string.IsNullOrEmpty(fid)) continue;
-                            Func<ItemFeature> factory;
-                            if (ItemFeatureList.SpecialFeature.TryGetValue(fid, out factory) && factory != null)
-                            {
-                                ItemFeature feat = factory();
-                                if (feat != null)
-                                {
-                                    extraPct += feat.GetActualValueModifier();
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (extraPct != 0)
-                {
-                    double mult = 1.0 + (extraPct / 100.0);
+                    double mult = 1.0 + (clientExtraPct / 100.0);
                     if (mult < 0.1) mult = 0.1;
                     baseVal = (long)Math.Round(baseVal * mult);
                 }
@@ -3356,6 +3650,7 @@ namespace BuyerDemandGrid
         public TextMeshProUGUI BadgeText;
         public Color DefaultBgColor;
         public Color DefaultBorderColor;
+        public string LastVisualSig;
 
         public void SetMarqueeSelected(bool selected)
         {

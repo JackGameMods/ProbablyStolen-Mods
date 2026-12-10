@@ -93,3 +93,6 @@ src_smuggler,Smuggler/Hidden
 src_desk,Desk Inventory
 src_container,Container
 src_store,Store Stock
+lbl_client_page,Page {0}/{1}
+tip_prev_page,Customer Items: Previous Page
+tip_next_page,Customer Items: Next Page

@@ -93,3 +93,6 @@ src_smuggler,暗格
 src_desk,桌面物品栏
 src_container,容器
 src_store,店内库存
+lbl_client_page,客货 {0}/{1}
+tip_prev_page,客人物品：上一页
+tip_next_page,客人物品：下一页
