@@ -15,8 +15,12 @@ cfg_faucet_purify_enabled,Enable Faucet Purification Window & Auto-Purify
 cfg_faucet_purify_enabled_desc,"Double-click the wall faucet to equip a UV Filter, Water Filters (including Hydroreed Filters), and Purification Tablets that automatically purify tap water (Advanced Filters regenerate durability overnight)."
 cfg_faucet_auto_refill,Auto-Refill Emptied Bottles from Faucet After Tank Pour
 cfg_faucet_auto_refill_desc,Pouring and emptying a hand container or machine bottle into a Water Tank automatically refills it from your unlocked tap and purifies it.
+cfg_faucet_filter_cols,Faucet Water Filter Grid Columns (Width)
+cfg_faucet_filter_cols_desc,"Expands the faucet water filter grid width (fixed 6 rows tall; each column holds 2 filters. Default 6 cols = 12 filters, up to 12 cols = 24 filters; applies live)."
 cfg_tank_auto_collect,Enable Vanilla Water Tank Auto-Receive Window
 cfg_tank_auto_collect_desc,Upgrades all vanilla Water Tanks with a double-click Auto-Receive tier selector (sorted High to Low across all 6 water tiers + Collect Now) without needing a separate item.
+cfg_tank_max_capacity_liters,Water Tank Upgrade Capacity Cap (Liters)
+cfg_tank_max_capacity_liters_desc,"Raises the maximum capacity when upgrading vanilla Water Tanks with Scrap Metal or Ingots (vanilla cap is 50L; default 500L, up to 2000L)."
 cfg_purifier_auto_ship,Enable Water Purifier Auto-Ship Panel
 cfg_purifier_auto_ship_desc,Adds an Auto-Ship target panel and Ship Now button to Water Purifiers to route finished water into matching Water Tanks overnight and auto-refill from the faucet.
 cfg_moisture_auto_ship,Enable Moisture Farm Auto-Ship Panel

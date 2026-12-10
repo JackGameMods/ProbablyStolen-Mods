@@ -15,8 +15,12 @@ cfg_faucet_purify_enabled,啟用水龍頭淨水裝備視窗與自動淨化
 cfg_faucet_purify_enabled_desc,雙擊牆上水龍頭可開啟紫外線燈、濾水器（含水蘆葦濾芯）與淨水片插槽，裝入裝備後接水時自動依序過濾、殺菌與投片（高級濾水器過夜自動回耐久）。
 cfg_faucet_auto_refill,倒入儲水槽清空水瓶後自動從水龍頭補水
 cfg_faucet_auto_refill_desc,手持水瓶或機器淨水完成倒入儲水槽並清空時，自動從已解鎖的水龍頭補滿並套用水龍頭淨化。
+cfg_faucet_filter_cols,水龍頭濾水器格子欄數（寬度）
+cfg_faucet_filter_cols_desc,擴大水龍頭濾水器插槽寬度（高度固定 6 格，每欄可放 2 支濾水器；預設 6 欄＝12 支，最高 12 欄＝24 支，調整後即時生效）。
 cfg_tank_auto_collect,啟用原生儲水槽雙擊設定與自動接收
 cfg_tank_auto_collect_desc,直接賦予遊戲內原生儲水槽雙擊設定視窗（依水質高至低支援 6 種水質自動接收與立即蒐集按鈕），無須額外購買模組水桶。
+cfg_tank_max_capacity_liters,儲水槽金屬升級容量上限（公升）
+cfg_tank_max_capacity_liters_desc,提高以廢金屬或金屬錠升級原生儲水槽的最大容量上限（原版為 50L；預設提高至 500L，最高可調至 2000L）。
 cfg_purifier_auto_ship,啟用淨水器自動出貨面板
 cfg_purifier_auto_ship_desc,在淨水器視窗附加目標水質自動出貨設定與立即出貨按鈕，睡覺結算後自動送入對應儲水槽並從水龍頭補滿。
 cfg_moisture_auto_ship,啟用產水器自動出貨面板

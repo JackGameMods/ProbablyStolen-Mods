@@ -95,6 +95,9 @@ namespace AllInOneWaterSystemTests
             Console.WriteLine("=== 2. Tank Mode & Machine Capability Unit Tests (Live ModEntry) ===");
             RunTankModeAndMachineTests(data);
 
+            Console.WriteLine("=== 2b. Filter Grid Expansion, Tank Upgrade Cap & Transfer-All Guard (v0.9.5) ===");
+            RunFilterGridAndTankCapTests(data);
+
             Console.WriteLine("=== 3. ScalePartsProportionally Edge Cases (Live ModEntry) ===");
             RunScalePartsTests(data);
 
@@ -213,6 +216,47 @@ namespace AllInOneWaterSystemTests
             AssertEqual("MachineAllowsAnyMatchMode(null)", false, ModEntry.MachineAllowsAnyMatchMode(null));
             AssertEqual("IsSupportedWaterMachine(null)", false, ModEntry.IsSupportedWaterMachine(null));
             AssertEqual("IsSolidRectWaterItem(null)", false, ModEntry.IsSolidRectWaterItem(null));
+        }
+
+        private static void RunFilterGridAndTankCapTests(Dictionary<string, object> data)
+        {
+            AssertEqual("DEFAULT_FILTER_GRID_COLS == 6 (12 filters)", 6, ModEntry.DEFAULT_FILTER_GRID_COLS);
+            AssertEqual("FILTER_GRID_ROWS == 6", 6, ModEntry.FILTER_GRID_ROWS);
+            AssertEqual("DEFAULT_TANK_MAX_LITERS == 500", 500, ModEntry.DEFAULT_TANK_MAX_LITERS);
+            AssertEqual("MAX_SAFE_TANK_LITERS == 2000", 2000, ModEntry.MAX_SAFE_TANK_LITERS);
+
+            ArrayList tankCases = (ArrayList)data["tankUpgradeCapCases"];
+            for (int i = 0; i < tankCases.Count; i++)
+            {
+                Dictionary<string, object> c = (Dictionary<string, object>)tankCases[i];
+                string id = (string)c["id"];
+                int currentMl = Convert.ToInt32(c["currentMl"]);
+                int addMl = Convert.ToInt32(c["addMl"]);
+                int maxMl = Convert.ToInt32(c["maxMl"]);
+                int expectedMl = Convert.ToInt32(c["expectedMl"]);
+                AssertEqual(id + " ComputeUpgradedTankCapacityMl(" + currentMl + ", +" + addMl + ", cap=" + maxMl + ")",
+                    expectedMl, ModEntry.ComputeUpgradedTankCapacityMl(currentMl, addMl, maxMl));
+            }
+
+            ArrayList transferCases = (ArrayList)data["transferAllProtectionCases"];
+            for (int i = 0; i < transferCases.Count; i++)
+            {
+                Dictionary<string, object> c = (Dictionary<string, object>)transferCases[i];
+                string id = (string)c["id"];
+                string ident = (string)c["identifier"];
+                bool inTransferAll = Convert.ToBoolean(c["inTransferAll"]);
+                bool expectedBlocked = Convert.ToBoolean(c["expectedBlocked"]);
+                AssertEqual(id + " ShouldBlockTransferAllItemId('" + ident + "', " + inTransferAll + ")",
+                    expectedBlocked, ModEntry.ShouldBlockTransferAllItemId(ident, inTransferAll));
+            }
+
+            // Batch faucet audio coalescing (play once per overnight / collect-all batch)
+            AssertEqual("BatchAudio: non-batch always plays faucet SFX",
+                true, ModEntry.ShouldPlayFaucetAudio(false, false));
+            AssertEqual("BatchAudio: first refill in batch plays faucet SFX once",
+                true, ModEntry.ShouldPlayFaucetAudio(true, false));
+            AssertEqual("BatchAudio: subsequent refills in batch suppress duplicate SFX",
+                false, ModEntry.ShouldPlayFaucetAudio(true, true));
         }
 
         private static void RunScalePartsTests(Dictionary<string, object> data)
@@ -645,6 +689,47 @@ namespace AllInOneWaterSystemTests
             AssertTrue("Harmony: Verified " + patchClassCount + " patch classes against Assembly-CSharp.dll",
                 patchClassCount > 0 && harmonyErrors.Count == 0,
                 string.Join(" | ", harmonyErrors.ToArray()));
+
+            // 3. Verify Transfer-All guard Prefixes declare [HarmonyPriority(Priority.First)]
+            //    so they run BEFORE storage mods (e.g. AllInOneStorageSystem) that return false in Prefix
+            string[] priorityFirstPatches = new string[]
+            {
+                "Patch_EmporiumEntry_TransferOwnedItemBackToInv",
+                "Patch_EmporiumEntry_TransferOwnedItemFrontToInv",
+                "Patch_GraphUtils_TryAcceptAll",
+                "Patch_GraphUtils_TryAcceptAllMid",
+                "Patch_GraphUtils_TryAccept"
+            };
+            List<string> missingPriority = new List<string>();
+            for (int i = 0; i < priorityFirstPatches.Length; i++)
+            {
+                string typeName = "AllInOneWaterSystem." + priorityFirstPatches[i];
+                TypeDefinition pt = modAsm.MainModule.GetType(typeName);
+                bool hasFirst = false;
+                if (pt != null)
+                {
+                    for (int mIdx = 0; mIdx < pt.Methods.Count; mIdx++)
+                    {
+                        MethodDefinition pm = pt.Methods[mIdx];
+                        if (pm.Name != "Prefix") continue;
+                        for (int a = 0; a < pm.CustomAttributes.Count; a++)
+                        {
+                            CustomAttribute ca = pm.CustomAttributes[a];
+                            if (ca.AttributeType.Name == "HarmonyPriority"
+                                && ca.ConstructorArguments.Count == 1
+                                && Convert.ToInt32(ca.ConstructorArguments[0].Value) == Priority.First)
+                            {
+                                hasFirst = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (!hasFirst) missingPriority.Add(priorityFirstPatches[i]);
+            }
+            AssertTrue("IL: Transfer-All guard Prefixes use [HarmonyPriority(Priority.First)] (AllInOneStorageSystem safe)",
+                missingPriority.Count == 0,
+                "Missing Priority.First on: " + string.Join(", ", missingPriority.ToArray()));
         }
     }
 }

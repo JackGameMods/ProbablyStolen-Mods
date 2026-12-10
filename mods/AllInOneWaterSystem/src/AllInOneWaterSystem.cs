@@ -22,6 +22,16 @@ namespace AllInOneWaterSystem
         public const string SALES_JUG_ID = "jgm_sales_jug";
         public const int SALES_JUG_CAPACITY_ML = 30000;
 
+        // Expanded Faucet Filter Grid & Water Tank Upgrade Cap constants
+        public const int MIN_FILTER_GRID_COLS = 3;
+        public const int DEFAULT_FILTER_GRID_COLS = 6;
+        public const int MAX_FILTER_GRID_COLS = 12;
+        public const int FILTER_GRID_ROWS = 6;
+
+        public const int VANILLA_TANK_MAX_ML = 50000;
+        public const int DEFAULT_TANK_MAX_LITERS = 500;
+        public const int MAX_SAFE_TANK_LITERS = 2000;
+
         // Faucet equipment persistence keys (compatible with AutoUVFilter v2/v3 keys)
         public const string KEY_LEGACY_MOUNTED = "faucet_uv_mounted";
         public const string KEY_UV_SLOT_V2 = "faucet_uv_slot_v2";
@@ -68,8 +78,10 @@ namespace AllInOneWaterSystem
 
         private static ConfigEntry<bool> _cfgFaucetPurifyEnabled;
         private static ConfigEntry<bool> _cfgFaucetAutoRefill;
+        private static ConfigEntry<int> _cfgFaucetFilterGridCols;
 
         private static ConfigEntry<bool> _cfgTankAutoCollectEnabled;
+        private static ConfigEntry<int> _cfgTankMaxCapacityLiters;
         private static ConfigEntry<bool> _cfgPurifierAutoShipEnabled;
         private static ConfigEntry<bool> _cfgMoistureFarmAutoShipEnabled;
         private static ConfigEntry<bool> _cfgEvaporatorAutoShipEnabled;
@@ -96,8 +108,40 @@ namespace AllInOneWaterSystem
 
         public static bool FaucetPurifyEnabled { get { return Enabled && (_cfgFaucetPurifyEnabled == null || _cfgFaucetPurifyEnabled.Value); } }
         public static bool FaucetAutoRefill { get { return Enabled && (_cfgFaucetAutoRefill == null || _cfgFaucetAutoRefill.Value); } }
+        public static int FaucetFilterGridCols
+        {
+            get
+            {
+                int cols = (_cfgFaucetFilterGridCols != null) ? _cfgFaucetFilterGridCols.Value : DEFAULT_FILTER_GRID_COLS;
+                if (cols < MIN_FILTER_GRID_COLS) cols = MIN_FILTER_GRID_COLS;
+                if (cols > MAX_FILTER_GRID_COLS) cols = MAX_FILTER_GRID_COLS;
+                return cols;
+            }
+        }
 
         public static bool TankAutoCollectEnabled { get { return Enabled && (_cfgTankAutoCollectEnabled == null || _cfgTankAutoCollectEnabled.Value); } }
+        public static int TankMaxCapacityMl
+        {
+            get
+            {
+                int liters = (_cfgTankMaxCapacityLiters != null) ? _cfgTankMaxCapacityLiters.Value : DEFAULT_TANK_MAX_LITERS;
+                if (liters < 50) liters = 50;
+                if (liters > MAX_SAFE_TANK_LITERS) liters = MAX_SAFE_TANK_LITERS;
+                return liters * 1000;
+            }
+        }
+
+        public static int ComputeUpgradedTankCapacityMl(int currentMl, int addMl, int maxMl)
+        {
+            if (maxMl < VANILLA_TANK_MAX_ML) maxMl = VANILLA_TANK_MAX_ML;
+            int hardMaxMl = MAX_SAFE_TANK_LITERS * 1000;
+            if (maxMl > hardMaxMl) maxMl = hardMaxMl;
+            if (currentMl >= maxMl) return currentMl;
+            if (addMl <= 0) return currentMl;
+            long next = (long)currentMl + (long)addMl;
+            if (next > maxMl) next = maxMl;
+            return (int)next;
+        }
         public static bool PurifierAutoShipEnabled { get { return Enabled && (_cfgPurifierAutoShipEnabled == null || _cfgPurifierAutoShipEnabled.Value); } }
         public static bool MoistureFarmAutoShipEnabled { get { return Enabled && (_cfgMoistureFarmAutoShipEnabled == null || _cfgMoistureFarmAutoShipEnabled.Value); } }
         public static bool EvaporatorAutoShipEnabled { get { return Enabled && (_cfgEvaporatorAutoShipEnabled == null || _cfgEvaporatorAutoShipEnabled.Value); } }
@@ -127,11 +171,49 @@ namespace AllInOneWaterSystem
         private static bool _isInternalTransfer;
         private static bool _isLoadingGame;
         private static bool _isSyncingSalesJug;
+        private static int _transferAllToInvDepth;
+        private static int _batchWaterAudioDepth;
+        private static bool _batchFaucetAudioPlayed;
 
         public static bool IsSimulatingPrice { get { return _isSimulatingPrice; } }
         public static bool IsInternalTransfer { get { return _isInternalTransfer; } }
         public static bool IsLoadingGame { get { return _isLoadingGame; } }
         public static void SetLoadingGame(bool loading) { _isLoadingGame = loading; }
+        public static void EnterTransferAllToInv() { _transferAllToInvDepth++; }
+        public static void ExitTransferAllToInv() { if (_transferAllToInvDepth > 0) _transferAllToInvDepth--; }
+        public static void BeginBatchWaterAudio()
+        {
+            if (_batchWaterAudioDepth == 0)
+            {
+                _batchFaucetAudioPlayed = false;
+            }
+            _batchWaterAudioDepth++;
+        }
+        public static void EndBatchWaterAudio()
+        {
+            if (_batchWaterAudioDepth > 0) _batchWaterAudioDepth--;
+            if (_batchWaterAudioDepth == 0)
+            {
+                _batchFaucetAudioPlayed = false;
+            }
+        }
+        public static bool ShouldPlayFaucetAudio(bool inBatch, bool alreadyPlayedInBatch)
+        {
+            return !inBatch || !alreadyPlayedInBatch;
+        }
+        public static bool ShouldBlockTransferAllItemId(string identifier, bool inTransferAll)
+        {
+            return inTransferAll && identifier == SALES_JUG_ID;
+        }
+        public static bool ShouldBlockTransferAllItem(GraphNodeStorage currentNode, GameItem item)
+        {
+            if (!Enabled || _transferAllToInvDepth <= 0 || item == null || item.identifier != SALES_JUG_ID)
+                return false;
+            EmporiumEntry entry = EmporiumEntry.Instance;
+            if (entry != null && currentNode == entry.backInvinvElement)
+                return false;
+            return true;
+        }
 
         // Faucet window inventories
         private static GameSlotInventory _uvSlot;
@@ -139,6 +221,7 @@ namespace AllInOneWaterSystem
         private static GameGridInventory _tabletGrid;
         private static PixelWindow _faucetContentWindow;
         private static GameItem _attachedFaucet;
+        private static int _filterGridCols;
         private static readonly HashSet<GameItem> _hookedFaucets = new HashSet<GameItem>();
 
         // Machine & Tank UI / Visual tracking (in-memory only, never persistent tags)
@@ -246,9 +329,19 @@ namespace AllInOneWaterSystem
                 delegate { return L("cfg_faucet_auto_refill", "倒入儲水槽清空水瓶後自動從水龍頭補水"); },
                 delegate { return L("cfg_faucet_auto_refill_desc", "手持水瓶或水桶倒入儲水槽並清空時，自動從已解鎖的水龍頭補滿並套用水龍頭淨化。"); }, false);
 
+            _cfgFaucetFilterGridCols = cfg.Define("faucet_filter_grid_cols", DEFAULT_FILTER_GRID_COLS, secFaucet,
+                delegate { return L("cfg_faucet_filter_cols", "水龍頭濾水器格子欄數（寬度）"); },
+                MIN_FILTER_GRID_COLS, MAX_FILTER_GRID_COLS,
+                delegate { return L("cfg_faucet_filter_cols_desc", "擴大水龍頭濾水器插槽寬度（高度固定 6 格，每欄可放 2 支濾水器；預設 6 欄＝12 支，最高 12 欄＝24 支，調整後即時生效）。"); }, false);
+
             _cfgTankAutoCollectEnabled = cfg.Define("tank_auto_collect_enabled", true, secLogistics,
                 delegate { return L("cfg_tank_auto_collect", "啟用原生儲水槽雙擊設定與自動接收"); },
                 delegate { return L("cfg_tank_auto_collect_desc", "直接賦予遊戲內原生儲水槽雙擊設定視窗（支援 6 種水質自動接收與立即蒐集按鈕），無須額外購買模組水桶。"); }, false);
+
+            _cfgTankMaxCapacityLiters = cfg.Define("tank_max_capacity_liters", DEFAULT_TANK_MAX_LITERS, secLogistics,
+                delegate { return L("cfg_tank_max_capacity_liters", "儲水槽金屬升級容量上限（公升）"); },
+                50, MAX_SAFE_TANK_LITERS,
+                delegate { return L("cfg_tank_max_capacity_liters_desc", "提高以廢金屬或金屬錠升級原生儲水槽的最大容量上限（原版為 50L；預設提高至 500L，最高可調至 2000L）。"); }, false);
 
             _cfgPurifierAutoShipEnabled = cfg.Define("purifier_auto_ship_enabled", true, secLogistics,
                 delegate { return L("cfg_purifier_auto_ship", "啟用淨水器自動出貨面板"); },
@@ -331,10 +424,20 @@ namespace AllInOneWaterSystem
             ModHook.OnGoingSleepLate += OnGoingSleepLate;
             ModHook.OnGameLoadedLate += OnGameLoadedLate;
             ModHook.OnCreateTooltipLate += OnCreateTooltipLate;
+            if (_cfgFaucetFilterGridCols != null)
+            {
+                _cfgFaucetFilterGridCols.OnChanged -= OnFaucetFilterGridColsChanged;
+                _cfgFaucetFilterGridCols.OnChanged += OnFaucetFilterGridColsChanged;
+            }
 
             SetupFaucet();
             AttachAllExistingItems();
             RefreshAllVisuals();
+        }
+
+        private static void OnFaucetFilterGridColsChanged(int newCols)
+        {
+            SetupFaucet();
         }
 
         public void OnDisable()
@@ -343,6 +446,10 @@ namespace AllInOneWaterSystem
             ModHook.OnGoingSleepLate -= OnGoingSleepLate;
             ModHook.OnGameLoadedLate -= OnGameLoadedLate;
             ModHook.OnCreateTooltipLate -= OnCreateTooltipLate;
+            if (_cfgFaucetFilterGridCols != null)
+            {
+                _cfgFaucetFilterGridCols.OnChanged -= OnFaucetFilterGridColsChanged;
+            }
 
             if (_harmony != null)
             {
@@ -359,6 +466,7 @@ namespace AllInOneWaterSystem
         {
             _hookedFaucets.Clear();
             _attachedFaucet = null;
+            _filterGridCols = 0;
             _attachedPurifiers.Clear();
             _attachedMoistureFarms.Clear();
             _attachedEvaporators.Clear();
@@ -380,6 +488,9 @@ namespace AllInOneWaterSystem
             _isSimulatingPrice = false;
             _isInternalTransfer = false;
             _isSyncingSalesJug = false;
+            _transferAllToInvDepth = 0;
+            _batchWaterAudioDepth = 0;
+            _batchFaucetAudioPlayed = false;
             _cachedTooltipFrame = -1;
             _cachedTooltipJug = null;
             _lastProbedWaterClient = null;
@@ -949,14 +1060,38 @@ namespace AllInOneWaterSystem
         public static void EnsureFaucetWindow(GameItem faucet)
         {
             if (faucet == null) return;
-            if (_attachedFaucet == faucet && _faucetContentWindow != null && _uvSlot != null && _filterGrid != null && _tabletGrid != null)
+            int desiredCols = FaucetFilterGridCols;
+            if (_attachedFaucet == faucet && _faucetContentWindow != null && _uvSlot != null && _filterGrid != null && _tabletGrid != null && _filterGridCols == desiredCols)
             {
                 return;
             }
 
             try
             {
+                // Preserve existing items if rebuilding due to live filter grid resize
+                List<GameItem> prevUvItems = null;
+                List<GameItem> prevFilterItems = null;
+                List<GameItem> prevTabletItems = null;
+                PixelWindow prevWindow = null;
+                if (_attachedFaucet == faucet && _faucetContentWindow != null)
+                {
+                    prevWindow = _faucetContentWindow;
+                    if (_uvSlot != null && _uvSlot.childItems != null && _uvSlot.childItems.Count > 0)
+                    {
+                        prevUvItems = new List<GameItem>(_uvSlot.childItems);
+                    }
+                    if (_filterGrid != null && _filterGrid.childItems != null && _filterGrid.childItems.Count > 0)
+                    {
+                        prevFilterItems = new List<GameItem>(_filterGrid.childItems);
+                    }
+                    if (_tabletGrid != null && _tabletGrid.childItems != null && _tabletGrid.childItems.Count > 0)
+                    {
+                        prevTabletItems = new List<GameItem>(_tabletGrid.childItems);
+                    }
+                }
+
                 _attachedFaucet = faucet;
+                _filterGridCols = desiredCols;
 
                 _uvSlot = new GameSlotInventory();
                 _uvSlot.mayInventoryAddItemFunc = delegate (GameItem item, GameInventory inv)
@@ -973,7 +1108,7 @@ namespace AllInOneWaterSystem
                     RefreshFaucetVisual();
                 };
 
-                _filterGrid = new GameGridInventory(3, 6);
+                _filterGrid = new GameGridInventory(desiredCols, FILTER_GRID_ROWS);
                 _filterGrid.mayInventoryAddItemFunc = delegate (GameItem item, GameInventory inv)
                 {
                     return item != null && item.IsTag("WATER_FILTER") && item.identifier != "uv_filter";
@@ -994,6 +1129,14 @@ namespace AllInOneWaterSystem
 
                 _faucetContentWindow = MachineHelper.CreateMachineryWindow(true, panels);
                 faucet.SetContentWindow(_faucetContentWindow);
+
+                if (prevWindow != null)
+                {
+                    try { prevWindow.Hide(); } catch { }
+                    MigrateInventoryItems(prevUvItems, _uvSlot);
+                    MigrateInventoryItems(prevFilterItems, _filterGrid);
+                    MigrateInventoryItems(prevTabletItems, _tabletGrid);
+                }
 
                 if (!_hookedFaucets.Contains(faucet))
                 {
@@ -1139,6 +1282,27 @@ namespace AllInOneWaterSystem
             }
             catch
             {
+            }
+        }
+
+        private static void MigrateInventoryItems(List<GameItem> items, GameInventory targetInv)
+        {
+            if (items == null || targetInv == null) return;
+            for (int i = 0; i < items.Count; i++)
+            {
+                GameItem item = items[i];
+                if (item == null || item.unitCount <= 0) continue;
+                try
+                {
+                    int rem = GraphUtils.TryAcceptAll(targetInv, item, -1);
+                    if (rem > 0 && item.unitCount > 0 && item.parentInventory != targetInv)
+                    {
+                        ModHelper.MoveItemToBackCounter(item);
+                    }
+                }
+                catch
+                {
+                }
             }
         }
 
@@ -1475,7 +1639,16 @@ namespace AllInOneWaterSystem
                     return;
                 }
 
-                AudioHelper.UseFaucet();
+                if (ShouldPlayFaucetAudio(_batchWaterAudioDepth > 0, _batchFaucetAudioPlayed))
+                {
+                    if (_batchWaterAudioDepth > 0) _batchFaucetAudioPlayed = true;
+                    AudioHelper.UseFaucet();
+                }
+                else
+                {
+                    // Still mark dispensing so faucet filter/UV/tablet purification runs normally without replaying SFX
+                    MarkFaucetDispensing();
+                }
                 WaterHelper.AddWater(source, 1, 9999999, true, purity, purity, true);
                 WaterHelper.UpdateWaterBottleSound(source);
                 SpriteHelper.UpdateWaterContainerSprite(source);
@@ -2401,30 +2574,38 @@ namespace AllInOneWaterSystem
                 if (all == null) return;
 
                 int totalMoved = 0;
-                for (int i = 0; i < all.Count; i++)
+                BeginBatchWaterAudio();
+                try
                 {
-                    GameItem item = all[i];
-                    if (!IsItemOwnedActiveAndUnlocked(item) || !IsSupportedWaterMachine(item)) continue;
-
-                    GameItem bottle = FindBottleInMachine(item, true);
-                    int shipTier = ResolveMachineTargetShipTier(item, bottle, true);
-                    if (shipTier != targetTier) continue;
-
-                    int moved = TransferBottleToTank(bottle, tank, targetTier, true);
-                    if (moved > 0)
+                    for (int i = 0; i < all.Count; i++)
                     {
-                        totalMoved += moved;
-                        if (item.identifier == "evaporator")
+                        GameItem item = all[i];
+                        if (!IsItemOwnedActiveAndUnlocked(item) || !IsSupportedWaterMachine(item)) continue;
+
+                        GameItem bottle = FindBottleInMachine(item, true);
+                        int shipTier = ResolveMachineTargetShipTier(item, bottle, true);
+                        if (shipTier != targetTier) continue;
+
+                        int moved = TransferBottleToTank(bottle, tank, targetTier, true);
+                        if (moved > 0)
                         {
-                            TryRefillEvaporatorInputIfEmpty(item, tank);
+                            totalMoved += moved;
+                            if (item.identifier == "evaporator")
+                            {
+                                TryRefillEvaporatorInputIfEmpty(item, tank);
+                            }
+                            if (item.identifier == "hydroponic")
+                            {
+                                RefreshHydroponicSprite(item);
+                            }
+                            RefreshItemVisual(item);
                         }
-                        if (item.identifier == "hydroponic")
-                        {
-                            RefreshHydroponicSprite(item);
-                        }
-                        RefreshItemVisual(item);
+                        if (!IsTankOwnedAndReceivable(tank)) break;
                     }
-                    if (!IsTankOwnedAndReceivable(tank)) break;
+                }
+                finally
+                {
+                    EndBatchWaterAudio();
                 }
 
                 if (totalMoved > 0) AudioHelper.PourWater();
@@ -2479,17 +2660,25 @@ namespace AllInOneWaterSystem
                 int totalShippedParts = 0;
                 int machineCount = 0;
 
-                for (int i = 0; i < all.Count; i++)
+                BeginBatchWaterAudio();
+                try
                 {
-                    GameItem item = all[i];
-                    if (!IsItemOwnedActiveAndUnlocked(item) || !IsSupportedWaterMachine(item)) continue;
-
-                    int moved = ShipMachineToTanks(item, tanks, false);
-                    if (moved > 0)
+                    for (int i = 0; i < all.Count; i++)
                     {
-                        totalShippedParts += moved;
-                        machineCount++;
+                        GameItem item = all[i];
+                        if (!IsItemOwnedActiveAndUnlocked(item) || !IsSupportedWaterMachine(item)) continue;
+
+                        int moved = ShipMachineToTanks(item, tanks, false);
+                        if (moved > 0)
+                        {
+                            totalShippedParts += moved;
+                            machineCount++;
+                        }
                     }
+                }
+                finally
+                {
+                    EndBatchWaterAudio();
                 }
 
                 if (totalShippedParts > 0)
@@ -5384,6 +5573,57 @@ namespace AllInOneWaterSystem
         }
     }
 
+    [HarmonyPatch(typeof(WaterTankHelper), "CanUpgrade")]
+    public static class Patch_WaterTankHelper_CanUpgrade
+    {
+        public static bool Prefix(GameItem tank, ref bool __result)
+        {
+            if (!ModEntry.Enabled) return true;
+            int maxMl = ModEntry.TankMaxCapacityMl;
+            if (maxMl <= WaterTankHelper.MAX_ML) return true;
+            __result = WaterTankHelper.IsTank(tank)
+                && GeneralHelper.IsItemOwned(tank)
+                && WaterTankHelper.GetCapacityMl(tank) < maxMl;
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(WaterTankHelper), "Upgrade")]
+    public static class Patch_WaterTankHelper_Upgrade
+    {
+        public static bool Prefix(GameItem tank, GameItem material)
+        {
+            if (!ModEntry.Enabled) return true;
+            int maxMl = ModEntry.TankMaxCapacityMl;
+            if (maxMl <= WaterTankHelper.MAX_ML) return true;
+            if (!WaterTankHelper.CanUpgrade(tank) || material == null || !GeneralHelper.IsItemOwned(material))
+            {
+                return false;
+            }
+            int addMl = material.IsID("scrap_metal")
+                ? WaterTankHelper.SCRAP_ML
+                : WaterTankHelper.GetIngotMl(material);
+            int capacity = ModEntry.ComputeUpgradedTankCapacityMl(
+                WaterTankHelper.GetCapacityMl(tank),
+                addMl,
+                maxMl);
+            tank.ModifyTag(WaterHelper.LIQUID_CONTAINER_CAPACITY, delegate (TagState s)
+            {
+                s.Enable();
+                s.SetInt(capacity * 1000);
+            }, false);
+            tank.unitValue += material.unitValue;
+            StartingPerkContent.ConsumeUpgradeMaterial(material);
+            if (EmporiumAudioPlayer.Instance != null && EmporiumAudioPlayer.Instance.ratchet != null)
+            {
+                EmporiumAudioPlayer.Instance.ratchet.Play();
+            }
+            tank.Validate();
+            ModEntry.RefreshItemVisual(tank);
+            return false;
+        }
+    }
+
     [HarmonyPatch(typeof(MachinePurifier), "WaterPurifier")]
     public static class Patch_MachinePurifier_WaterPurifier
     {
@@ -5810,6 +6050,85 @@ namespace AllInOneWaterSystem
         {
             ModEntry.SetLoadingGame(false);
             return __exception;
+        }
+    }
+
+    [HarmonyPatch(typeof(EmporiumEntry), "TransferOwnedItemBackToInv")]
+    public static class Patch_EmporiumEntry_TransferOwnedItemBackToInv
+    {
+        [HarmonyPriority(Priority.First)]
+        public static void Prefix()
+        {
+            ModEntry.EnterTransferAllToInv();
+        }
+
+        [HarmonyPriority(Priority.Last)]
+        public static Exception Finalizer(Exception __exception)
+        {
+            ModEntry.ExitTransferAllToInv();
+            return __exception;
+        }
+    }
+
+    [HarmonyPatch(typeof(EmporiumEntry), "TransferOwnedItemFrontToInv")]
+    public static class Patch_EmporiumEntry_TransferOwnedItemFrontToInv
+    {
+        [HarmonyPriority(Priority.First)]
+        public static void Prefix()
+        {
+            ModEntry.EnterTransferAllToInv();
+        }
+
+        [HarmonyPriority(Priority.Last)]
+        public static Exception Finalizer(Exception __exception)
+        {
+            ModEntry.ExitTransferAllToInv();
+            return __exception;
+        }
+    }
+
+    [HarmonyPatch(typeof(GraphUtils), "TryAcceptAll")]
+    public static class Patch_GraphUtils_TryAcceptAll
+    {
+        [HarmonyPriority(Priority.First)]
+        public static bool Prefix(GraphNodeStorage currentNode, GameItem item, int amount, ref int __result)
+        {
+            if (ModEntry.ShouldBlockTransferAllItem(currentNode, item))
+            {
+                __result = (amount > 0) ? amount : ((item != null) ? item.unitCount : 1);
+                return false;
+            }
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(GraphUtils), "TryAcceptAllMid")]
+    public static class Patch_GraphUtils_TryAcceptAllMid
+    {
+        [HarmonyPriority(Priority.First)]
+        public static bool Prefix(GameGridInventory currentNode, GameItem item, int amount, ref int __result)
+        {
+            if (ModEntry.ShouldBlockTransferAllItem(currentNode, item))
+            {
+                __result = (amount > 0) ? amount : ((item != null) ? item.unitCount : 1);
+                return false;
+            }
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(GraphUtils), "TryAccept")]
+    public static class Patch_GraphUtils_TryAccept
+    {
+        [HarmonyPriority(Priority.First)]
+        public static bool Prefix(GraphNodeStorage currentNode, GameItem item, ref int __result)
+        {
+            if (ModEntry.ShouldBlockTransferAllItem(currentNode, item))
+            {
+                __result = (item != null) ? item.unitCount : 1;
+                return false;
+            }
+            return true;
         }
     }
 

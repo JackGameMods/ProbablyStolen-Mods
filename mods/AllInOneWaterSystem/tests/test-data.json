@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "modId": "jackgamemods.all_in_one_water",
-  "targetModVersion": "0.9.4",
+  "targetModVersion": "0.9.5",
   "description": "AllInOneWaterSystem 開發與驗收測試資料集（涵蓋邊界值、歷史回歸與全子系統邊緣測資）",
   "purityTierBoundaries": [
     { "id": "PUR-01", "purity": 10000, "expectedTier": 0, "tierName": "Pure", "expectedHex": "#2EE6FF", "note": "100.00% 純水上限" },
@@ -398,6 +398,21 @@
       "note": "極小目標 1 part（0.001 ml）總和仍嚴格為 1"
     }
   ],
+  "tankUpgradeCapCases": [
+    { "id": "TNK-01", "currentMl": 50000,   "addMl": 6000,  "maxMl": 500000,  "expectedMl": 56000,   "note": "突破原版 50L 上限：50L + 6L 金屬錠 -> 56L" },
+    { "id": "TNK-02", "currentMl": 495000,  "addMl": 14000, "maxMl": 500000,  "expectedMl": 500000,  "note": "接近上限截斷：495L + 14L -> 500L" },
+    { "id": "TNK-03", "currentMl": 500000,  "addMl": 6000,  "maxMl": 500000,  "expectedMl": 500000,  "note": "已達上限維持不變" },
+    { "id": "TNK-04", "currentMl": 1995000, "addMl": 14000, "maxMl": 5000000, "expectedMl": 2000000, "note": "Int32 微升安全上限防禦（最高鎖定 2000L = 2,000,000,000 uL < Int32.MaxValue）" },
+    { "id": "TNK-05", "currentMl": 48000,   "addMl": 6000,  "maxMl": 10000,   "expectedMl": 50000,   "note": "低於原版 50L 設定保護：不低於原版 50L" },
+    { "id": "TNK-06", "currentMl": 60000,   "addMl": 0,     "maxMl": 500000,  "expectedMl": 60000,   "note": "零增量防禦" }
+  ],
+  "transferAllProtectionCases": [
+    { "id": "TRF-01", "identifier": "jgm_sales_jug",  "inTransferAll": true,  "expectedBlocked": true,  "note": "v0.9.5 回歸：按轉移所有物品按鈕時，定量售水專用桶不可被收進包包" },
+    { "id": "TRF-02", "identifier": "jgm_sales_jug",  "inTransferAll": false, "expectedBlocked": false, "note": "非轉移所有物品情境下，系統正常放置／回收售水桶不受阻擋" },
+    { "id": "TRF-03", "identifier": "water_jug",      "inTransferAll": true,  "expectedBlocked": false, "note": "一般水桶正常可被轉移所有物品收進包包" },
+    { "id": "TRF-04", "identifier": "water_tank",     "inTransferAll": true,  "expectedBlocked": false, "note": "原生儲水槽正常可被轉移所有物品收進包包" },
+    { "id": "TRF-05", "identifier": "",               "inTransferAll": true,  "expectedBlocked": false, "note": "空 ID 防禦" }
+  ],
   "requiredLocalizationKeys": [
     "__locale_probe__",
     "sec_general", "sec_faucet", "sec_logistics", "sec_sales_jug", "sec_visuals",
@@ -406,7 +421,9 @@
     "cfg_fix_stuck_audio", "cfg_fix_stuck_audio_desc",
     "cfg_faucet_purify_enabled", "cfg_faucet_purify_enabled_desc",
     "cfg_faucet_auto_refill", "cfg_faucet_auto_refill_desc",
+    "cfg_faucet_filter_cols", "cfg_faucet_filter_cols_desc",
     "cfg_tank_auto_collect", "cfg_tank_auto_collect_desc",
+    "cfg_tank_max_capacity_liters", "cfg_tank_max_capacity_liters_desc",
     "cfg_purifier_auto_ship", "cfg_purifier_auto_ship_desc",
     "cfg_moisture_auto_ship", "cfg_moisture_auto_ship_desc",
     "cfg_evaporator_auto_ship", "cfg_evaporator_auto_ship_desc",
