@@ -873,7 +873,7 @@ namespace BuyerDemandGrid
 
         private static Sprite GetNextClientSprite()
         {
-            if (_nextClientSprite != null) return _nextClientSprite;
+            if (_nextClientSprite != null && _nextClientSprite.texture != null) return _nextClientSprite;
             // 28x22 exact 1:1 pixel-art sprite matching sizeDelta (28, 22),
             // styled with the vanilla desk call-bell's rounded 3D cap, palette, and recessed green bell.
             string[] map = new string[]
@@ -940,7 +940,7 @@ namespace BuyerDemandGrid
 
         private static TMP_FontAsset GetGameFont()
         {
-            if (_cachedFont != null) return _cachedFont;
+            if (_cachedFont != null && _cachedFontMat != null) return _cachedFont;
             try
             {
                 if (RenderHandler.current != null && RenderHandler.current.renderNodeTextPrefab != null)
@@ -1082,6 +1082,10 @@ namespace BuyerDemandGrid
 
         private void BuildUI(RenderHandler rh)
         {
+            // Clear stale UI references from any previously destroyed scene canvas
+            _cellPool.Clear();
+            _originMap.Clear();
+
             _rootObj = new GameObject("BuyerDemandGridRoot", typeof(RectTransform));
             AttachToCanvas(_rootObj, rh);
             RectTransform rootRt = _rootObj.GetComponent<RectTransform>();
@@ -1773,10 +1777,11 @@ namespace BuyerDemandGrid
             for (int i = 0; i < _cellPool.Count; i++)
             {
                 GameObject cell = _cellPool[i];
+                if (cell == null) continue;
                 if (i < groups.Count)
                 {
                     cell.SetActive(true);
-                    BindCell(cell, groups[i], remaining);
+                    try { BindCell(cell, groups[i], remaining); } catch { }
                 }
                 else
                 {
@@ -1852,6 +1857,12 @@ namespace BuyerDemandGrid
 
         private void EnsureCellPoolSize(int needed)
         {
+            for (int i = _cellPool.Count - 1; i >= 0; i--)
+            {
+                if (_cellPool[i] == null)
+                    _cellPool.RemoveAt(i);
+            }
+            if (_gridContent == null) return;
             while (_cellPool.Count < needed)
             {
                 _cellPool.Add(CreateVirtualCell(_gridContent));

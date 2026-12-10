@@ -45,7 +45,7 @@ btn_return_all,取消
 lbl_scale,縮放
 lbl_opacity,不透明
 cfg_ui_opacity,視窗不透明度 (%)
-cfg_ui_opacity_desc,視窗與格網背景的不透明度百分比（預設 100% 與系統物品欄相同）。
+cfg_ui_opacity_desc,視窗與格網背景的不透明度百分比（預設 30%，呈現半透明質感）。
 btn_apply,套用
 tip_zoom_btn,視窗縮放（點擊輸入百分比並套用）
 tip_auto_btn,切換視窗顯示模式：自動（買家來才開）/ 固定（常駐不關）/ 手動（F6）

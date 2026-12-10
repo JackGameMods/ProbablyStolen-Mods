@@ -45,7 +45,7 @@ btn_return_all,Cancel
 lbl_scale,Scale
 lbl_opacity,Opacity
 cfg_ui_opacity,Window Opacity (%)
-cfg_ui_opacity_desc,Background opacity percentage for the window and grid (default 100% matching native inventory).
+cfg_ui_opacity_desc,Background opacity percentage for the window and grid (default 30% for a sleek translucent look).
 btn_apply,Apply
 tip_zoom_btn,Window Scale (click to enter % and apply)
 tip_auto_btn,Cycle window mode: Auto (buyer arrives) / Pinned (always open) / Manual (F6)
