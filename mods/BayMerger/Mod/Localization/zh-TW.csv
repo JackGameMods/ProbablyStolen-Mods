@@ -4,3 +4,8 @@ confirm_merge_body,"確定要將「{0}」（{1} 頁、內含 {2} 件物品）合
 confirm_merge_yes,確認合併
 confirm_merge_no,取消
 tooltip_tabs_unlimited,分頁數：{0}（無上限）
+tooltip_tabs_expanded,分頁數：{0}（含 {1} 頁 2合1，無上限）
+btn_merge_tabs,2合1
+btn_merge_tabs_desc,將 2 個標準分頁合併成 1 個雙倍空間單頁（其餘未合併分頁的空出區域會以鎖定格填充）。
+confirm_page_merge_body,"確定要將分頁「{0}」（{1} 件物品）與「{2}」（{3} 件物品）合併為 1 個雙倍單頁（{4}×{5} → {6}×{7}）嗎？\n\n所有物品會完整保留並平移擺放；其餘未合併分頁的空出區域將以鎖定格填充，直到再次 2 合 1 解鎖。"
+confirm_page_merge_yes,合併分頁

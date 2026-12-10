@@ -11,8 +11,6 @@
 [*][b]多語系支援[/b]：內建繁體中文、簡體中文與英文。
 [/list]
 
-[h2]開源與全系列模組[/h2]
-本模組原始碼與作者全系列《深空當鋪》模組已統一收錄於 GitHub：
 [url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
 如果喜歡這個模組，歡迎到 GitHub 按一顆 ⭐ Star 支持作者！
 
@@ -31,7 +29,5 @@ Physically merge bays of the same type by dragging one onto another, with a conf
 [*][b]Localized[/b]: Supports English, Traditional Chinese, and Simplified Chinese.
 [/list]
 
-[h2]Open Source & Full Mod Collection[/h2]
-Source code and all of my Probably Stolen mods are hosted on GitHub:
 [url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
 If you enjoy this mod, please consider giving the repository a ⭐ Star on GitHub!

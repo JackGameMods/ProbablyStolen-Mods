@@ -4,3 +4,8 @@ confirm_merge_body,"Merge {0} ({1} tab(s), {2} item(s)) into target {0} ({3} tab
 confirm_merge_yes,Merge
 confirm_merge_no,Cancel
 tooltip_tabs_unlimited,Tabs: {0} (Unlimited)
+tooltip_tabs_expanded,"Tabs: {0} ({1} 2-in-1, Unlimited)"
+btn_merge_tabs,2in1
+btn_merge_tabs_desc,"Merge 2 standard tabs into 1 double-size page (unused half on other tabs will be locked)."
+confirm_page_merge_body,"Merge tabs \"{0}\" ({1} item(s)) and \"{2}\" ({3} item(s)) into 1 expanded page ({4}x{5} -> {6}x{7})?\n\nAll items will keep their layout. Remaining unmerged tabs will show locked cells on the unused half until paired."
+confirm_page_merge_yes,Merge Tabs
