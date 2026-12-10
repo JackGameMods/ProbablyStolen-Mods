@@ -1,0 +1,95 @@
+__locale_probe__,zh
+cfg_enabled,启用买家需求虚拟物品栏
+cfg_enabled_desc,在右侧显示符合当前买家需求的虚拟物品格，支持一键按预算上货与点击送柜台。
+cfg_auto_popup,买家到店时自动在右侧弹出
+cfg_auto_popup_desc,当有购买意愿的客人抵达柜台时自动展开虚拟物品栏，离开时自动隐藏（也可在窗口标题栏实时切换）。
+cfg_include_showcase,包含展示柜物品
+cfg_include_showcase_desc,是否将摆在展示柜内的商品纳入列表与自动上货（默认关闭，避免误卖展示品）。
+cfg_include_smuggler,包含暗格与海报密室物品
+cfg_include_smuggler_desc,是否将暗格储藏区与海报后方暗格的物品纳入列表与自动上货。
+cfg_include_stolen,包含赃物
+cfg_include_stolen_desc,是否将带有赃物热度的物品纳入列表与自动上货。
+cfg_include_contraband,包含违禁品
+cfg_include_contraband_desc,是否将违禁品纳入列表与自动上货（仍会自动排除拒收违禁品的客人）。
+cfg_sort_mode,默认排序 (0=价高 1=价低 2=来源)
+cfg_sort_mode_desc,虚拟物品栏的默认排序方式。
+cfg_ui_scale,窗口缩放比例 (%)
+cfg_ui_scale_desc,虚拟物品栏窗口的缩放百分比（也可直接点击窗口左上角缩放按钮切换）。
+btn_next_client,下一位
+notify_cannot_dismiss,目前无法送走这位客人
+dock_btn,买家货栏
+panel_title,买家需求栏
+auto_on,自动:开
+auto_off,手动
+mode_pinned,固定
+cfg_pin_window,固定常驻窗口（不随客人离开关闭）
+cfg_pin_window_desc,开启后窗口会持续固定在画面右侧，不会在客人进出间反复开关，等待时也可直接按铃铛叫下一位。
+lbl_waiting_buyer,等待买家
+lbl_budget_none,预算: --  柜台: 0₡
+status_waiting,等待买家上门（可按铃铛叫下一位）
+btn_auto_stock,上货
+btn_junk_on,清仓
+btn_junk_off,高价
+sort_density,低坪效
+status_empty_short,无符合库存
+status_count_short,共 {0} 件（中键锁定）
+notify_mode_junk,上货模式：低性价比优先（先卖占空间低价垃圾）
+notify_mode_high,上货模式：高价优先（最大化填满预算）
+notify_pinned,已锁定 {0} 件物品（自动上货将略过）
+notify_unpinned,已解除锁定 {0} 件物品
+cfg_junk_first,按预算上货优先清垃圾（低性价比优先）
+cfg_junk_first_desc,开启后按预算上货会优先挑选「每格单价最低」的占空间低价品先卖掉，关闭则以 0/1 背包最大化总金额。
+cfg_protect_perfumes,默认保护功能香水（自动上货略过）
+cfg_protect_perfumes_desc,默认将费洛蒙香水、自动回充香水与神经活性香水视为受保护物品，自动上货时不会误卖。
+btn_return_all,取消
+lbl_scale,缩放
+lbl_opacity,不透明
+cfg_ui_opacity,窗口不透明度 (%)
+cfg_ui_opacity_desc,窗口与格网背景的不透明度百分比（默认 100% 与系统物品栏相同）。
+btn_apply,应用
+tip_zoom_btn,窗口缩放（点击输入百分比并应用）
+tip_auto_btn,切换窗口显示模式：自动（买家来才开）/ 固定（常驻不关）/ 手动（F6）
+tip_stock_btn,按客人剩余预算自动上货到柜台
+tip_junk_btn,切换自动上货策略：高价优先 / 清仓（先卖占空间低价垃圾）
+tip_cancel_btn,取消上货：将柜台上本单已摆放的商品退回原容器
+tip_next_btn,下一位客人
+flt_showcase,展示
+flt_smuggler,暗格
+flt_stolen,赃物
+flt_contraband,违禁
+sort_desc,价高↓
+sort_asc,价低↑
+sort_src,来源
+lbl_budget,预算:
+lbl_on_counter,柜台:
+lbl_remaining,剩余:
+lbl_budget_unlimited,预算: 无上限
+status_empty,目前没有符合条件的库存（可调整上方筛选）
+status_hint,共 {0} 件 | 左键:上柜  拖拽:框选  右键:开容器
+badge_counter,柜
+badge_contraband,违
+badge_stolen,赃
+badge_fake,假
+tip_will_expose,⚠ 此买家会拆穿虚假标签／瑕疵（自动上货已略过）
+tip_safe_fake,虚假标签：此买家无法拆穿（自动上货优先售出）
+lbl_variety_tag," [不重复]"
+tip_rep_risk,⚠ 药品过纯／高风险会扣声望（自动上货已略过）
+tip_loss_risk,⚠ 进价 {0}₡，卖出将亏损（自动上货已略过）
+tip_source,"来源："
+tip_est_price,"预估售价："
+tip_hint_counter,[左键] 收回1件  [Shift+左键] 整组  [中键] 锁定  [右键] 开容器
+tip_hint_normal,[左键] 上柜1件  [拖拽] 框选  [中键] 锁定  [右键] 开容器
+notify_batch_moved,已框选上柜 {0} 件物品
+notify_counter_full,柜台空间不足，无法放入该物品
+notify_return_fail,原容器空间不足，无法收回该物品
+notify_returned,已收回 {0} 件物品
+notify_no_candidates,没有可自动上货的符合条件商品
+notify_budget_full,柜台金额已达买家预算上限
+notify_autostock_done,已按预算自动上货 {0} 件（柜台总计 {1}₡）
+notify_autostock_none,预算内没有合适的商品可上柜台
+src_counter,后柜台
+src_showcase,展示柜
+src_smuggler,暗格
+src_desk,桌面物品栏
+src_container,容器
+src_store,店内库存

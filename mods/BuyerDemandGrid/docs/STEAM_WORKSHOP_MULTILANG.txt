@@ -1,0 +1,112 @@
+======================================================================
+1. 繁體中文 (Traditional Chinese) — Steam 網頁後台「繁體中文」欄位
+======================================================================
+標題：
+買家需求虛擬物品欄 · 一鍵按預算上貨 | Buyer Demand Grid
+
+描述：
+[b]每次買家上門都要翻遍十幾個儲藏箱找貨？[/b]
+現在右側自動彈出[b]買家需求欄[/b]，直接把全店符合條件的庫存列成格子，[b]按一下「上貨」自動精算預算擺滿櫃台[/b]！
+
+[list]
+[*]🌐 內建 [b]繁體中文 / 簡體中文 / English[/b] 三語介面
+[*]💾 [b]不影響存檔[/b]，隨時可安心安裝或移除
+[*]🛡️ 完全通過遊戲安全掃描，無警告視窗、可與立繪／介面類模組共存
+[/list]
+
+[h2]核心特色[/h2]
+[list]
+[*][b]全店自動彙整買家需求[/b]：買家到店時於畫面右側彈出虛擬物品欄，只顯示全店符合該買家需求與限制的商品，並直接標示預估售價與堆疊數量；支援原版懸停詳情。
+[*][b]一鍵按預算自動上貨[/b]：提供兩種策略即時切換：
+  — [b]高價優先[/b]：自動挑出最接近買家預算上限的最佳組合，賺滿每一塊錢。
+  — [b]清倉優先[/b]：優先賣出佔空間的低價雜物，幫倉庫騰出空間。
+[*][b]智慧避雷防呆[/b]：自動上貨會[b]主動略過[/b]會被該買家拆穿的假貨／瑕疵品、會扣聲望的高風險過純藥品、低於進價的虧損商品，並預設保護功能香水（費洛蒙／自動回充／神經活性香水）；同時會優先賣出此買家拆不穿的假標籤商品。
+[*][b]順手操作體驗[/b]：
+  — [b]左鍵[/b]：單件上櫃台／收回原容器（[b]Shift＋左鍵[/b]整組收回）
+  — [b]左鍵拖曳[/b]：直接框選多格批次上櫃台
+  — [b]中鍵[/b]：鎖定珍藏物品，避免自動上貨誤賣
+  — [b]右鍵[/b]：直接開啟該物品原本所在的儲藏容器
+  — [b]取消／鈴鐺[/b]：一鍵把本單櫃台商品全數退回原容器，或直接按綠色鈴鐺叫下一位客人
+[*][b]靈活篩選與個人化設定[/b]：面板上方可即時開關 [b]展示櫃 / 暗格 / 贓物 / 違禁品[/b]，切換 [b]價高↓ / 價低↑ / 來源 / 低坪效[/b] 排序；支援 [b]自動彈出 / 固定常駐 / 手動 (F6)[/b] 三種模式，並可自由調整視窗縮放比例與不透明度。
+[/list]
+
+[i]※ 截圖說明：本模組僅新增右側「買家需求欄」面板；展示圖左側的角色立繪與中間交易面板為其他工作坊模組，僅用於示範共存相容效果。[/i]
+
+[url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
+如果喜歡這個模組，歡迎到 GitHub 按一顆 ⭐ Star 支持作者！
+
+
+======================================================================
+2. 簡體中文 (Simplified Chinese) — Steam 網頁後台「简体中文」欄位
+======================================================================
+標題：
+买家需求虚拟物品栏 · 一键按预算上货 | Buyer Demand Grid
+
+描述：
+[b]每次买家上门都要翻遍十几个储藏箱找货？[/b]
+现在右侧自动弹出[b]买家需求栏[/b]，直接把全店符合条件的库存列成格子，[b]点一下「上货」自动精算预算摆满柜台[/b]！
+
+[list]
+[*]🌐 内置 [b]简体中文 / 繁體中文 / English[/b] 三语界面
+[*]💾 [b]不影响存档[/b]，随时可安心安装或移除
+[*]🛡️ 完全通过游戏安全扫描，无警告弹窗、可与立绘／界面类模组共存
+[/list]
+
+[h2]核心特色[/h2]
+[list]
+[*][b]全店自动汇总买家需求[/b]：买家到店时在画面右侧弹出虚拟物品栏，只显示全店符合该买家需求与限制的商品，并直接标示预估售价与堆叠数量；支持原版悬停详情。
+[*][b]一键按预算自动上货[/b]：提供两种策略随时切换：
+  — [b]高价优先[/b]：自动挑出最接近买家预算上限的最佳组合，赚满每一块钱。
+  — [b]清仓优先[/b]：优先卖出占空间的低价杂物，帮仓库腾出空间。
+[*][b]智能避雷防呆[/b]：自动上货会[b]主动跳过[/b]会被该买家拆穿的假货／瑕疵品、会扣声望的高风险过纯药品、低于进价的亏损商品，并默认保护功能香水（费洛蒙／自动回充／神经活性香水）；同时会优先卖出此买家拆不穿的假标签商品。
+[*][b]顺手操作体验[/b]：
+  — [b]左键[/b]：单件上柜台／收回原容器（[b]Shift＋左键[/b]整组收回）
+  — [b]左键拖拽[/b]：直接框选多格批量上柜台
+  — [b]中键[/b]：锁定珍藏物品，避免自动上货误卖
+  — [b]右键[/b]：直接打开该物品原本所在的储藏容器
+  — [b]取消／铃铛[/b]：一键把本单柜台商品全部退回原容器，或直接按绿色铃铛叫下一位客人
+[*][b]灵活筛选与个性化设置[/b]：面板上方可实时开关 [b]展示柜 / 暗格 / 赃物 / 违禁品[/b]，切换 [b]价高↓ / 价低↑ / 来源 / 低坪效[/b] 排序；支持 [b]自动弹出 / 固定常驻 / 手动 (F6)[/b] 三种模式，并可自由调整窗口缩放比例与不透明度。
+[/list]
+
+[i]※ 截图说明：本模组仅新增右侧「买家需求栏」面板；展示图左侧的角色立绘与中间交易面板为其他创意工坊模组，仅用于示范共存兼容效果。[/i]
+
+[url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
+如果喜欢这个模组，欢迎到 GitHub 点一颗 ⭐ Star 支持作者！
+
+
+======================================================================
+3. English — Steam Web UI "English" Slot
+======================================================================
+Title:
+Buyer Demand Grid — One-Click Budget Auto-Stock
+
+Description:
+[b]Tired of digging through a dozen storage bays every time a buyer walks in?[/b]
+This mod opens a sleek [b]Buyer Demand Grid[/b] on the right side of the screen listing every matching item in your shop, with [b]one-click smart auto-stocking[/b] that fills the counter right up to the buyer's budget!
+
+[list]
+[*]🌐 Built-in [b]English / 繁體中文 / 简体中文[/b] localization
+[*]💾 [b]Save-safe[/b]: safely install or remove at any time
+[*]🛡️ Passes game security checks with zero warnings and plays nicely with portrait/UI mods
+[/list]
+
+[h2]Key Features[/h2]
+[list]
+[*][b]Shop-Wide Matching Inventory[/b]: Automatically gathers all items matching the current buyer's interests and restrictions with estimated prices, stack counts, and native hover tooltips.
+[*][b]One-Click Budget Auto-Stock[/b]: Switch between two strategies anytime:
+  — [b]High Value[/b]: Picks the optimal combination to maximize the buyer's budget.
+  — [b]Clearance[/b]: Prioritizes bulky, low-value items to free up storage space.
+[*][b]Smart Safety Guards[/b]: Auto-stock automatically skips fake/flawed items this buyer would expose, reputation-risk overpure chems, loss-making items, and protected utility perfumes (pheromone / self-refill / neuroactive) — while prioritizing safe fake-labeled items this buyer cannot detect.
+[*][b]Fast Controls[/b]:
+  — [b]Left-Click[/b]: Send 1 item to counter / return to original container ([b]Shift+Click[/b] to return full group)
+  — [b]Click & Drag[/b]: Box-select multiple items to send to counter at once
+  — [b]Middle-Click[/b]: Pin/lock items so auto-stock skips them
+  — [b]Right-Click[/b]: Open the item's source container
+  — [b]Cancel / Bell[/b]: Return all counter items in one click, or ring the bell for the next customer
+[*][b]Filters, Sorting & Display Modes[/b]: Toggle [b]Showcase / Smuggler / Stolen / Contraband[/b] on the fly, sort by [b]Price High / Low / Source / Low Density[/b], choose [b]Auto / Pinned / Manual (F6)[/b] display modes, and customize window scale & opacity.
+[/list]
+
+[i]Note: This mod only adds the right-side "Buyer Demand Grid" panel. The character portrait and center trade panel shown in screenshots are from other Workshop mods, included to demonstrate compatibility.[/i]
+
+[url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
+If you enjoy this mod, please consider giving the repository a ⭐ Star on GitHub!

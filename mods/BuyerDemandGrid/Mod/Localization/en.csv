@@ -1,0 +1,95 @@
+__locale_probe__,en
+cfg_enabled,Enable Buyer Demand Virtual Grid
+cfg_enabled_desc,Show a right-side virtual inventory grid listing owned items matching the current buyer's demand, with budget auto-stock and click-to-counter.
+cfg_auto_popup,Auto-Popup on Right When Buyer Arrives
+cfg_auto_popup_desc,Automatically open the virtual grid when a buying customer arrives and hide it when they leave (also toggleable in the header).
+cfg_include_showcase,Include Showcase Items
+cfg_include_showcase_desc,Include items placed in Display Cases in the grid and auto-stock (off by default to protect showcase items).
+cfg_include_smuggler,Include Smuggler & Hidden Items
+cfg_include_smuggler_desc,Include items inside Smuggler Bays and the behind-poster hidden compartment.
+cfg_include_stolen,Include Stolen Items
+cfg_include_stolen_desc,Include stolen items in the grid and auto-stock.
+cfg_include_contraband,Include Contraband Items
+cfg_include_contraband_desc,Include contraband items in the grid and auto-stock (buyers refusing contraband are always respected).
+cfg_sort_mode,Default Sort (0=High 1=Low 2=Source)
+cfg_sort_mode_desc,Default sorting mode for the virtual inventory grid.
+cfg_ui_scale,Window Scale (%)
+cfg_ui_scale_desc,Scale percentage of the virtual inventory window (can also click the top-left scale button).
+btn_next_client,Next
+notify_cannot_dismiss,Cannot dismiss this customer right now
+dock_btn,BUYER
+panel_title,Buyer Demand Grid
+auto_on,Auto
+auto_off,Manual
+mode_pinned,Pinned
+cfg_pin_window,Pin Window Open (Stay Open Between Customers)
+cfg_pin_window_desc,Keep the window pinned open on the right side without closing between customers.
+lbl_waiting_buyer,Waiting
+lbl_budget_none,Budget: --  Counter: 0₡
+status_waiting,Waiting for buyer (click bell to call next)
+btn_auto_stock,Stock
+btn_junk_on,Junk
+btn_junk_off,Best
+sort_density,Low$/Cell
+status_empty_short,No stock
+status_count_short,{0} items (MMB:Pin)
+notify_mode_junk,Auto-Stock: Low Value/Slot First (Sell Junk First)
+notify_mode_high,Auto-Stock: Max Value First (Fill Budget)
+notify_pinned,Pinned {0} item(s) (skipped by Auto-Stock)
+notify_unpinned,Unpinned {0} item(s)
+cfg_junk_first,Auto-Stock Junk First (Lowest Value/Slot)
+cfg_junk_first_desc,When enabled, Auto-Stock sells bulky low value-per-slot junk first instead of maximizing total value.
+cfg_protect_perfumes,Protect Functional Perfumes by Default
+cfg_protect_perfumes_desc,Protect Pheromone, Self-Refilling, and Neuroactive perfumes from Auto-Stock by default.
+btn_return_all,Cancel
+lbl_scale,Scale
+lbl_opacity,Opacity
+cfg_ui_opacity,Window Opacity (%)
+cfg_ui_opacity_desc,Background opacity percentage for the window and grid (default 100% matching native inventory).
+btn_apply,Apply
+tip_zoom_btn,Window Scale (click to enter % and apply)
+tip_auto_btn,Cycle window mode: Auto (buyer arrives) / Pinned (always open) / Manual (F6)
+tip_stock_btn,Auto-stock items within buyer's remaining budget
+tip_junk_btn,Toggle Auto-Stock strategy: Best Value / Junk First
+tip_cancel_btn,Cancel: return counter items back to original containers
+tip_next_btn,Next Customer
+flt_showcase,Case
+flt_smuggler,Hid
+flt_stolen,Hot
+flt_contraband,Illeg
+sort_desc,Price↓
+sort_asc,Price↑
+sort_src,Source
+lbl_budget,Budget:
+lbl_on_counter,Counter:
+lbl_remaining,Left:
+lbl_budget_unlimited,Budget: Unlimited
+status_empty,No matching stock (adjust filters above)
+status_hint,{0} items | LMB:Move  Drag:Box-Select  RMB:Open
+badge_counter,ON
+badge_contraband,C
+badge_stolen,S
+badge_fake,F
+tip_will_expose,⚠ Buyer will expose fake label/defect (skipped by Auto-Stock)
+tip_safe_fake,Fake label: safe for this buyer (prioritized by Auto-Stock)
+lbl_variety_tag," [No Dup]"
+tip_rep_risk,⚠ Too pure / lethal risk (causes rep loss; skipped by Auto-Stock)
+tip_loss_risk,⚠ Bought for {0}₡; selling loses money (skipped by Auto-Stock)
+tip_source,"Source: "
+tip_est_price,"Est. Price: "
+tip_hint_counter,[LMB] Return 1  [Shift] Group  [MMB] Pin  [RMB] Open
+tip_hint_normal,[LMB] Send 1  [Drag] Box  [MMB] Pin  [RMB] Open
+notify_batch_moved,Box-selected {0} item(s) to counter
+notify_counter_full,Counter is full; cannot place item
+notify_return_fail,Original container is full; cannot return item
+notify_returned,Returned {0} item(s)
+notify_no_candidates,No eligible items for auto-stock
+notify_budget_full,Counter total already reached buyer budget
+notify_autostock_done,Auto-stocked {0} item(s) (Counter total: {1}₡)
+notify_autostock_none,No matching items fit within remaining budget
+src_counter,Back Counter
+src_showcase,Showcase
+src_smuggler,Smuggler/Hidden
+src_desk,Desk Inventory
+src_container,Container
+src_store,Store Stock
