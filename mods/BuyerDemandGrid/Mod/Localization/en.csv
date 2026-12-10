@@ -96,3 +96,7 @@ src_store,Store Stock
 lbl_client_page,Page {0}/{1}
 tip_prev_page,Customer Items: Previous Page
 tip_next_page,Customer Items: Next Page
+cfg_bell_shutter,Bell Opens / Closes Shutter
+cfg_bell_shutter_desc,Ringing the bell in the morning opens the shutter to start the day; ringing after the last customer closes the shutter to end the day (works on both the panel bell and vanilla desk bell).
+tip_bell_open_shutter,Ring Bell: Open Shutter
+tip_bell_close_shutter,No more customers: Ring Bell to Close Shutter

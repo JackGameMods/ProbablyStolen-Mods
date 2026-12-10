@@ -44,6 +44,7 @@ namespace BuyerDemandGrid
         private static ConfigEntry<int> _uiOpacityEntry;
         private static ConfigEntry<bool> _junkFirstEntry;
         private static ConfigEntry<bool> _protectPerfumesEntry;
+        private static ConfigEntry<bool> _bellControlsShutterEntry;
 
         public static bool Enabled
         {
@@ -178,6 +179,12 @@ namespace BuyerDemandGrid
             set { if (_protectPerfumesEntry != null) { _protectPerfumesEntry.Set(value); SaveConfigSafe(); } }
         }
 
+        public static bool BellControlsShutter
+        {
+            get { return _bellControlsShutterEntry == null || _bellControlsShutterEntry.Value; }
+            set { if (_bellControlsShutterEntry != null) { _bellControlsShutterEntry.Set(value); SaveConfigSafe(); } }
+        }
+
         private static bool IsTraditionalChineseModActive()
         {
             try
@@ -284,6 +291,9 @@ namespace BuyerDemandGrid
                 _protectPerfumesEntry = cfg.Define("protect_desk_perfumes", true, sec,
                     delegate { return L("cfg_protect_perfumes", "預設保護功能香水（自動上貨略過）"); },
                     delegate { return L("cfg_protect_perfumes_desc", "預設將費洛蒙香水、自動回充香水與神經活性香水視為受保護物品，自動上貨時不會誤賣。"); }, false);
+                _bellControlsShutterEntry = cfg.Define("bell_controls_shutter", true, sec,
+                    delegate { return L("cfg_bell_shutter", "鈴鐺連動鐵門開關（開店／打烊）"); },
+                    delegate { return L("cfg_bell_shutter_desc", "早晨未開店時按鈴等同拉起鐵門開店；當日客人全數接待完畢後按鈴等同拉下鐵門打烊（同時支援需求欄綠鈴與櫃台原版鈴鐺）。"); }, false);
             }
         }
 
@@ -445,6 +455,44 @@ namespace BuyerDemandGrid
         }
     }
 
+    [HarmonyPatch(typeof(StoreBell), "RingBell")]
+    public static class Patch_StoreBell_RingBell_Shutter
+    {
+        public static void Postfix()
+        {
+            if (!ModEntry.Enabled || !ModEntry.BellControlsShutter) return;
+            BuyerDemandGridController.TryBellShutterAction(false);
+        }
+    }
+
+    [HarmonyPatch(typeof(PlayerStore), "LoadGame")]
+    public static class Patch_PlayerStore_LoadGame
+    {
+        public static void Postfix()
+        {
+            ModEntry.RequestRefresh();
+        }
+    }
+
+    [HarmonyPatch(typeof(ItemTooltipHandler), "OnEventUpdate")]
+    public static class Patch_ItemTooltipHandler_OnEventUpdate
+    {
+        public static bool Prefix(ItemTooltipHandler __instance, ref bool __result)
+        {
+            if (BuyerDemandGridController.ShouldSuppressWorldItemTooltip())
+            {
+                try
+                {
+                    if (OverlayHandler.current != null) OverlayHandler.current.HideTooltip();
+                }
+                catch { }
+                __result = false;
+                return false;
+            }
+            return true;
+        }
+    }
+
     internal class DemandItemGroup
     {
         public readonly List<GameItem> Items = new List<GameItem>();
@@ -562,6 +610,11 @@ namespace BuyerDemandGrid
         private int _lastBackCounterCount = -1;
         private int _lastBudget = -1;
         private int _lastPerfumeInfluence = int.MinValue;
+        private int _lastClientTagCount = -1;
+        private int _lastClientIdCount = -1;
+        private bool _lastClientIntroduced;
+        private int _emptyRetryRemaining;
+        private float _nextEmptyRetryTime;
         private bool _lastOfferPagerShow;
         private int _lastOfferPagerCur = -1;
         private int _lastOfferPagerTotal = -1;
@@ -580,6 +633,17 @@ namespace BuyerDemandGrid
         private GridMarqueeSelector _marqueeSelector;
         private RectTransform _gridViewportRt;
         private bool _suppressNextSlotClick;
+        private static bool _isPointerOverPanel;
+
+        public static bool ShouldSuppressWorldItemTooltip()
+        {
+            return _isPointerOverPanel;
+        }
+
+        public static void SetPointerOverPanel(bool over)
+        {
+            _isPointerOverPanel = over;
+        }
 
         public void OnClientEvent(bool arrived)
         {
@@ -650,6 +714,11 @@ namespace BuyerDemandGrid
             if (activeBuyer != _lastClient)
             {
                 _lastClient = activeBuyer;
+                _lastClientTagCount = -1;
+                _lastClientIdCount = -1;
+                _lastClientIntroduced = false;
+                _emptyRetryRemaining = 2;
+                _nextEmptyRetryTime = 0f;
                 _dismissedForCurrentClient = false;
                 if (!ModEntry.PinWindowOpen)
                 {
@@ -723,12 +792,31 @@ namespace BuyerDemandGrid
                     ? entry.backInvinvElement.childItems.Count : 0;
                 int curBudget = activeBuyer.useClientBudget ? activeBuyer.GetBudget() : -1;
                 int curPerfume = activeBuyer.perfumeInfluence;
+                int curTagCount = (activeBuyer.clientBuyingTagList != null) ? activeBuyer.clientBuyingTagList.Count : 0;
+                int curIdCount = (activeBuyer.clientBuyingIdList != null) ? activeBuyer.clientBuyingIdList.Count : 0;
+                bool curIntroduced = activeBuyer.isIntroduced;
 
-                if (curBackCount != _lastBackCounterCount || curBudget != _lastBudget || curPerfume != _lastPerfumeInfluence)
+                if (curBackCount != _lastBackCounterCount
+                    || curBudget != _lastBudget
+                    || curPerfume != _lastPerfumeInfluence
+                    || curTagCount != _lastClientTagCount
+                    || curIdCount != _lastClientIdCount
+                    || curIntroduced != _lastClientIntroduced)
                 {
                     _lastBackCounterCount = curBackCount;
                     _lastBudget = curBudget;
                     _lastPerfumeInfluence = curPerfume;
+                    _lastClientTagCount = curTagCount;
+                    _lastClientIdCount = curIdCount;
+                    _lastClientIntroduced = curIntroduced;
+                    _dirty = true;
+                }
+
+                // One-shot bounded retry if initial scan returned 0 (e.g. client tags or save items finished loading a few frames later)
+                if (!_dirty && _emptyRetryRemaining > 0 && _nextEmptyRetryTime > 0f && Time.unscaledTime >= _nextEmptyRetryTime)
+                {
+                    _emptyRetryRemaining--;
+                    _nextEmptyRetryTime = 0f;
                     _dirty = true;
                 }
 
@@ -1206,6 +1294,7 @@ namespace BuyerDemandGrid
             // 2) Main right-side virtual inventory panel (exact vanilla Storage Bay colors + subtle translucency)
             _panelObj = new GameObject("BuyerDemandGridPanel", typeof(RectTransform), typeof(Image));
             _panelObj.transform.SetParent(_rootObj.transform, false);
+            _panelObj.AddComponent<PanelHoverTracker>();
             _panelRt = _panelObj.GetComponent<RectTransform>();
             _panelRt.anchorMin = new Vector2(1f, 0.5f);
             _panelRt.anchorMax = new Vector2(1f, 0.5f);
@@ -1393,7 +1482,7 @@ namespace BuyerDemandGrid
             nextRt.sizeDelta = new Vector2(28f, 22f);
             nextRt.anchoredPosition = new Vector2(0f, 0f);
             _nextClientBtn.onClick.AddListener(delegate { CallNextCustomer(); });
-            AttachSimpleTooltip(_nextClientBtn.gameObject, delegate { return ModEntry.L("tip_next_btn", "下一位客人"); });
+            AttachSimpleTooltip(_nextClientBtn.gameObject, delegate { return GetBellButtonTooltip(); });
 
             // Filter & Sort Tab Bar (row 3 — styled identically to vanilla "分頁1 / 分頁2" tabs!)
             GameObject filterBar = new GameObject("FilterBar", typeof(RectTransform), typeof(HorizontalLayoutGroup));
@@ -1855,6 +1944,67 @@ namespace BuyerDemandGrid
             }
         }
 
+        public static bool CanBellOpenShutter(PlayerStore store)
+        {
+            if (store == null) return false;
+            if (store.storeState != PlayerStore.StoreState.MORNING) return false;
+            if (store.lockNextBellFlag > 0 || store.lockShutterButtonFlag > 0) return false;
+            if (store.isClientBeingArrested || store.isHandlingShootout) return false;
+            if (!store.CanStartDay()) return false;
+            return StoreShutterButton.Instance != null;
+        }
+
+        public static bool CanBellCloseShutter(PlayerStore store)
+        {
+            if (store == null) return false;
+            if (store.storeState != PlayerStore.StoreState.OPEN) return false;
+            if (store.IsClientPresent() || store.currentClientInstance != null) return false;
+            if (store.lockNextBellFlag > 0 || store.lockShutterButtonFlag > 0) return false;
+            if (store.isClientBeingArrested || store.isHandlingShootout) return false;
+            if (store.storeClientManager == null || store.storeClientManager.clientStack == null) return false;
+            if (store.storeClientManager.clientStack.Count > 0) return false;
+            if (!store.CanEndDay()) return false;
+            return StoreShutterButton.Instance != null;
+        }
+
+        public static bool TryBellShutterAction(bool playSound)
+        {
+            try
+            {
+                PlayerStore store = PlayerStore.Instance;
+                if (store == null) return false;
+                if (CanBellOpenShutter(store) || CanBellCloseShutter(store))
+                {
+                    if (playSound) PlayBellSound();
+                    StoreShutterButton shutter = StoreShutterButton.Instance;
+                    if (shutter != null)
+                    {
+                        shutter.OnClick();
+                        return true;
+                    }
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private static string GetBellButtonTooltip()
+        {
+            try
+            {
+                PlayerStore store = PlayerStore.Instance;
+                if (ModEntry.BellControlsShutter && store != null)
+                {
+                    if (CanBellOpenShutter(store))
+                        return ModEntry.L("tip_bell_open_shutter", "按鈴拉起鐵門開店");
+                    if (CanBellCloseShutter(store))
+                        return ModEntry.L("tip_bell_close_shutter", "今日已無客人：按鈴拉下鐵門打烊");
+                }
+            }
+            catch { }
+            return ModEntry.L("tip_next_btn", "下一位客人");
+        }
+
         private void CallNextCustomer()
         {
             PlayerStore store = PlayerStore.Instance;
@@ -1862,6 +2012,11 @@ namespace BuyerDemandGrid
             HideTooltipSafe();
             try
             {
+                if (ModEntry.BellControlsShutter && TryBellShutterAction(true))
+                {
+                    return;
+                }
+
                 if (store.IsClientPresent())
                 {
                     if (store.CanDismissCurrentClient())
@@ -2028,9 +2183,15 @@ namespace BuyerDemandGrid
                 if (items.Count == 0)
                 {
                     _statusText.text = ModEntry.L("status_empty_short", "無符合庫存");
+                    if (_emptyRetryRemaining > 0)
+                    {
+                        _nextEmptyRetryTime = Time.unscaledTime + (_emptyRetryRemaining == 2 ? 0.35f : 0.9f);
+                    }
                 }
                 else
                 {
+                    _emptyRetryRemaining = 0;
+                    _nextEmptyRetryTime = 0f;
                     _statusText.text = string.Format(
                         ModEntry.L("status_count_short", "共 {0} 件（中鍵鎖定）"),
                         items.Count);
@@ -2233,22 +2394,15 @@ namespace BuyerDemandGrid
                     h.DefaultBorderColor = new Color(0.11f, 0.115f, 0.13f, 0.95f);
                 }
 
-                // Always show ★ when pinned (even on red contraband or yellow stolen borders!)
-                string star = group.IsPinned ? "★" : "";
                 if (group.WillBeExposed || group.IsRepRisk)
                 {
-                    h.BadgeText.text = star + "!";
+                    h.BadgeText.text = "!";
                     h.BadgeText.color = new Color(0.96f, 0.32f, 0.32f, 1f);
                 }
                 else if (group.HasFakeLabel)
                 {
-                    h.BadgeText.text = star + ModEntry.L("badge_fake", "假");
+                    h.BadgeText.text = ModEntry.L("badge_fake", "假");
                     h.BadgeText.color = new Color(0.84f, 0.72f, 0.96f, 1f);
-                }
-                else if (group.IsPinned)
-                {
-                    h.BadgeText.text = "★";
-                    h.BadgeText.color = new Color(0.98f, 0.86f, 0.36f, 1f);
                 }
                 else
                 {
@@ -2464,28 +2618,47 @@ namespace BuyerDemandGrid
         private string BuildItemTooltipText(DemandItemGroup group)
         {
             GameItem item = group.PrimaryItem;
-            RichTextBuilder b = new RichTextBuilder(ItemTooltipHandler.BASE_TOOLTIP_CHAR_WIDTH);
+            string nativeBody = "";
 
+            // Use the item's full native tooltip (includes module effects, purity, gun mods, durability, flavor text, and all mod hooks!)
             try
             {
-                string dispName = item.GetDisplayName(true);
-                if (!string.IsNullOrEmpty(dispName))
+                TooltipListener tl = item as TooltipListener;
+                if (tl != null)
                 {
-                    if (group.Items.Count > 1)
+                    RichText nativeRt = tl.GetTooltip();
+                    if (nativeRt != null && !string.IsNullOrEmpty(nativeRt.richTextForeground))
                     {
-                        dispName = dispName + " (x" + group.TotalUnits + ")";
+                        nativeBody = nativeRt.richTextForeground;
                     }
-                    b.AddLine(dispName, true, RenderHandler.ColorPalette.White, true, false, false, false,
-                        RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None);
                 }
             }
             catch { }
 
-            try { GeneralHelper.CreateGeneralItemTooltip(b, item); } catch { }
-            try { StolenHelper.CreateStolenItemTooltip(b, item); } catch { }
-            try { ItemPinHelper.CreatePinnedTooltip(b, item); } catch { }
-            try { CommonTooltipHelper.CreateItemTypeTooltip(b, item); } catch { }
-            try { ContrabandHelper.CreateContrabandItemTooltip(b, item); } catch { }
+            RichTextBuilder b = new RichTextBuilder(ItemTooltipHandler.BASE_TOOLTIP_CHAR_WIDTH);
+            if (string.IsNullOrEmpty(nativeBody))
+            {
+                try
+                {
+                    string dispName = item.GetDisplayName(true);
+                    if (!string.IsNullOrEmpty(dispName))
+                    {
+                        if (group.Items.Count > 1)
+                        {
+                            dispName = dispName + " (x" + group.TotalUnits + ")";
+                        }
+                        b.AddLine(dispName, true, RenderHandler.ColorPalette.White, true, false, false, false,
+                            RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None);
+                    }
+                }
+                catch { }
+
+                try { GeneralHelper.CreateGeneralItemTooltip(b, item); } catch { }
+                try { StolenHelper.CreateStolenItemTooltip(b, item); } catch { }
+                try { ItemPinHelper.CreatePinnedTooltip(b, item); } catch { }
+                try { CommonTooltipHelper.CreateItemTypeTooltip(b, item); } catch { }
+                try { ContrabandHelper.CreateContrabandItemTooltip(b, item); } catch { }
+            }
 
             b.AddEmptyLine(4);
             if (group.WillBeExposed)
@@ -2515,7 +2688,12 @@ namespace BuyerDemandGrid
                 RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None);
 
             RichText rt = b.Build(-1);
-            return (rt != null) ? rt.richTextForeground : "";
+            string extra = (rt != null) ? rt.richTextForeground : "";
+            if (!string.IsNullOrEmpty(nativeBody))
+            {
+                return string.IsNullOrEmpty(extra) ? nativeBody : (nativeBody + "\n" + extra);
+            }
+            return extra;
         }
 
         private bool MoveItemToCounter(GameItem item, EmporiumEntry entry)
@@ -3732,6 +3910,29 @@ namespace BuyerDemandGrid
             {
                 Controller.HideTooltipSafe(this);
             }
+        }
+    }
+
+    internal class PanelHoverTracker : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    {
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            BuyerDemandGridController.SetPointerOverPanel(true);
+            try
+            {
+                if (OverlayHandler.current != null) OverlayHandler.current.HideTooltip();
+            }
+            catch { }
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            BuyerDemandGridController.SetPointerOverPanel(false);
+        }
+
+        private void OnDisable()
+        {
+            BuyerDemandGridController.SetPointerOverPanel(false);
         }
     }
 

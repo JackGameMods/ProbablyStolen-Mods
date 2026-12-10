@@ -96,3 +96,7 @@ src_store,店內庫存
 lbl_client_page,客貨 {0}/{1}
 tip_prev_page,客人物品：上一頁
 tip_next_page,客人物品：下一頁
+cfg_bell_shutter,鈴鐺連動鐵門開關（開店／打烊）
+cfg_bell_shutter_desc,早晨未開店時按鈴等同拉起鐵門開店；當日客人全數接待完畢後按鈴等同拉下鐵門打烊（同時支援需求欄綠鈴與櫃台原版鈴鐺）。
+tip_bell_open_shutter,按鈴拉起鐵門開店
+tip_bell_close_shutter,今日已無客人：按鈴拉下鐵門打烊

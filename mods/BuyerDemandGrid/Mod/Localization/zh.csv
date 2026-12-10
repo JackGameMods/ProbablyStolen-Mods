@@ -96,3 +96,7 @@ src_store,店内库存
 lbl_client_page,客货 {0}/{1}
 tip_prev_page,客人物品：上一页
 tip_next_page,客人物品：下一页
+cfg_bell_shutter,铃铛联动铁门开关（开店／打烊）
+cfg_bell_shutter_desc,早晨未开店时按铃等同拉起铁门开店；当日客人全数接待完毕后按铃等同拉下铁门打烊（同时支持需求栏绿铃与柜台原版铃铛）。
+tip_bell_open_shutter,按铃拉起铁门开店
+tip_bell_close_shutter,今日已无客人：按铃拉下铁门打烊
