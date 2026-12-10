@@ -1,0 +1,36 @@
+{
+  "requiredLocalizationKeys": [
+    "__bay_merger_locale_probe__",
+    "confirm_merge_body",
+    "confirm_merge_yes",
+    "confirm_merge_no",
+    "tooltip_tabs_unlimited",
+    "tooltip_tabs_expanded",
+    "btn_merge_tabs",
+    "btn_merge_tabs_desc",
+    "confirm_page_merge_body",
+    "confirm_page_merge_yes"
+  ],
+  "supportedBays": [
+    { "id": "storage_bay", "supported": true, "width": 10, "height": 10, "canExpand2in1": true, "expW": 20, "expH": 10, "offsetX": 10, "offsetY": 0 },
+    { "id": "storage_bay_large", "supported": true, "width": 17, "height": 10, "canExpand2in1": true, "expW": 17, "expH": 20, "offsetX": 0, "offsetY": 10 },
+    { "id": "storage_bay_gun", "supported": true, "width": 17, "height": 10, "canExpand2in1": true, "expW": 17, "expH": 20, "offsetX": 0, "offsetY": 10 },
+    { "id": "storage_bay_chem", "supported": true, "width": 17, "height": 10, "canExpand2in1": true, "expW": 17, "expH": 20, "offsetX": 0, "offsetY": 10 },
+    { "id": "hypertech_bay", "supported": true, "width": 16, "height": 30, "canExpand2in1": false, "expW": 0, "expH": 0, "offsetX": 0, "offsetY": 0 },
+    { "id": "machine_bay", "supported": true, "width": 6, "height": 8, "canExpand2in1": true, "expW": 12, "expH": 8, "offsetX": 6, "offsetY": 0 },
+    { "id": "machine_bay_ext", "supported": true, "width": 11, "height": 14, "canExpand2in1": true, "expW": 22, "expH": 14, "offsetX": 11, "offsetY": 0 },
+    { "id": "smuggler_bay", "supported": false, "width": 0, "height": 0, "canExpand2in1": false, "expW": 0, "expH": 0, "offsetX": 0, "offsetY": 0 },
+    { "id": "backpack_large", "supported": false, "width": 0, "height": 0, "canExpand2in1": false, "expW": 0, "expH": 0, "offsetX": 0, "offsetY": 0 }
+  ],
+  "expectedHarmonyPatches": [
+    { "patchClass": "BayMerger.Patch_GameItem_MayTarget", "targetType": "GameItem", "targetMethod": "MayTarget" },
+    { "patchClass": "BayMerger.Patch_GameItem_CanTarget", "targetType": "GameItem", "targetMethod": "CanTarget" },
+    { "patchClass": "BayMerger.Patch_GameItem_Target", "targetType": "GameItem", "targetMethod": "Target" },
+    { "patchClass": "BayMerger.Patch_PixelWindow_RestoreOwnersContentTabs", "targetType": "PixelWindow", "targetMethod": "RestoreOwnersContentTabs" },
+    { "patchClass": "BayMerger.Patch_StorageExpansionHelper_InitTabNames", "targetType": "StorageExpansionHelper", "targetMethod": "InitTabNames" },
+    { "patchClass": "BayMerger.Patch_StorageExpansionHelper_CanExpand", "targetType": "StorageExpansionHelper", "targetMethod": "CanExpand" },
+    { "patchClass": "BayMerger.Patch_StorageExpansionHelper_Expand", "targetType": "StorageExpansionHelper", "targetMethod": "Expand" },
+    { "patchClass": "BayMerger.Patch_StorageExpansionHelper_RestoreTabs", "targetType": "StorageExpansionHelper", "targetMethod": "RestoreTabs" },
+    { "patchClass": "BayMerger.Patch_StorageExpansionHelper_CreateTooltip", "targetType": "StorageExpansionHelper", "targetMethod": "CreateTooltip" }
+  ]
+}
