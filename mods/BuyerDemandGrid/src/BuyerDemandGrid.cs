@@ -23,6 +23,14 @@ namespace BuyerDemandGrid
         LowDensity = 3
     }
 
+    public enum MarketFilterMode
+    {
+        All = 0,
+        SurgeOnly = 1,
+        HideDiscount = 2,
+        DiscountOnly = 3
+    }
+
     public class ModEntry : IMod
     {
         public const string MOD_ID = "jackgamemods.buyer_demand_grid";
@@ -40,6 +48,7 @@ namespace BuyerDemandGrid
         private static ConfigEntry<bool> _includeStolenEntry;
         private static ConfigEntry<bool> _includeContrabandEntry;
         private static ConfigEntry<int> _sortModeEntry;
+        private static ConfigEntry<int> _marketFilterEntry;
         private static ConfigEntry<int> _uiScaleEntry;
         private static ConfigEntry<int> _uiOpacityEntry;
         private static ConfigEntry<bool> _junkFirstEntry;
@@ -130,6 +139,20 @@ namespace BuyerDemandGrid
             set
             {
                 if (_sortModeEntry != null) { _sortModeEntry.Set((int)value); SaveConfigSafe(); }
+            }
+        }
+
+        public static MarketFilterMode CurrentMarketFilter
+        {
+            get
+            {
+                int v = (_marketFilterEntry != null) ? _marketFilterEntry.Value : 0;
+                if (v < 0 || v > 3) v = 0;
+                return (MarketFilterMode)v;
+            }
+            set
+            {
+                if (_marketFilterEntry != null) { _marketFilterEntry.Set((int)value); SaveConfigSafe(); }
             }
         }
 
@@ -277,6 +300,10 @@ namespace BuyerDemandGrid
                     delegate { return L("cfg_sort_mode", "預設排序 (0=價高 1=價低 2=來源 3=低坪效)"); },
                     0, 3,
                     delegate { return L("cfg_sort_mode_desc", "虛擬物品欄的預設排序方式。"); }, false);
+                _marketFilterEntry = cfg.Define("market_filter_mode", 0, sec,
+                    delegate { return L("cfg_market_filter", "市價篩選 (0=全部 1=漲價 2=不折 3=打折)"); },
+                    0, 3,
+                    delegate { return L("cfg_market_filter_desc", "篩選目前受市場事件漲價或打折影響的商品（0=全部 1=僅漲價 2=排除打折 3=僅打折）。"); }, false);
                 _uiScaleEntry = cfg.Define("ui_scale", 100, sec,
                     delegate { return L("cfg_ui_scale", "視窗縮放比例 (%)"); },
                     65, 140,
@@ -493,6 +520,49 @@ namespace BuyerDemandGrid
         }
     }
 
+    [HarmonyPatch(typeof(TooltipManager), "SetAndShowTooltip", new Type[] { typeof(string), typeof(Component) })]
+    public static class Patch_TooltipManager_SetAndShow2
+    {
+        public static bool Prefix(Component owner)
+        {
+            if (BuyerDemandGridController.ShouldSuppressWorldItemTooltip()
+                && !(owner is VirtualSlotHandler)
+                && !(owner is SimpleHoverTooltip))
+            {
+                return false;
+            }
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(TooltipManager), "SetAndShowTooltip", new Type[] { typeof(string) })]
+    public static class Patch_TooltipManager_SetAndShow1
+    {
+        public static bool Prefix()
+        {
+            if (BuyerDemandGridController.ShouldSuppressWorldItemTooltip())
+            {
+                return false;
+            }
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(TooltipManager), "HideTooltip", new Type[] { typeof(Component) })]
+    public static class Patch_TooltipManager_Hide2
+    {
+        public static bool Prefix(Component owner)
+        {
+            if (BuyerDemandGridController.ShouldSuppressWorldItemTooltip()
+                && !(owner is VirtualSlotHandler)
+                && !(owner is SimpleHoverTooltip))
+            {
+                return false;
+            }
+            return true;
+        }
+    }
+
     internal class DemandItemGroup
     {
         public readonly List<GameItem> Items = new List<GameItem>();
@@ -534,6 +604,7 @@ namespace BuyerDemandGrid
     {
         public bool IsExcluded;
         public bool IsLocked;
+        public bool IsInsideSellableContainer;
         public bool InShowcase;
         public bool InSmuggler;
         public string SourceLabel;
@@ -545,6 +616,7 @@ namespace BuyerDemandGrid
         private const float PANEL_WIDTH = 286f;
         private const float PANEL_HEIGHT = 408f;
         private const float CELL_SIZE = 42f;
+        private const string MOD_LOCK_TAG = "JGM_BDG_LOCKED";
 
         private GameObject _rootObj;
         private GameObject _panelObj;
@@ -595,6 +667,11 @@ namespace BuyerDemandGrid
         private Image _fltContrabandBg;
         private TextMeshProUGUI _fltContrabandText;
         private Image _fltContrabandBar;
+
+        private Button _fltMarketBtn;
+        private Image _fltMarketBg;
+        private TextMeshProUGUI _fltMarketText;
+        private Image _fltMarketBar;
 
         private Button _sortBtn;
         private TextMeshProUGUI _sortBtnText;
@@ -688,10 +765,20 @@ namespace BuyerDemandGrid
             }
 
             EmporiumEntry entry = EmporiumEntry.Instance;
-            PlayerStore store = PlayerStore.Instance;
             RenderHandler rh = RenderHandler.current;
 
-            if (entry == null || store == null || rh == null || rh.windowUICanvas == null)
+            if (entry == null || rh == null || rh.windowUICanvas == null)
+            {
+                if (_rootObj != null && _rootObj.activeSelf)
+                {
+                    _rootObj.SetActive(false);
+                    HideTooltipSafe();
+                }
+                return;
+            }
+
+            PlayerStore store = PlayerStore.Instance;
+            if (store == null)
             {
                 if (_rootObj != null && _rootObj.activeSelf)
                 {
@@ -726,6 +813,8 @@ namespace BuyerDemandGrid
                 }
                 _originMap.Clear();
                 _dirty = true;
+                // Stagger initial scan by 0.25s so it doesn't stack on top of customer arrival animations / portrait loading
+                _nextAllowedRefreshTime = Time.unscaledTime + 0.25f;
             }
 
             bool pinnedMode = ModEntry.PinWindowOpen;
@@ -1262,7 +1351,11 @@ namespace BuyerDemandGrid
             _cellPool.Clear();
             _originMap.Clear();
 
-            _rootObj = new GameObject("BuyerDemandGridRoot", typeof(RectTransform));
+            // Nested Canvas + GraphicRaycaster isolates our grid's UI mesh batch from windowUICanvas
+            // so dialogue typewriter & store animations never trigger expensive full-grid Canvas rebuilds!
+            _rootObj = new GameObject("BuyerDemandGridRoot", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster));
+            Canvas subCanvas = _rootObj.GetComponent<Canvas>();
+            subCanvas.overrideSorting = false;
             AttachToCanvas(_rootObj, rh);
             RectTransform rootRt = _rootObj.GetComponent<RectTransform>();
             rootRt.anchorMin = Vector2.zero;
@@ -1512,6 +1605,16 @@ namespace BuyerDemandGrid
 
             _fltContrabandBtn = CreateFilterTab(filterBar.transform, "FltContraband", ModEntry.L("flt_contraband", "違禁"), out _fltContrabandBg, out _fltContrabandText, out _fltContrabandBar);
             _fltContrabandBtn.onClick.AddListener(delegate { ModEntry.IncludeContraband = !ModEntry.IncludeContraband; UpdateToggleVisuals(); _dirty = true; });
+
+            _fltMarketBtn = CreateFilterTab(filterBar.transform, "FltMarket", ModEntry.L("flt_market_all", "市價"), out _fltMarketBg, out _fltMarketText, out _fltMarketBar);
+            _fltMarketBtn.onClick.AddListener(delegate
+            {
+                int next = ((int)ModEntry.CurrentMarketFilter + 1) % 4;
+                ModEntry.CurrentMarketFilter = (MarketFilterMode)next;
+                UpdateToggleVisuals();
+                _dirty = true;
+            });
+            AttachSimpleTooltip(_fltMarketBtn.gameObject, delegate { return ModEntry.L("tip_market_flt", "市價篩選：循環切換 全部 / 僅漲價↑ / 排除打折(不折) / 僅打折↓"); });
 
             Image sortBg;
             _sortBtn = CreateButton(filterBar.transform, "SortBtn", ModEntry.L("sort_desc", "價高↓"), 10f,
@@ -2086,6 +2189,31 @@ namespace BuyerDemandGrid
             SetFilterVisual(_fltStolenBg, _fltStolenText, _fltStolenBar, ModEntry.IncludeStolen, new Color(0.84f, 0.62f, 0.24f, 1f));
             SetFilterVisual(_fltContrabandBg, _fltContrabandText, _fltContrabandBar, ModEntry.IncludeContraband, new Color(0.82f, 0.34f, 0.34f, 1f));
 
+            MarketFilterMode mf = ModEntry.CurrentMarketFilter;
+            if (_fltMarketText != null)
+            {
+                if (mf == MarketFilterMode.SurgeOnly)
+                {
+                    _fltMarketText.text = ModEntry.L("flt_market_surge", "漲價↑");
+                    SetFilterVisual(_fltMarketBg, _fltMarketText, _fltMarketBar, true, new Color(0.36f, 0.86f, 0.48f, 1f));
+                }
+                else if (mf == MarketFilterMode.HideDiscount)
+                {
+                    _fltMarketText.text = ModEntry.L("flt_market_nodisc", "不折");
+                    SetFilterVisual(_fltMarketBg, _fltMarketText, _fltMarketBar, true, new Color(0.92f, 0.78f, 0.36f, 1f));
+                }
+                else if (mf == MarketFilterMode.DiscountOnly)
+                {
+                    _fltMarketText.text = ModEntry.L("flt_market_disc", "打折↓");
+                    SetFilterVisual(_fltMarketBg, _fltMarketText, _fltMarketBar, true, new Color(0.48f, 0.72f, 0.96f, 1f));
+                }
+                else
+                {
+                    _fltMarketText.text = ModEntry.L("flt_market_all", "市價");
+                    SetFilterVisual(_fltMarketBg, _fltMarketText, _fltMarketBar, false, new Color(0.72f, 0.72f, 0.71f, 1f));
+                }
+            }
+
             if (_sortBtnText != null)
             {
                 SortMode sm = ModEntry.CurrentSortMode;
@@ -2394,15 +2522,22 @@ namespace BuyerDemandGrid
                     h.DefaultBorderColor = new Color(0.11f, 0.115f, 0.13f, 0.95f);
                 }
 
+                // Show ★ inside BuyerDemandGrid for locked/protected items (without altering real inventory icons!)
+                string star = group.IsPinned ? "★" : "";
                 if (group.WillBeExposed || group.IsRepRisk)
                 {
-                    h.BadgeText.text = "!";
+                    h.BadgeText.text = star + "!";
                     h.BadgeText.color = new Color(0.96f, 0.32f, 0.32f, 1f);
                 }
                 else if (group.HasFakeLabel)
                 {
-                    h.BadgeText.text = ModEntry.L("badge_fake", "假");
+                    h.BadgeText.text = star + ModEntry.L("badge_fake", "假");
                     h.BadgeText.color = new Color(0.84f, 0.72f, 0.96f, 1f);
+                }
+                else if (group.IsPinned)
+                {
+                    h.BadgeText.text = "★";
+                    h.BadgeText.color = new Color(0.98f, 0.86f, 0.36f, 1f);
                 }
                 else
                 {
@@ -2425,7 +2560,8 @@ namespace BuyerDemandGrid
 
             HideTooltipSafe();
 
-            bool moveAll = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            bool moveAll = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)
+                || Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
             int limit = moveAll ? group.Items.Count : 1;
 
             for (int i = 0; i < limit; i++)
@@ -2464,11 +2600,13 @@ namespace BuyerDemandGrid
                 if (it == null) continue;
                 try
                 {
-                    if (!targetPin || ItemPinHelper.MayPin(it))
+                    // Store lock as a lightweight persistent tag so real inventory icons never get vanilla pin stripes
+                    it.SetEnableDisableTag(MOD_LOCK_TAG, targetPin);
+                    if (!targetPin && ItemPinHelper.IsPinned(it))
                     {
-                        ItemPinHelper.SetPinned(it, targetPin);
-                        changed++;
+                        ItemPinHelper.SetPinned(it, false);
                     }
+                    changed++;
                 }
                 catch { }
             }
@@ -2682,8 +2820,8 @@ namespace BuyerDemandGrid
                 RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None);
 
             string hint = group.OnCounter
-                ? ModEntry.L("tip_hint_counter", "[左鍵] 收回1件  [Shift+左鍵] 整組  [中鍵] 鎖定  [右鍵] 開容器")
-                : ModEntry.L("tip_hint_normal", "[左鍵] 上櫃1件  [拖曳] 框選  [中鍵] 鎖定  [右鍵] 開容器");
+                ? ModEntry.L("tip_hint_counter", "[左鍵] 收回1件  [Alt/Shift+左鍵] 整組  [中鍵] 鎖定  [右鍵] 開容器")
+                : ModEntry.L("tip_hint_normal", "[左鍵] 上櫃1件  [Alt/Shift+左鍵] 整組  [中鍵] 鎖定  [右鍵] 開容器");
             b.AddLine(hint, true, RenderHandler.ColorPalette.Green, false, false, false, false,
                 RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None);
 
@@ -3096,10 +3234,10 @@ namespace BuyerDemandGrid
                 {
                     if (!invCache.TryGetValue(parentInv, out invInfo))
                     {
-                        invInfo = ClassifyInventory(item, parentInv, entry);
+                        invInfo = ClassifyInventory(item, parentInv, entry, client);
                         invCache[parentInv] = invInfo;
                     }
-                    if (invInfo.IsExcluded || invInfo.IsLocked) continue;
+                    if (invInfo.IsExcluded || invInfo.IsLocked || invInfo.IsInsideSellableContainer) continue;
                     if (!item.MayRemove() || parentInv.IsRemoveLocked()) continue;
                     if (invInfo.InShowcase && !ModEntry.IncludeShowcase) continue;
                     if (invInfo.InSmuggler && !ModEntry.IncludeSmuggler) continue;
@@ -3112,7 +3250,7 @@ namespace BuyerDemandGrid
                 }
 
                 bool isProtectedPerfume = ModEntry.ProtectDeskPerfumes && IsProtectedPerfume(item);
-                bool isPinned = ItemPinHelper.IsPinned(item) || isProtectedPerfume;
+                bool isPinned = item.IsTag(MOD_LOCK_TAG) || ItemPinHelper.IsPinned(item) || isProtectedPerfume;
                 if (forAutoStock && isPinned) continue;
 
                 bool isContraband = IsActiveContraband(item);
@@ -3121,6 +3259,15 @@ namespace BuyerDemandGrid
 
                 bool isStolen = StolenHelper.IsStolenItem(item);
                 if (!onCounter && isStolen && !ModEntry.IncludeStolen) continue;
+
+                MarketFilterMode marketFlt = ModEntry.CurrentMarketFilter;
+                if (!onCounter && marketFlt != MarketFilterMode.All)
+                {
+                    int mMod = GetMarketEventModPercent(item);
+                    if (marketFlt == MarketFilterMode.SurgeOnly && mMod <= 0) continue;
+                    if (marketFlt == MarketFilterMode.HideDiscount && mMod < 0) continue;
+                    if (marketFlt == MarketFilterMode.DiscountOnly && mMod >= 0) continue;
+                }
 
                 if (client.isRequireVariety && !onCounter && client.IsItemInVarietyList(item)) continue;
 
@@ -3172,7 +3319,7 @@ namespace BuyerDemandGrid
             return results;
         }
 
-        private static InvClassification ClassifyInventory(GameItem sampleItem, GameInventory inv, EmporiumEntry entry)
+        private static InvClassification ClassifyInventory(GameItem sampleItem, GameInventory inv, EmporiumEntry entry, StoreClient client)
         {
             InvClassification c = new InvClassification();
             c.IsExcluded = IsExcludedInventory(sampleItem, inv, entry);
@@ -3181,6 +3328,25 @@ namespace BuyerDemandGrid
             c.IsLocked = IsInsideLockedContainer(sampleItem);
             if (c.IsLocked) return c;
 
+            // Do not split intact sellable package containers (e.g. Beer Case + cans inside) into separate items
+            // when the buyer already wants to buy the outer container as a whole unit.
+            try
+            {
+                GameItem directContainer = inv.GetParentItem();
+                if (directContainer != null
+                    && client != null
+                    && !IsStorageBayContainer(directContainer)
+                    && !ContrabandHelper.IsSmugglerBay(directContainer)
+                    && directContainer.parentInventory != null
+                    && !GeneralHelper.IsItemLocked(directContainer)
+                    && client.IsClientBuyingThisItem(directContainer))
+                {
+                    c.IsInsideSellableContainer = true;
+                    return c;
+                }
+            }
+            catch { }
+
             c.InShowcase = IsInShowcase(sampleItem, entry);
             c.InSmuggler = IsInSmugglerOrHidden(sampleItem, entry);
 
@@ -3188,6 +3354,22 @@ namespace BuyerDemandGrid
             c.SourceLabel = ResolveSourceLabel(sampleItem, entry, false, c.InShowcase, c.InSmuggler, out srcOrder);
             c.SourceOrder = srcOrder;
             return c;
+        }
+
+        private static int GetMarketEventModPercent(GameItem item)
+        {
+            if (item == null || item.itemFeatures == null || item.itemFeatures.Count == 0) return 0;
+            int total = 0;
+            for (int i = 0; i < item.itemFeatures.Count; i++)
+            {
+                ItemFeature f = item.itemFeatures[i];
+                if (f == null || f.isDisabled) continue;
+                if (f.featureType == ItemFeature.FeatureType.Event || f.GetValueStage() == ItemFeature.ValueStage.Market)
+                {
+                    total += f.GetCurrentValueMod();
+                }
+            }
+            return total;
         }
 
         private static bool CheckChemicalRepRisk(GameItem item, StoreClient client)
@@ -3677,11 +3859,22 @@ namespace BuyerDemandGrid
             }
         }
 
+        private static readonly Dictionary<string, Sprite> _itemSpriteCache = new Dictionary<string, Sprite>(StringComparer.Ordinal);
+
         private static Sprite ResolveItemSprite(GameItem item)
         {
             if (item == null) return null;
             try
             {
+                string atlas = item.spriteAtlasPath ?? "";
+                string spName = item.spritePath ?? "";
+                string cacheKey = (item.useSpriteFromMod ? "M|" : "V|") + atlas + "|" + spName;
+                Sprite cached;
+                if (_itemSpriteCache.TryGetValue(cacheKey, out cached) && cached != null && cached.texture != null)
+                {
+                    return cached;
+                }
+
                 if (item.useSpriteFromMod)
                 {
                     List<LoadedMod> mods = ModLoader.Mods;
@@ -3690,11 +3883,14 @@ namespace BuyerDemandGrid
                         for (int i = 0; i < mods.Count; i++)
                         {
                             LoadedMod m = mods[i];
-                            if (m != null && m.Manifest != null && m.Manifest.ID == item.spriteAtlasPath && m.Sprites != null)
+                            if (m != null && m.Manifest != null && m.Manifest.ID == atlas && m.Sprites != null)
                             {
                                 Sprite s;
-                                if (m.Sprites.TryGetValue(item.spritePath, out s) && s != null)
+                                if (m.Sprites.TryGetValue(spName, out s) && s != null)
+                                {
+                                    _itemSpriteCache[cacheKey] = s;
                                     return s;
+                                }
                                 break;
                             }
                         }
@@ -3702,10 +3898,14 @@ namespace BuyerDemandGrid
                     return RenderHandler.unknownSprite;
                 }
 
-                if (!string.IsNullOrEmpty(item.spriteAtlasPath) && !string.IsNullOrEmpty(item.spritePath))
+                if (!string.IsNullOrEmpty(atlas) && !string.IsNullOrEmpty(spName))
                 {
-                    Sprite s = RenderHandler.TryLoadFromAtlas(item.spriteAtlasPath, item.spritePath);
-                    if (s != null) return s;
+                    Sprite s = RenderHandler.TryLoadFromAtlas(atlas, spName);
+                    if (s != null)
+                    {
+                        _itemSpriteCache[cacheKey] = s;
+                        return s;
+                    }
                 }
             }
             catch { }

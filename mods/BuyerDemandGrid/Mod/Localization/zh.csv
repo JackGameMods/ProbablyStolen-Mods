@@ -77,8 +77,8 @@ tip_rep_risk,⚠ 药品过纯／高风险会扣声望（自动上货已略过）
 tip_loss_risk,⚠ 进价 {0}₡，卖出将亏损（自动上货已略过）
 tip_source,"来源："
 tip_est_price,"预估售价："
-tip_hint_counter,[左键] 收回1件  [Shift+左键] 整组  [中键] 锁定  [右键] 开容器
-tip_hint_normal,[左键] 上柜1件  [拖拽] 框选  [中键] 锁定  [右键] 开容器
+tip_hint_counter,[左键] 收回1件  [Alt/Shift+左键] 整组  [中键] 锁定  [右键] 开容器
+tip_hint_normal,[左键] 上柜1件  [Alt/Shift+左键] 整组  [中键] 锁定  [右键] 开容器
 notify_batch_moved,已框选上柜 {0} 件物品
 notify_counter_full,柜台空间不足，无法放入该物品
 notify_return_fail,原容器空间不足，无法收回该物品
@@ -100,3 +100,10 @@ cfg_bell_shutter,铃铛联动铁门开关（开店／打烊）
 cfg_bell_shutter_desc,早晨未开店时按铃等同拉起铁门开店；当日客人全数接待完毕后按铃等同拉下铁门打烊（同时支持需求栏绿铃与柜台原版铃铛）。
 tip_bell_open_shutter,按铃拉起铁门开店
 tip_bell_close_shutter,今日已无客人：按铃拉下铁门打烊
+cfg_market_filter,市价筛选 (0=全部 1=涨价 2=不折 3=打折)
+cfg_market_filter_desc,筛选目前受市场事件涨价或打折影响的商品（0=全部 1=仅涨价 2=排除打折 3=仅打折）。
+flt_market_all,市价
+flt_market_surge,涨价↑
+flt_market_nodisc,不折
+flt_market_disc,打折↓
+tip_market_flt,市价筛选：循环切换 全部 / 仅涨价↑ / 排除打折(不折) / 仅打折↓

@@ -77,8 +77,8 @@ tip_rep_risk,⚠ 藥品過純／高風險會扣聲望（自動上貨已略過）
 tip_loss_risk,⚠ 進價 {0}₡，賣出將虧損（自動上貨已略過）
 tip_source,"來源："
 tip_est_price,"預估售價："
-tip_hint_counter,[左鍵] 收回1件  [Shift+左鍵] 整組  [中鍵] 鎖定  [右鍵] 開容器
-tip_hint_normal,[左鍵] 上櫃1件  [拖曳] 框選  [中鍵] 鎖定  [右鍵] 開容器
+tip_hint_counter,[左鍵] 收回1件  [Alt/Shift+左鍵] 整組  [中鍵] 鎖定  [右鍵] 開容器
+tip_hint_normal,[左鍵] 上櫃1件  [Alt/Shift+左鍵] 整組  [中鍵] 鎖定  [右鍵] 開容器
 notify_batch_moved,已框選上櫃 {0} 件物品
 notify_counter_full,櫃台空間不足，無法放入該物品
 notify_return_fail,原容器空間不足，無法收回該物品
@@ -100,3 +100,10 @@ cfg_bell_shutter,鈴鐺連動鐵門開關（開店／打烊）
 cfg_bell_shutter_desc,早晨未開店時按鈴等同拉起鐵門開店；當日客人全數接待完畢後按鈴等同拉下鐵門打烊（同時支援需求欄綠鈴與櫃台原版鈴鐺）。
 tip_bell_open_shutter,按鈴拉起鐵門開店
 tip_bell_close_shutter,今日已無客人：按鈴拉下鐵門打烊
+cfg_market_filter,市價篩選 (0=全部 1=漲價 2=不折 3=打折)
+cfg_market_filter_desc,篩選目前受市場事件漲價或打折影響的商品（0=全部 1=僅漲價 2=排除打折 3=僅打折）。
+flt_market_all,市價
+flt_market_surge,漲價↑
+flt_market_nodisc,不折
+flt_market_disc,打折↓
+tip_market_flt,市價篩選：循環切換 全部 / 僅漲價↑ / 排除打折(不折) / 僅打折↓

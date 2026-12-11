@@ -77,8 +77,8 @@ tip_rep_risk,⚠ Too pure / lethal risk (causes rep loss; skipped by Auto-Stock)
 tip_loss_risk,⚠ Bought for {0}₡; selling loses money (skipped by Auto-Stock)
 tip_source,"Source: "
 tip_est_price,"Est. Price: "
-tip_hint_counter,[LMB] Return 1  [Shift] Group  [MMB] Pin  [RMB] Open
-tip_hint_normal,[LMB] Send 1  [Drag] Box  [MMB] Pin  [RMB] Open
+tip_hint_counter,[LMB] Return 1  [Alt/Shift+LMB] All  [MMB] Lock  [RMB] Open
+tip_hint_normal,[LMB] Send 1  [Alt/Shift+LMB] All  [MMB] Lock  [RMB] Open
 notify_batch_moved,Box-selected {0} item(s) to counter
 notify_counter_full,Counter is full; cannot place item
 notify_return_fail,Original container is full; cannot return item
@@ -100,3 +100,10 @@ cfg_bell_shutter,Bell Opens / Closes Shutter
 cfg_bell_shutter_desc,Ringing the bell in the morning opens the shutter to start the day; ringing after the last customer closes the shutter to end the day (works on both the panel bell and vanilla desk bell).
 tip_bell_open_shutter,Ring Bell: Open Shutter
 tip_bell_close_shutter,No more customers: Ring Bell to Close Shutter
+cfg_market_filter,Market Filter (0=All 1=Surge 2=NoDisc 3=Disc)
+cfg_market_filter_desc,Filter items by active market price events (0=All, 1=Surge only, 2=Exclude discounted, 3=Discounted only).
+flt_market_all,Mkt
+flt_market_surge,Up↑
+flt_market_nodisc,NoDn
+flt_market_disc,Dn↓
+tip_market_flt,Market Price Filter: cycle All / Surge Only (Up↑) / Exclude Discounted (NoDn) / Discounted Only (Dn↓)
