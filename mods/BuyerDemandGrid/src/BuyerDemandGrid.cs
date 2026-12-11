@@ -554,8 +554,36 @@ namespace BuyerDemandGrid
         public static bool Prefix(Component owner)
         {
             if (BuyerDemandGridController.ShouldSuppressWorldItemTooltip()
+                && !BuyerDemandGridController.IsInternalTooltipHide
                 && !(owner is VirtualSlotHandler)
                 && !(owner is SimpleHoverTooltip))
+            {
+                return false;
+            }
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(TooltipManager), "HideTooltip", new Type[0])]
+    public static class Patch_TooltipManager_Hide0
+    {
+        public static bool Prefix()
+        {
+            if (BuyerDemandGridController.ShouldSuppressWorldItemTooltip()
+                && !BuyerDemandGridController.IsInternalTooltipHide)
+            {
+                return false;
+            }
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(OverlayHandler), "ShowTooltip")]
+    public static class Patch_OverlayHandler_ShowTooltip
+    {
+        public static bool Prefix()
+        {
+            if (BuyerDemandGridController.ShouldSuppressWorldItemTooltip())
             {
                 return false;
             }
@@ -711,10 +739,16 @@ namespace BuyerDemandGrid
         private RectTransform _gridViewportRt;
         private bool _suppressNextSlotClick;
         private static bool _isPointerOverPanel;
+        private static bool _isInternalTooltipHide;
 
         public static bool ShouldSuppressWorldItemTooltip()
         {
             return _isPointerOverPanel;
+        }
+
+        public static bool IsInternalTooltipHide
+        {
+            get { return _isInternalTooltipHide; }
         }
 
         public static void SetPointerOverPanel(bool over)
@@ -2737,6 +2771,7 @@ namespace BuyerDemandGrid
 
         public void HideTooltipSafe(Component owner)
         {
+            _isInternalTooltipHide = true;
             try
             {
                 if (TooltipManager._instance != null)
@@ -2746,6 +2781,10 @@ namespace BuyerDemandGrid
                 }
             }
             catch { }
+            finally
+            {
+                _isInternalTooltipHide = false;
+            }
         }
 
         private void HideTooltipSafe()
@@ -3211,6 +3250,7 @@ namespace BuyerDemandGrid
 
             // Precompute client-only price modifier ONCE per scan instead of per item
             int clientExtraPct = ComputeClientExtraPct(client);
+            bool isSecurityClient = IsSecurityClient(client);
             bool needGridCells = (ModEntry.CurrentSortMode == SortMode.LowDensity || (forAutoStock && ModEntry.JunkFirstAutoStock));
 
             // Per-scan GameInventory classification cache: reduces O(N * 5 BFS) down to O(unique inventories)
@@ -3255,6 +3295,7 @@ namespace BuyerDemandGrid
 
                 bool isContraband = IsActiveContraband(item);
                 if (client.noAcceptingContraband && isContraband) continue;
+                if (forAutoStock && isSecurityClient && (isContraband || ContainsContrabandInside(item))) continue;
                 if (!onCounter && isContraband && !ModEntry.IncludeContraband) continue;
 
                 bool isStolen = StolenHelper.IsStolenItem(item);
@@ -3778,6 +3819,39 @@ namespace BuyerDemandGrid
                 if (gi.IsTag("ITEM_HIDDEN_TAG") && gi.IsTag("CONTAINER_TAG"))
                     return true;
             }
+            return false;
+        }
+
+        private static bool IsSecurityClient(StoreClient client)
+        {
+            if (client == null) return false;
+            try
+            {
+                if (client.isSecurity) return true;
+                if (client.IsFaction(StoreClient.FACTION_SECURITY)) return true;
+                if (client.clientFaction == StoreClient.FACTION_SECURITY) return true;
+            }
+            catch { }
+            return false;
+        }
+
+        private static bool ContainsContrabandInside(GameItem item)
+        {
+            if (item == null || item.contentWindow == null || GeneralHelper.IsItemLocked(item)) return false;
+            try
+            {
+                List<GameItem> inner = GraphUtils.FindAllChildrenType<GameItem>(item, null, null);
+                if (inner != null)
+                {
+                    for (int i = 0; i < inner.Count; i++)
+                    {
+                        GameItem child = inner[i];
+                        if (child != null && child != item && IsActiveContraband(child))
+                            return true;
+                    }
+                }
+            }
+            catch { }
             return false;
         }
 

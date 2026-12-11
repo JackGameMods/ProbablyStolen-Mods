@@ -3,7 +3,7 @@
   <ID>jackgamemods.buyer_demand_grid</ID>
   <Name>買家需求虛擬物品欄 | Buyer Demand Grid</Name>
   <Author>JackGameMods</Author>
-  <ModVersion>1.0.5</ModVersion>
+  <ModVersion>1.0.6</ModVersion>
   <Description>買家到店時於右側自動彈出虛擬物品欄（可切換是否自動彈出，或按 F6 手動開關），以圖像格子列出全店符合該買家需求的商品，支援原版懸停詳情、左鍵一鍵上櫃台／收回、右鍵開啟原容器，以及「按預算上貨」一鍵依剩餘預算自動擺貨。</Description>
   <GameVersions />
   <Prerequisites />
