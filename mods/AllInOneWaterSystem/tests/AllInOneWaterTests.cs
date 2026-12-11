@@ -257,6 +257,22 @@ namespace AllInOneWaterSystemTests
                 true, ModEntry.ShouldPlayFaucetAudio(true, false));
             AssertEqual("BatchAudio: subsequent refills in batch suppress duplicate SFX",
                 false, ModEntry.ShouldPlayFaucetAudio(true, true));
+
+            // Faucet post-filter simulation (pure mirror of WaterHelper.HandleFilter)
+            int dur1 = 400;
+            int after1 = ModEntry.SimulateSingleFilterPass(20000, 1, 2, 0.1, 5000, 1, ref dur1);
+            AssertEqual("FilterSim: removes down to 10% floor (20000 -> 2000)", 2000, after1);
+            AssertEqual("FilterSim: consumes 4 durability steps (400 -> 396)", 396, dur1);
+
+            int dur2 = 400;
+            int after2 = ModEntry.SimulateSingleFilterPass(20000, 3, 2, 0.1, 5000, 1, ref dur2);
+            AssertEqual("FilterSim: filterSize > particleSize cannot trap contaminant", 20000, after2);
+            AssertEqual("FilterSim: unchanged durability when mesh too coarse", 400, dur2);
+
+            int dur3 = 2;
+            int after3 = ModEntry.SimulateSingleFilterPass(20000, 1, 2, 0.0, 5000, 1, ref dur3);
+            AssertEqual("FilterSim: stops when simulated durability hits 0 (20000 -> 10000)", 10000, after3);
+            AssertEqual("FilterSim: durability reaches 0", 0, dur3);
         }
 
         private static void RunScalePartsTests(Dictionary<string, object> data)

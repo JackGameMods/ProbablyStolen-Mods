@@ -1129,6 +1129,7 @@ namespace AllInOneWaterSystem
 
                 _faucetContentWindow = MachineHelper.CreateMachineryWindow(true, panels);
                 faucet.SetContentWindow(_faucetContentWindow);
+                faucet.DisableTag("IS_TOOLTIP_DISABLED_TAG", true);
 
                 if (prevWindow != null)
                 {
@@ -5242,6 +5243,227 @@ namespace AllInOneWaterSystem
             SchedulePostLoadMaintenance();
         }
 
+        public static int SimulateSingleFilterPass(
+            int amount,
+            int filterSize,
+            int particleSize,
+            double filterMinPurity,
+            int filterVolumeRemoved,
+            int filterDurabilityUsage,
+            ref int simDurability)
+        {
+            if (amount <= 0 || simDurability <= 0) return amount;
+            if (filterSize > particleSize) return amount;
+            if (filterVolumeRemoved <= 0) return amount;
+
+            int initial = amount;
+            int minRem = (int)((double)initial * filterMinPurity);
+            int cur = amount;
+            int steps = 0;
+            while (simDurability > 0 && cur > minRem && steps < 10000)
+            {
+                simDurability -= filterDurabilityUsage;
+                cur -= filterVolumeRemoved;
+                steps++;
+            }
+            if (cur < minRem) cur = minRem;
+            if (cur > initial) cur = initial;
+            if (cur < 0) cur = 0;
+            return cur;
+        }
+
+        private static bool TryAppendFaucetFilteredPreview(RichTextBuilder builder)
+        {
+            if (!FaucetPurifyEnabled || builder == null) return false;
+
+            // Collect active purification equipment without mutating any state
+            List<GameItem> filters = new List<GameItem>();
+            if (_filterGrid != null && _filterGrid.childItems != null)
+            {
+                for (int i = 0; i < _filterGrid.childItems.Count; i++)
+                {
+                    GameItem f = _filterGrid.childItems[i];
+                    if (f == null || !f.IsTag("WATER_FILTER") || f.identifier == "uv_filter") continue;
+                    if (DurabilityHelper.GetRealDurability(f) <= 0) continue;
+                    filters.Add(f);
+                }
+            }
+            bool hasUv = CanAutoUV();
+            bool hasTablet = FindAvailableTablet() != null;
+            if (filters.Count == 0 && !hasUv && !hasTablet) return false;
+
+            StoreStation station = StoreStation.Instance;
+            if (station == null) return false;
+
+            int rawPurity = -1;
+            Dictionary<string, float> dist = null;
+            NetworkUpgrade rustTap = NetworkUpgrade.GetUpgradeById("RUSTWATER_TAP");
+            NetworkUpgrade gutterTap = NetworkUpgrade.GetUpgradeById("GUTTERFLOW_TAP");
+
+            if (rustTap != null && rustTap.IsUnlocked())
+            {
+                rawPurity = station.todayRustwaterPurity;
+                dist = WaterPremadeHelper.rustWaterContaminantDistribution;
+            }
+            else if (gutterTap != null && gutterTap.IsUnlocked())
+            {
+                rawPurity = station.todayGutterflowPurity;
+                dist = WaterPremadeHelper.gutterflowContaminantDistribution;
+            }
+            else
+            {
+                return false;
+            }
+
+            if (rawPurity < 0 || dist == null) return false;
+
+            // Simulate a 1L (1,000,000 parts) tap water sample matching WaterHelper.AddWater
+            const int sampleTotal = 1000000;
+            int waterParts = (int)Math.Round(sampleTotal * (rawPurity / 10000.0));
+            if (waterParts < 0) waterParts = 0;
+            if (waterParts > sampleTotal) waterParts = sampleTotal;
+            int contamBudget = sampleTotal - waterParts;
+
+            Dictionary<string, int> parts = new Dictionary<string, int>();
+            parts["water"] = waterParts;
+
+            List<Liquid> liquids = Liquid.Liquids;
+            if (liquids == null) return false;
+
+            for (int i = 0; i < liquids.Count; i++)
+            {
+                Liquid liq = liquids[i];
+                if (liq == null || string.IsNullOrEmpty(liq.identifier) || liq.identifier == "water") continue;
+                float weight;
+                if (!string.IsNullOrEmpty(liq.currentPart) && dist.TryGetValue(liq.currentPart, out weight) && weight > 0f)
+                {
+                    int amt = (int)Math.Round(contamBudget * weight);
+                    if (amt > 0) parts[liq.identifier] = amt;
+                }
+            }
+
+            // Stage 1: Simulate faucet filters (exact mirror of ApplyFaucetFilters + WaterHelper.HandleFilter)
+            if (filters.Count > 0)
+            {
+                bool[] isRegen = new bool[filters.Count];
+                int[] simDurs = new int[filters.Count];
+                int[] filterSizes = new int[filters.Count];
+                for (int i = 0; i < filters.Count; i++)
+                {
+                    isRegen[i] = IsRegeneratingFilter(filters[i]);
+                    simDurs[i] = DurabilityHelper.GetRealDurability(filters[i]);
+                    filterSizes[i] = filters[i].GetTagReadonly(Liquid.FILTER_SIZE_TAG).GetInt();
+                }
+
+                for (int i = 0; i < liquids.Count; i++)
+                {
+                    Liquid liq = liquids[i];
+                    if (liq == null || liq.identifier == "water" || liq.identifier == "microbe") continue;
+                    int cur;
+                    if (!parts.TryGetValue(liq.identifier, out cur) || cur <= 0) continue;
+
+                    List<int> order = OrderFilterIndicesByLoadBalance(isRegen, simDurs);
+                    for (int k = 0; k < order.Count; k++)
+                    {
+                        if (cur <= 0) break;
+                        int idx = order[k];
+                        cur = SimulateSingleFilterPass(
+                            cur,
+                            filterSizes[idx],
+                            liq.particleSize,
+                            liq.filterMinimumPurity,
+                            liq.filterVolumeRemoved,
+                            liq.filterDurabilityUsage,
+                            ref simDurs[idx]);
+                    }
+                    parts[liq.identifier] = cur;
+                }
+            }
+
+            // Stage 2: Simulate UV Lamp (exact mirror of WaterHelper.OnUVUsed)
+            if (hasUv)
+            {
+                int mic;
+                if (parts.TryGetValue("microbe", out mic) && mic > 0)
+                {
+                    parts["water"] = parts["water"] + mic;
+                    parts["microbe"] = 0;
+                }
+            }
+
+            // Stage 3: Simulate Purification Tablet (exact mirror of ApplyFaucetTablet + OnWaterPurificationTabletAdded2)
+            if (hasTablet)
+            {
+                int mic = 0;
+                int chem = 0;
+                parts.TryGetValue("microbe", out mic);
+                parts.TryGetValue("chemical_contaminant", out chem);
+                if (mic > 0 || chem > 500)
+                {
+                    if (mic > 0) parts["microbe"] = Math.Max(0, mic - 50000);
+                    if (chem > 0) parts["chemical_contaminant"] = Math.Max(500, chem - 5000);
+                }
+            }
+
+            long totalAfter = 0L;
+            foreach (KeyValuePair<string, int> kv in parts)
+            {
+                if (kv.Value > 0) totalAfter += kv.Value;
+            }
+            if (totalAfter <= 0L) return false;
+
+            int finalWater = parts["water"];
+            int postPurity = (int)((long)finalWater * 10000L / totalAfter);
+            int postTier = WaterFeatureHelper.GetPurityArrayIndex(postPurity);
+            string tierHex = GetTierHex(postTier);
+            string tierName = (postTier >= 0) ? GetTierLabel(postTier) : WaterFeatureHelper.GetWaterDisplayName(postPurity);
+            string pctText = ((double)finalWater * 100.0 / (double)totalAfter).ToString("0.00") + "%";
+
+            builder.AddLine("<color=" + tierHex + ">" + L("tooltip_faucet_filtered_water", "濾後出水水質：") + tierName + " (" + pctText + ")</color>");
+
+            // Build concise remaining contaminants summary (sorted descending)
+            List<KeyValuePair<string, double>> remList = new List<KeyValuePair<string, double>>();
+            for (int i = 0; i < liquids.Count; i++)
+            {
+                Liquid liq = liquids[i];
+                if (liq == null || liq.identifier == "water") continue;
+                int val;
+                if (parts.TryGetValue(liq.identifier, out val) && val > 0)
+                {
+                    double pct = (double)val * 100.0 / (double)totalAfter;
+                    if (pct >= 0.005)
+                    {
+                        string label = !string.IsNullOrEmpty(liq.displayName) ? liq.displayName : liq.identifier;
+                        remList.Add(new KeyValuePair<string, double>(label, pct));
+                    }
+                }
+            }
+
+            if (remList.Count == 0)
+            {
+                builder.AddLine("<color=#2EE6FF>" + L("tooltip_faucet_remaining_contam", "濾後殘留：") + L("tooltip_faucet_no_contam", "無") + "</color>");
+            }
+            else
+            {
+                remList.Sort(delegate (KeyValuePair<string, double> a, KeyValuePair<string, double> b)
+                {
+                    return b.Value.CompareTo(a.Value);
+                });
+                System.Text.StringBuilder sb = new System.Text.StringBuilder();
+                for (int i = 0; i < remList.Count; i++)
+                {
+                    if (i > 0) sb.Append(" / ");
+                    sb.Append(remList[i].Key);
+                    sb.Append(" ");
+                    sb.Append(remList[i].Value.ToString("0.00"));
+                    sb.Append("%");
+                }
+                builder.AddLine("<color=#B8C4D4>" + L("tooltip_faucet_remaining_contam", "濾後殘留：") + sb.ToString() + "</color>");
+            }
+
+            return true;
+        }
+
         // =====================================================================
         // Section 7: Tooltips
         // =====================================================================
@@ -5250,7 +5472,11 @@ namespace AllInOneWaterSystem
             if (!Enabled || builder == null || item == null) return;
             try
             {
-                if (IsSupportedWaterMachine(item) && IsMachineAutoShipConfigEnabled(item.identifier))
+                if (WaterHelper.IsFaucet(item))
+                {
+                    TryAppendFaucetFilteredPreview(builder);
+                }
+                else if (IsSupportedWaterMachine(item) && IsMachineAutoShipConfigEnabled(item.identifier))
                 {
                     bool allowAny = MachineAllowsAnyMatchMode(item.identifier);
                     int mode = GetMachineShipMode(item, allowAny);

@@ -80,3 +80,6 @@ tooltip_tank_target,"Auto-Receive Tier: "
 tooltip_tank_off,"Auto-Receive Tier: Off (Double-click to set)"
 tooltip_jug_budget,"Customer Budget Cap: "
 tooltip_jug_dblclick,"Tip: Double-click to auto-fill from tanks (or return excess)"
+tooltip_faucet_filtered_water,"Filtered Tap Output: "
+tooltip_faucet_remaining_contam,"Remaining After Filter: "
+tooltip_faucet_no_contam,None

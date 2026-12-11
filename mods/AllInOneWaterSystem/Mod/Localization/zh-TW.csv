@@ -80,3 +80,6 @@ tooltip_tank_target,自動接收水質：
 tooltip_tank_off,自動接收水質：關閉（雙擊設定）
 tooltip_jug_budget,"此桶可用預算上限："
 tooltip_jug_dblclick,提示：雙擊一鍵從儲水槽精準抽水／退回超額水量
+tooltip_faucet_filtered_water,濾後出水水質：
+tooltip_faucet_remaining_contam,濾後殘留：
+tooltip_faucet_no_contam,無
