@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "modId": "jackgamemods.all_in_one_water",
-  "targetModVersion": "0.9.6",
+  "targetModVersion": "0.9.7",
   "description": "AllInOneWaterSystem 開發與驗收測試資料集（涵蓋邊界值、歷史回歸與全子系統邊緣測資）",
   "purityTierBoundaries": [
     { "id": "PUR-01", "purity": 10000, "expectedTier": 0, "tierName": "Pure", "expectedHex": "#2EE6FF", "note": "100.00% 純水上限" },

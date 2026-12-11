@@ -1,0 +1,128 @@
+======================================================================
+1. English（預設槽位）— Steam Web UI "English" Slot
+   ※ 標題務必保留「中英雙語」，因為 Steam 預設列表與搜尋會顯示此槽位！
+======================================================================
+Title:
+水商一條龍：全自動淨水與定量售水 | All-in-One Water System
+
+Description:
+[b]Tired of manually refilling bottles, checking purifiers one by one, and calculating how much water fits a customer's budget?[/b]
+[b]All-in-One Water System[/b] connects your entire water business — from [b]faucet purification & auto-refill[/b], [b]expanded Water Tanks & 4-machine overnight logistics[/b], to a [b]budget-matched Quantitative Sales Jug[/b] — into one smooth, automated pipeline!
+
+[list]
+[*]🌐 Built-in [b]English / 繁體中文 / 简体中文[/b] localization
+[*]⚙️ [b]25 live settings across 5 categories[/b] — toggle any feature on or off anytime without restarting
+[*]🛡️ Passes game security checks with zero warnings and plays nicely with storage/UI mods
+[/list]
+
+[h2]Key Features[/h2]
+[list]
+[*][b]Wall Faucet Purification & Live Output Preview[/b]:
+  — Double-click the wall faucet to equip a [b]UV Lamp[/b], [b]Water Filters[/b] (expanded [b]6×6 grid = 12 filters[/b] by default, configurable live from 3 to 12 columns; supports Hydroreed Filters and overnight Advanced Filter durability regen), and [b]Purification Tablets[/b].
+  — Automatically purifies tap water in order: [b]Filters → UV → Tablets[/b] (never wastes tablets when UV handles microbes).
+  — Hover over the faucet to see a [b]live post-filter water quality & remaining contaminants preview[/b] without consuming durability or tablets.
+  — Emptying a bottle into a Water Tank automatically refills and purifies it from your unlocked tap (overnight/batch refills play the faucet sound just once).
+[*][b]Vanilla Water Tanks: Auto-Receive & Higher Upgrade Cap[/b]:
+  — Double-click any vanilla Water Tank to set [b]Auto-Receive[/b] across all 6 tiers ([b]Pure → High Quality → Base → Ghostwater → Rustwater → Gutterflow[/b]) + a [b]Collect Now[/b] button, with a clear 10-step level gauge.
+  — Raises the Scrap Metal / Ingot upgrade capacity cap from vanilla 50L to [b]500L by default[/b] (configurable from [b]50L to 2000L[/b]).
+[*][b]4-Machine Overnight Auto-Ship & Auto-Refill[/b]:
+  — Adds an [b]Auto-Ship[/b] panel & [b]Ship Now[/b] button to [b]Water Purifiers[/b], [b]Moisture Farms[/b], [b]Evaporators[/b] (100% Pure Water distillation), and [b]Hydroponics[/b] (Hydroreed purification).
+  — Routes finished water into matching tanks overnight without ever mixing tiers, and automatically refills eligible bottles from the faucet.
+[*][b]Quantitative Sales Jug (Budget-Matched Water Selling)[/b]:
+  — Automatically spawns on the counter when a water-buying customer arrives and stays put even when you click [b]Transfer All Items[/b].
+  — Dynamically matches the customer's remaining budget across bargain discounts/markups (e.g. -10% / +10%).
+  — [b]Double-click[/b] to auto-fill from your Water Tanks right up to the budget cap — or return excess water if a markup pushed it over budget. Unsold water automatically returns to your tanks when the customer leaves.
+[*][b]Direct Pour, Drag-to-Use Supplies & Optional 6-Tier Vivid Colors[/b]:
+  — Drag machines directly onto tanks or the sales jug to pour without opening machine windows; drag a [b]Water Testing Kit[/b] or [b]Purification Tablet Bottle[/b] directly onto water containers to test or purify on the spot.
+  — Keeps [b]official vanilla water colors by default[/b]; optionally enable [b]6-tier vivid water colors[/b] individually for bottles, tanks, sales jug, and each machine in Mod Settings.
+[/list]
+
+📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]Browse all JackGameMods QoL Mods (One-Click Collection)[/url]
+[url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
+If you enjoy this mod, please consider giving the repository a ⭐ Star on GitHub!
+
+
+======================================================================
+2. 簡體中文 (Simplified Chinese) — Steam 網頁後台「简体中文」欄位
+======================================================================
+標題：
+水商一条龙：全自动净水与定量售水 | All-in-One Water System
+
+描述：
+[b]每天卖水都要反复接水、逐台打开净水器收水，还要自己心算顾客预算能买多少毫升？[/b]
+[b]水商一条龙[/b]把深空当铺的整个水商产线——从[b]水龙头自动净化补水[/b]、[b]储水槽扩容与四台机器过夜归仓[/b]，到[b]自动对齐预算的定量售水专用桶[/b]——完整串联成顺手的一条龙自动化流程！
+
+[list]
+[*]🌐 内置 [b]简体中文 / 繁體中文 / English[/b] 三语界面
+[*]⚙️ [b]5 大分类、25 项独立设置[/b]，所有功能皆可在游戏内模组设置实时调整（免重启）
+[*]🛡️ 完全通过游戏安全扫描，无警告弹窗，与各类仓储／界面模组和平共存
+[/list]
+
+[h2]核心特色[/h2]
+[list]
+[*][b]水龙头净水装备、扩容滤芯槽与滤后水质预览[/b]：
+  — 双击墙上水龙头打开装备视窗，可放入[b]紫外线灯[/b]、[b]滤水器[/b]（默认扩大为 [b]6×6＝12 支[/b]，支持设置 3～12 栏即时调整；兼容水芦苇滤芯与高级滤水器过夜回耐久）与[b]净水药片[/b]。
+  — 接水时自动按 [b]过滤 → 紫外线杀菌 → 净水药片[/b] 顺序处理，优先紫外线杀菌不浪费药片。
+  — 鼠标悬停在水龙头上即可[b]实时预览滤后出水水质与残留杂质[/b]（纯模拟不扣耐久、不吃药片）。
+  — 水瓶倒入储水槽清空后自动从已解锁水龙头补满净化；过夜或批量收集补水时，接水音效合并仅播放 1 次不爆音。
+[*][b]原生储水槽自动接收 ＆ 金属升级扩容上限提高[/b]：
+  — 直接赋予原生储水槽双击设定视窗，支持[b]纯水 → 优质水 → 基础水 → 幽灵水 → 铁锈水 → 沟渠水[/b]全 6 阶自动接收与「立即收集」按钮，正面自带 10 段式水位计。
+  — 提高以废金属／金属锭升级储水槽的容量上限：由原版 50L 默认提高至 [b]500L[/b]（可自由设置 [b]50L～2000L[/b]）。
+[*][b]净水器／产水器／蒸发器／水耕箱过夜自动收发[/b]：
+  — 四款水资源机器视窗皆附加「自动出货」面板与「立即出货」按钮，过夜自动送入对应水质储水槽、绝不混水，并自动替符合条件的机器水瓶补满新水。
+  — 支持[b]蒸发器蒸馏 100% 纯水[/b]自动归仓，以及[b]水耕箱水芦苇净水[/b]达标自动收水补水。
+[*][b]定量售水专用桶（精准对齐顾客预算）[/b]：
+  — 收购水的顾客（含囤水客与一般商人）到访时自动放置于柜台，按下「转移所有物品」按钮时也不会误收进背包。
+  — 随议价折数（如 -10%／+10%）、香水与事件倍率动态对齐顾客剩余预算并截断水量。
+  — [b]双击一键从储水槽精准抽水[/b]至预算上限；调高议价超额时再双击一次即可自动退水，顾客离开时余水自动退回储水槽并回收空桶。
+[*][b]直觉倒水、直接拖拽检水／投片 ＆ 可选 6 阶鲜明配色[/b]：
+  — 无需打开机器视窗，直接拖拽机器对准储水槽或售水桶即可倒水；直接拖拽[b]水质检验组[/b]或[b]瓶装净水锭[/b]到水瓶上即可检水或投片。
+  — [b]默认保留官方原版水色[/b]（储水槽与售水桶水位计同步采用官方液色），想更直观区分水质时，可在设置中自由勾选各容器与机器的 [b]6 阶鲜明水质配色[/b]。
+[/list]
+
+📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]点此查看作者全系列实用 QoL 模组（一键订阅合集）[/url]
+[url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
+如果喜欢这个模组，欢迎到 GitHub 点一颗 ⭐ Star 支持作者！
+
+
+======================================================================
+3. 繁體中文 (Traditional Chinese) — Steam 網頁後台「繁體中文」欄位
+======================================================================
+標題：
+水商一條龍：全自動淨水與定量售水 | All-in-One Water System
+
+描述：
+[b]每天賣水都要反覆接水、逐台打開淨水器收水，還要自己心算顧客預算能買多少毫升？[/b]
+[b]水商一條龍[/b]把深空當鋪的整個水商產線——從[b]水龍頭自動淨化補水[/b]、[b]儲水槽擴容與四台機器過夜歸倉[/b]，到[b]自動對齊預算的定量售水專用桶[/b]——完整串聯成順手的一條龍自動化流程！
+
+[list]
+[*]🌐 內建 [b]繁體中文 / 簡體中文 / English[/b] 三語介面
+[*]⚙️ [b]5 大分類、25 項獨立設定[/b]，所有功能皆可在遊戲內模組設定即時調整（免重開遊戲）
+[*]🛡️ 完全通過遊戲安全掃描，無警告視窗，與各類倉儲／介面模組和平共存
+[/list]
+
+[h2]核心特色[/h2]
+[list]
+[*][b]水龍頭淨水裝備、擴容濾芯槽與濾後水質預覽[/b]：
+  — 雙擊牆上水龍頭開啟裝備視窗，可放入[b]紫外線燈[/b]、[b]濾水器[/b]（預設擴大為 [b]6×6＝12 支[/b]，支援設定 3～12 欄即時調整；相容水蘆葦濾芯與高級濾水器過夜回耐久）與[b]淨水藥片[/b]。
+  — 接水時自動依 [b]過濾 → 紫外線殺菌 → 淨水藥片[/b] 順序處理，優先紫外線殺菌不浪費藥片。
+  — 滑鼠懸停在水龍頭上即可[b]即時預覽濾後出水水質與殘留雜質[/b]（純模擬不扣耐久、不吃藥片）。
+  — 水瓶倒入儲水槽清空後自動從已解鎖水龍頭補滿淨化；過夜或批次蒐集補水時，接水音效合併僅播放 1 次不爆音。
+[*][b]原生儲水槽自動接收 ＆ 金屬升級擴容上限提高[/b]：
+  — 直接賦予原生儲水槽雙擊設定視窗，支援[b]純水 → 優質水 → 基礎水 → 幽靈水 → 鐵鏽水 → 溝渠水[/b]全 6 階自動接收與「立即蒐集」按鈕，正面自帶 10 段式水位計。
+  — 提高以廢金屬／金屬錠升級儲水槽的容量上限：由原版 50L 預設提高至 [b]500L[/b]（可自由設定 [b]50L～2000L[/b]）。
+[*][b]淨水器／產水器／蒸發器／水耕箱過夜自動收發[/b]：
+  — 四款水資源機器視窗皆附加「自動出貨」面板與「立即出貨」按鈕，過夜自動送入對應水質儲水槽、絕不混水，並自動替符合條件的機器水瓶補滿新水。
+  — 支援[b]蒸發器蒸餾 100% 純水[/b]自動歸倉，以及[b]水耕箱水蘆葦淨水[/b]達標自動收水補水。
+[*][b]定量售水專用桶（精準對齊顧客預算）[/b]：
+  — 收購水的顧客（含囤水客與一般商人）到訪時自動放置於櫃檯，按下「轉移所有物品」按鈕時也不會誤收進包包。
+  — 隨議價折數（如 -10%／+10%）、香水與事件倍率動態對齊顧客剩餘預算並截斷水量。
+  — [b]雙擊一鍵從儲水槽精準抽水[/b]至預算上限；調高議價超額時再雙擊一次即可自動退水，顧客離開時餘水自動退回儲水槽並回收空桶。
+[*][b]直覺倒水、直接拖曳檢水／投片 ＆ 可選 6 階鮮明配色[/b]：
+  — 無須打開機器視窗，直接拖曳機器對準儲水槽或售水桶即可倒水；直接拖曳[b]水質檢驗組[/b]或[b]瓶裝淨水錠[/b]到水瓶上即可檢水或投片。
+  — [b]預設保留官方原版水色[/b]（儲水槽與售水桶水位計同步採用官方液色），想更直覺區分水質時，可在設定中自由勾選各容器與機器的 [b]6 階鮮明水質配色[/b]。
+[/list]
+
+📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]點此查看作者全系列實用 QoL 模組（一鍵訂閱合集）[/url]
+[url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
+如果喜歡這個模組，歡迎到 GitHub 按一顆 ⭐ Star 支持作者！

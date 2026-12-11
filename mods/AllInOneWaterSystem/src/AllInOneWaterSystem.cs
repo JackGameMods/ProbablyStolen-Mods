@@ -152,13 +152,13 @@ namespace AllInOneWaterSystem
         public static bool SalesJugOneClickFill { get { return _cfgSalesJugOneClickFill == null || _cfgSalesJugOneClickFill.Value; } }
         public static bool SalesJugPreferHighestPurity { get { return _cfgSalesJugPreferHighestPurity == null || _cfgSalesJugPreferHighestPurity.Value; } }
 
-        public static bool VividContainerColors { get { return Enabled && (_cfgVividContainerColors == null || _cfgVividContainerColors.Value); } }
-        public static bool VividPurifierColors { get { return Enabled && (_cfgVividPurifierColors == null || _cfgVividPurifierColors.Value); } }
-        public static bool VividMoistureFarmColors { get { return Enabled && (_cfgVividMoistureFarmColors == null || _cfgVividMoistureFarmColors.Value); } }
-        public static bool VividEvaporatorColors { get { return Enabled && (_cfgVividEvaporatorColors == null || _cfgVividEvaporatorColors.Value); } }
-        public static bool VividHydroponicColors { get { return Enabled && (_cfgVividHydroponicColors == null || _cfgVividHydroponicColors.Value); } }
-        public static bool VividTankColors { get { return Enabled && (_cfgVividTankColors == null || _cfgVividTankColors.Value); } }
-        public static bool VividSalesJugColors { get { return Enabled && (_cfgVividSalesJugColors == null || _cfgVividSalesJugColors.Value); } }
+        public static bool VividContainerColors { get { return Enabled && _cfgVividContainerColors != null && _cfgVividContainerColors.Value; } }
+        public static bool VividPurifierColors { get { return Enabled && _cfgVividPurifierColors != null && _cfgVividPurifierColors.Value; } }
+        public static bool VividMoistureFarmColors { get { return Enabled && _cfgVividMoistureFarmColors != null && _cfgVividMoistureFarmColors.Value; } }
+        public static bool VividEvaporatorColors { get { return Enabled && _cfgVividEvaporatorColors != null && _cfgVividEvaporatorColors.Value; } }
+        public static bool VividHydroponicColors { get { return Enabled && _cfgVividHydroponicColors != null && _cfgVividHydroponicColors.Value; } }
+        public static bool VividTankColors { get { return Enabled && _cfgVividTankColors != null && _cfgVividTankColors.Value; } }
+        public static bool VividSalesJugColors { get { return Enabled && _cfgVividSalesJugColors != null && _cfgVividSalesJugColors.Value; } }
         public static bool DirectPourMachines { get { return Enabled && (_cfgDirectPourMachines == null || _cfgDirectPourMachines.Value); } }
         public static bool DirectUseWaterSupplies { get { return Enabled && (_cfgDirectUseWaterSupplies == null || _cfgDirectUseWaterSupplies.Value); } }
 
@@ -375,31 +375,31 @@ namespace AllInOneWaterSystem
                 delegate { return L("cfg_sales_jug_prefer_pure", "一鍵抽水時優先抽取最高純度儲水槽"); },
                 delegate { return L("cfg_sales_jug_prefer_pure_desc", "開啟時優先抽取純水／優質水等高單價儲水槽；關閉時優先清出低純度儲水槽。"); }, false);
 
-            _cfgVividContainerColors = cfg.Define("vivid_container_colors", true, secVisuals,
+            _cfgVividContainerColors = cfg.Define("vivid_container_colors", false, secVisuals,
                 delegate { return L("cfg_vivid_containers", "一般水桶、水瓶與機器內儲水容器 6 階鮮明配色"); },
                 delegate { return L("cfg_vivid_containers_desc", "讓所有一般透明水桶、水瓶、濾水壺及機器內的儲水容器同步顯示 6 階鮮明水質顏色（混合化學藥劑或酒類時自動保留原版液體顏色）。"); }, false);
 
-            _cfgVividPurifierColors = cfg.Define("vivid_purifier_colors", true, secVisuals,
+            _cfgVividPurifierColors = cfg.Define("vivid_purifier_colors", false, secVisuals,
                 delegate { return L("cfg_vivid_purifier", "淨水器燈管 6 階水質鮮明配色"); },
                 delegate { return L("cfg_vivid_purifier_desc", "依內部水瓶目前水質為淨水器燈管動態著色（純水冰藍／優質翠綠／基礎金黃／幽靈紫／鐵鏽橘／溝渠紅）。"); }, false);
 
-            _cfgVividMoistureFarmColors = cfg.Define("vivid_moisture_farm_colors", true, secVisuals,
+            _cfgVividMoistureFarmColors = cfg.Define("vivid_moisture_farm_colors", false, secVisuals,
                 delegate { return L("cfg_vivid_moisture", "產水器 6 階水質鮮明配色"); },
                 delegate { return L("cfg_vivid_moisture_desc", "依內部水瓶目前水質為產水器冷凝視窗動態著色。"); }, false);
 
-            _cfgVividEvaporatorColors = cfg.Define("vivid_evaporator_colors", true, secVisuals,
+            _cfgVividEvaporatorColors = cfg.Define("vivid_evaporator_colors", false, secVisuals,
                 delegate { return L("cfg_vivid_evaporator", "蒸發器（餾出液）6 階水質鮮明配色"); },
                 delegate { return L("cfg_vivid_evaporator_desc", "依蒸發器「餾出液」水瓶目前水質為蒸發器冷凝區動態著色。"); }, false);
 
-            _cfgVividHydroponicColors = cfg.Define("vivid_hydroponic_colors", true, secVisuals,
+            _cfgVividHydroponicColors = cfg.Define("vivid_hydroponic_colors", false, secVisuals,
                 delegate { return L("cfg_vivid_hydroponic", "水耕箱（水蘆葦水槽）6 階水質鮮明配色"); },
                 delegate { return L("cfg_vivid_hydroponic_desc", "依水耕箱「水」格水瓶目前水質於底座顯示 6 階水質狀態燈條。"); }, false);
 
-            _cfgVividTankColors = cfg.Define("vivid_tank_colors", true, secVisuals,
+            _cfgVividTankColors = cfg.Define("vivid_tank_colors", false, secVisuals,
                 delegate { return L("cfg_vivid_tank", "原生儲水槽水位視窗與接收狀態條配色"); },
                 delegate { return L("cfg_vivid_tank_desc", "在儲水槽正面顯示 10 段式 6 階水質水位計，並於頂部顯示自動接收目標水質指示燈條。"); }, false);
 
-            _cfgVividSalesJugColors = cfg.Define("vivid_sales_jug_colors", true, secVisuals,
+            _cfgVividSalesJugColors = cfg.Define("vivid_sales_jug_colors", false, secVisuals,
                 delegate { return L("cfg_vivid_sales_jug", "定量售水專用桶 6 階水質鮮明配色"); },
                 delegate { return L("cfg_vivid_sales_jug_desc", "開啟時售水桶內的水體會使用與淨水器、儲水槽一致的 6 階鮮明水質顏色（套用於官方原生透明水桶水體形狀與反光，無額外指示線）；關閉則顯示原版水色。"); }, false);
 
@@ -4557,6 +4557,23 @@ namespace AllInOneWaterSystem
             }
         }
 
+        private static readonly Color[] VANILLA_TIER_COLORS = new Color[]
+        {
+            new Color(0.48f, 0.84f, 1.00f, 1f), // 0: Pure Water - Vanilla Clean Blue
+            new Color(0.42f, 0.77f, 0.88f, 1f), // 1: High Quality Water - Vanilla Aqua
+            new Color(0.36f, 0.66f, 0.72f, 1f), // 2: Base Water - Vanilla Teal
+            new Color(0.49f, 0.60f, 0.55f, 1f), // 3: Ghostwater - Vanilla Murky Pale
+            new Color(0.66f, 0.48f, 0.30f, 1f), // 4: Rustwater - Vanilla Rust Brown
+            new Color(0.43f, 0.35f, 0.24f, 1f)  // 5: Gutterflow - Vanilla Gutter Brown
+        };
+
+        private static Color GetVanillaTierColor(int waterIndex)
+        {
+            if (waterIndex >= 0 && waterIndex < VANILLA_TIER_COLORS.Length)
+                return VANILLA_TIER_COLORS[waterIndex];
+            return COLOR_OFF;
+        }
+
         public static void AttachTankOverlay(GameItem tank)
         {
             if (tank == null || !WaterTankHelper.IsTank(tank)) return;
@@ -4572,7 +4589,7 @@ namespace AllInOneWaterSystem
                         ? origMod(item)
                         : new List<ItemSpriteModifier>();
                     if (list == null) list = new List<ItemSpriteModifier>();
-                    if (!VividTankColors || item == null) return list;
+                    if (!Enabled || item == null) return list;
 
                     EnsureTankSprites();
 
@@ -4581,14 +4598,26 @@ namespace AllInOneWaterSystem
                         int targetTier = TankModeToWaterIndex(GetTankReceiveMode(item));
                         if (targetTier >= 0)
                         {
-                            list.Add(new ItemSpriteModifier(_tankBadgeSprite, Vector2.zero, 0, false, 11, false, GetTierColor(targetTier)));
+                            Color badgeColor = VividTankColors ? GetTierColor(targetTier) : GetVanillaTierColor(targetTier);
+                            list.Add(new ItemSpriteModifier(_tankBadgeSprite, Vector2.zero, 0, false, 11, false, badgeColor));
                         }
                     }
 
-                    if (_tankFillSprites != null && !WaterHelper.IsEmpty(item))
+                    if (_tankFillSprites != null && !WaterHelper.IsEmpty(item) && WaterHelper.GetCurrentCapacityML(item) > 0)
                     {
-                        int actualTier = WaterFeatureHelper.GetWaterIndex(item);
-                        Color fillColor = GetTierColor(actualTier);
+                        Color fillColor;
+                        if (VividTankColors && !item.IsTag("WINE_CONTAINER_TAG") && !HasNonWaterChemistryLiquids(item))
+                        {
+                            int actualTier = WaterFeatureHelper.GetWaterIndex(item);
+                            fillColor = GetTierColor(actualTier);
+                        }
+                        else
+                        {
+                            string vanillaHex = WaterHelper.GetLiquidContainerColor(item);
+                            fillColor = !string.IsNullOrEmpty(vanillaHex)
+                                ? MetaHelper.HexToColor(vanillaHex, 1f)
+                                : GetVanillaTierColor(WaterFeatureHelper.GetWaterIndex(item));
+                        }
                         int vol = WaterHelper.GetTotalVolume(item);
                         int cap = Mathf.Max(1, WaterHelper.GetTotalCapacity(item));
                         float ratio = Mathf.Clamp01((float)vol / cap);
