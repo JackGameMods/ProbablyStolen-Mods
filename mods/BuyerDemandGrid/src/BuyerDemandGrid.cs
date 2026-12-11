@@ -578,8 +578,21 @@ namespace BuyerDemandGrid
         }
     }
 
-    [HarmonyPatch(typeof(OverlayHandler), "ShowTooltip")]
-    public static class Patch_OverlayHandler_ShowTooltip
+    [HarmonyPatch(typeof(OverlayHandler), "ShowTooltip", new Type[] { typeof(Vector2), typeof(RichText), typeof(int) })]
+    public static class Patch_OverlayHandler_ShowTooltip3
+    {
+        public static bool Prefix()
+        {
+            if (BuyerDemandGridController.ShouldSuppressWorldItemTooltip())
+            {
+                return false;
+            }
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(OverlayHandler), "ShowTooltip", new Type[] { typeof(Vector2), typeof(Vector2), typeof(RichText), typeof(int) })]
+    public static class Patch_OverlayHandler_ShowTooltip4
     {
         public static bool Prefix()
         {
