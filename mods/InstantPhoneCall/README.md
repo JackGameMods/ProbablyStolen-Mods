@@ -1,29 +1,35 @@
-# 快速電話 | Instant Phone Call
+# 快速電話與週期訂購 | Instant Phone & Auto-Order
 
-> **Author**: `JackGameMods`  
-> **Version**: `1.0.2`  
-> **Game**: *Probably Stolen*（《深空當鋪：可能是偷的》, Steam AppID `4348910`）  
-> **Steam Workshop**: [Workshop #3852826306](https://steamcommunity.com/sharedfiles/filedetails/?id=3852826306)  
-> **License**: [MIT License](./LICENSE)
+> Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3852826306  
+> Mod ID: `instant_phone_call` | Version: `1.2.0`
 
----
+跳過撥號響鈴、重複開場白與結尾確認廢話，撥打福利社與喬・懷爾德網路直達頁面，並為四大批發商新增**週期自動訂購**功能。
 
-## 功能介紹（繁體中文）
+## 主要功能 / Features
 
-讓打電話聯絡補給站與供應商更流暢：
+- **跳過響鈴與接通等待 (`skip_ringing`)**：撥號後零延遲立即接通。
+- **直開商店／網路介面 (`direct_open_commissary`, `direct_open_wild`)**：撥打福利社或喬・懷爾德助理時略過語音，直接開啟購買／升級頁面。
+- **跳過開場白並立即顯示選項 (`skip_intro_to_choices`)**：自動略過無副作用的純問候開場白並零延遲顯示選項按鈕（冷卻與重要通知完整保留）。
+- **選擇後跳過結尾廢話 (`skip_post_choice_chatter`)**：點選訂貨或掛斷後立即完成下單並結束通話，省去對方確認對話與掛斷等待。
+- **供應商週期自動訂購 (`enable_recurring_orders`)**：
+  - 支援四大批發商：**紅魔鬼代表（4 天）**、**阿希什（4 天）**、**科爾森（5 天）**、**戴爾（7 天）**。
+  - 就緒時撥打新增「週期訂購」選項，啟用後立即下第一單，之後照原版冷卻於換日時自動補貨並寫入夜間紀錄。
+  - 解鎖大份量後支援「週期小單／大單」選擇與一鍵切換。
+  - 週期訂購期間停用手動訂購，快速撥號清單即時顯示 `[週期 X天後]` 標記，隨時致電即可取消或切換方案。
+  - 週期狀態隨遊戲存檔獨立保存，移除模組不影響存檔。
 
-- **跳過響鈴與接通等待**：撥號後立即接通，免等響鈴與延遲。
-- **直開福利社與荒野網路**：撥打福利社或喬・懷爾德時略過語音問候，直接開啟購買／升級視窗。
-- **略過重複開場白**：聯絡其他對象時自動跳過純問候台詞直達選項（冷卻與重要提示仍完整顯示）。
-- 支援繁體中文、簡體中文與英文，所有項目皆可於模組設定獨立開關。
+## 支援語言 / Languages
 
----
+- 繁體中文 (`zh-TW`)
+- 简体中文 (`zh`)
+- English (`en`)
 
-## Features (English)
+## 建置與測試 / Build & Test
 
-Removes phone ringing delays and repetitive intro dialogue:
+```powershell
+# 編譯並執行 ModScanner 安全稽核
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Audit
 
-- **Instant Connect**: Skips ringing tones and pickup delays.
-- **Direct Shop Access**: Calling the Commissary or Joe Wild opens their UI directly.
-- **Skip Safe Intro Lines**: Jumps straight to choice menus while keeping cooldowns and important messages intact.
-- Supports English, Traditional Chinese, and Simplified Chinese.
+# 執行完整自動化測試套件
+powershell -ExecutionPolicy Bypass -File .\tests\run-tests.ps1
+```

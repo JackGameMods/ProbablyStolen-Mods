@@ -9,4 +9,27 @@ cfg_direct_commissary_desc,拨打福利社时略过语音问候，直接开启�
 cfg_direct_wild,乔・怀尔德直接开启网络页面
 cfg_direct_wild_desc,拨打乔・怀尔德助理时略过对话，直接开启网络升级／购买页面。
 cfg_skip_intro,跳过通话开场白直达选项
-cfg_skip_intro_desc,与其他联络人通话时，自动略过无副作用的纯问候开场白，直接跳到选项画面（冷却或重要通知仍会完整显示）。
+cfg_skip_intro_desc,与其他联络人通话时，自动略过无副作用的纯问候开场白并立即显示选项（冷却或重要通知仍完整显示）。
+cfg_skip_post_choice,选择后跳过结尾废话立即完成
+cfg_skip_post_choice_desc,选择订货或挂断等选项后，立即执行下单并跳过对方的结尾确认对话与挂断延迟（若有后续选项则正常继续）。
+cfg_recurring_orders,启用供应商周期自动订购
+cfg_recurring_orders_desc,致电批发商／供应商时新增「周期订购」选项，依游戏冷却自动定期下单；周期中无法手动订购，再次致电即可取消。
+status_recurring_tag,周期
+nightlog_recurring_ordered,已自动周期订购：{0}（{1} 件，{2} 天后送达）
+dlg_recurring_active_cd,目前为周期订购中（每 {0} 天自动订购 {1} 件，下次订购：{2} 天后）。周期中无法手动订购。
+dlg_recurring_active_ready,目前为周期订购中（每 {0} 天自动订购 {1} 件）。周期中无法手动订购。
+choice_cancel_recurring,取消周期订购
+choice_keep_recurring,维持周期订购（挂断）
+dlg_recurring_cancelled,好的，已为您取消周期订购。
+dlg_recurring_kept,好的，维持周期订购。
+choice_recurring_menu,周期订购（每 {0} 天自动下单…）
+choice_recurring_single,周期订购：{0} 件（每 {1} 天自动下单）
+dlg_choose_recurring_tier,请选择周期自动订购方案（将立即下第一单）：
+choice_recurring_tier1,周期小单：{0} 件（{1} 天送达／每 {2} 天）
+choice_recurring_tier2,周期大单：{0} 件（{1} 天送达／每 {2} 天）
+choice_recurring_back,取消
+dlg_recurring_started,已启用周期订购并立即下单。
+dlg_recurring_aborted,已取消。
+choice_switch_recurring_tier1,切换为周期小单：{0} 件（{1} 天送达／每 {2} 天）
+choice_switch_recurring_tier2,切换为周期大单：{0} 件（{1} 天送达／每 {2} 天）
+dlg_recurring_switched,已切换周期订购方案，下次起生效。

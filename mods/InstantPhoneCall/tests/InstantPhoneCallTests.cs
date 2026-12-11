@@ -129,6 +129,8 @@ namespace InstantPhoneCallTests
             AssertEqual("Default DirectOpenCommissary == true", true, ModEntry.DirectOpenCommissary);
             AssertEqual("Default DirectOpenWild == true", true, ModEntry.DirectOpenWild);
             AssertEqual("Default SkipIntroToChoices == true", true, ModEntry.SkipIntroToChoices);
+            AssertEqual("Default SkipPostChoiceChatter == true", true, ModEntry.SkipPostChoiceChatter);
+            AssertEqual("Default EnableRecurringOrders == true", true, ModEntry.EnableRecurringOrders);
             AssertEqual("TryHandleDirectOpen(null, 0) == false", false, ModEntry.TryHandleDirectOpen(null, 0L));
 
             // Test BeginAutoCall / EndAutoCall(null) lifecycle safely
@@ -259,6 +261,63 @@ namespace InstantPhoneCallTests
             for (int k = 0; k < 17; k++) longChain[k].nextDialogue = longChain[k + 1];
             Dialogue longRes = ModEntry.FastForwardToChoicesIfSafe(longChain[0]);
             AssertEqual("DLG-GUARD-18 chain exceeding guard=16 returns root", 0, longChain.IndexOf(longRes));
+
+            // Post-choice terminal chain tests
+            AssertEqual("POST-NULL null chain is terminal", true, ModEntry.IsTerminalChainWithoutChoices(null));
+
+            Dialogue p1 = CreateStubDialogue(false, false, false);
+            Dialogue p2 = CreateStubDialogue(false, false, false);
+            p1.nextDialogue = p2;
+            AssertEqual("POST-TERM-2 2-node terminal chain", true, ModEntry.IsTerminalChainWithoutChoices(p1));
+
+            Dialogue pBranch = CreateStubDialogue(true, false, false);
+            p2.nextDialogue = pBranch;
+            AssertEqual("POST-BRANCH chain with downstream choices is NOT terminal", false, ModEntry.IsTerminalChainWithoutChoices(p1));
+
+            // Cyclic post-choice chain must return false
+            Dialogue cycA = CreateStubDialogue(false, false, false);
+            Dialogue cycB = CreateStubDialogue(false, false, false);
+            cycA.nextDialogue = cycB;
+            cycB.nextDialogue = cycA;
+            AssertEqual("POST-CYCLE cyclic chain returns false", false, ModEntry.IsTerminalChainWithoutChoices(cycA));
+
+            // ExecuteTerminalChainActions runs startAction and endAction in exact order
+            List<string> execOrder = new List<string>();
+            Dialogue e1 = CreateStubDialogue(false, false, false);
+            e1.startAction = delegate { execOrder.Add("e1.start"); };
+            e1.endAction = delegate { execOrder.Add("e1.end"); };
+            Dialogue e2 = CreateStubDialogue(false, false, false);
+            e2.startAction = delegate { execOrder.Add("e2.start"); };
+            e2.endAction = delegate { execOrder.Add("e2.end"); };
+            e1.nextDialogue = e2;
+            ModEntry.ExecuteTerminalChainActions(e1);
+            AssertEqual("POST-EXEC runs start/end actions in order", "e1.start,e1.end,e2.start,e2.end", string.Join(",", execOrder.ToArray()));
+
+            // Recurring supplier spec & alias persistence tests
+            ModEntry.SupplierSpec sRed = ModEntry.TryGetSupplierSpec("RedImp");
+            AssertTrue("REC-SPEC-REDIMP valid spec", sRed != null && sRed.CourierId == "courrierRedImp" && sRed.Order1Qty == 8 && sRed.Order2Qty == 16, "Invalid RedImp spec");
+            ModEntry.SupplierSpec sChem = ModEntry.TryGetSupplierSpec("Chem");
+            AssertTrue("REC-SPEC-CHEM valid spec", sChem != null && sChem.CourierId == "courrierChem" && sChem.Order1Qty == 8 && sChem.Order2Qty == 16, "Invalid Chem spec");
+            ModEntry.SupplierSpec sMine = ModEntry.TryGetSupplierSpec("Mining");
+            AssertTrue("REC-SPEC-MINING valid spec", sMine != null && sMine.CourierId == "courrierMining" && sMine.Order1Qty == 6 && sMine.Order2Qty == 12, "Invalid Mining spec");
+            ModEntry.SupplierSpec sPharm = ModEntry.TryGetSupplierSpec("Pharma");
+            AssertTrue("REC-SPEC-PHARMA valid spec", sPharm != null && sPharm.CourierId == "courrierPharma" && sPharm.Order1Qty == 5 && sPharm.Order2Qty == 9, "Invalid Pharma spec");
+            AssertTrue("REC-SPEC-NONSUPPLIER Commissary is null", ModEntry.TryGetSupplierSpec("Commissary") == null, "Expected null");
+
+            StorePhoneClient stubClient = (StorePhoneClient)FormatterServices.GetUninitializedObject(typeof(StorePhoneClient));
+            stubClient.dialogFuncId = "RedImp";
+            stubClient.alias = new List<string>();
+            stubClient.alias.Add("existing_alias");
+            AssertEqual("REC-ALIAS initial is -1", -1, ModEntry.GetRecurringStockType(stubClient));
+            ModEntry.SetRecurringStockType(stubClient, 0);
+            AssertEqual("REC-ALIAS set 0 returns 0", 0, ModEntry.GetRecurringStockType(stubClient));
+            ModEntry.SetRecurringStockType(stubClient, 1);
+            AssertEqual("REC-ALIAS switch to 1 returns 1", 1, ModEntry.GetRecurringStockType(stubClient));
+            AssertEqual("REC-ALIAS no duplicate tags", 2, stubClient.alias.Count);
+            AssertEqual("REC-ALIAS preserves existing alias", "existing_alias", stubClient.alias[0]);
+            ModEntry.SetRecurringStockType(stubClient, -1);
+            AssertEqual("REC-ALIAS clear returns -1", -1, ModEntry.GetRecurringStockType(stubClient));
+            AssertEqual("REC-ALIAS clear leaves existing alias intact", 1, stubClient.alias.Count);
         }
 
         private static void CollectAllTypes(IEnumerable<TypeDefinition> types, List<TypeDefinition> outList)
@@ -435,7 +494,7 @@ namespace InstantPhoneCallTests
             }
 
             AssertTrue("Harmony: Verified " + patchClassCount + " patch classes & ___field injections against Assembly-CSharp.dll",
-                patchClassCount == 5 && harmonyErrors.Count == 0,
+                patchClassCount == 11 && harmonyErrors.Count == 0,
                 "count=" + patchClassCount + " | " + string.Join(" | ", harmonyErrors.ToArray()));
         }
     }

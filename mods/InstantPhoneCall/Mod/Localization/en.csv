@@ -9,4 +9,27 @@ cfg_direct_commissary_desc,Skip the Commissary automated greeting and open the C
 cfg_direct_wild,Direct Open Wild Network UI
 cfg_direct_wild_desc,Skip Joe Wild assistant dialogue and open the Wild Network window immediately.
 cfg_skip_intro,Skip Intro Lines to Choices
-cfg_skip_intro_desc,Fast-forward safe greeting lines straight to the choice menu when calling contacts (preserves cooldown and info messages).
+cfg_skip_intro_desc,Fast-forward safe greeting lines and show dialogue choices immediately when calling contacts (preserves cooldown and info messages).
+cfg_skip_post_choice,Skip Post-Choice Closing Chatter
+cfg_skip_post_choice_desc,Immediately execute the selected option (e.g. supplier orders) and skip closing confirmation chatter and hang-up delays (preserved if more choices follow).
+cfg_recurring_orders,Enable Recurring Supplier Orders
+cfg_recurring_orders_desc,Adds a Recurring Order option when calling suppliers to auto-reorder on cooldown. Manual ordering is disabled while active; call back anytime to cancel.
+status_recurring_tag,Auto
+nightlog_recurring_ordered,Auto-ordered from {0} ({1} items, arriving in {2}d)
+dlg_recurring_active_cd,Recurring order active ({1} items every {0} days; next order in {2}d). Manual ordering is disabled.
+dlg_recurring_active_ready,Recurring order active ({1} items every {0} days). Manual ordering is disabled.
+choice_cancel_recurring,Cancel Recurring Order
+choice_keep_recurring,Keep Recurring Order (Hang Up)
+dlg_recurring_cancelled,Recurring order cancelled.
+dlg_recurring_kept,Keeping recurring order active.
+choice_recurring_menu,Recurring Order (every {0}d...)
+choice_recurring_single,Recurring Order: {0} items (every {1}d)
+dlg_choose_recurring_tier,Choose recurring order tier (first order placed immediately):
+choice_recurring_tier1,Recurring Small: {0} items ({1}d delivery / every {2}d)
+choice_recurring_tier2,Recurring Large: {0} items ({1}d delivery / every {2}d)
+choice_recurring_back,Cancel
+dlg_recurring_started,Recurring order enabled and first order placed.
+dlg_recurring_aborted,Cancelled.
+choice_switch_recurring_tier1,Switch to Recurring Small: {0} items ({1}d delivery / every {2}d)
+choice_switch_recurring_tier2,Switch to Recurring Large: {0} items ({1}d delivery / every {2}d)
+dlg_recurring_switched,Recurring order tier updated for the next cycle.

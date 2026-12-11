@@ -9,4 +9,27 @@ cfg_direct_commissary_desc,撥打福利社時略過語音問候，直接開啟�
 cfg_direct_wild,喬・懷爾德直接開啟網路頁面
 cfg_direct_wild_desc,撥打喬・懷爾德助理時略過對話，直接開啟網路升級／購買頁面。
 cfg_skip_intro,跳過通話開場白直達選項
-cfg_skip_intro_desc,與其他聯絡人通話時，自動略過無副作用的純問候開場白，直接跳到選項畫面（冷卻或重要通知仍會完整顯示）。
+cfg_skip_intro_desc,與其他聯絡人通話時，自動略過無副作用的純問候開場白並立即顯示選項（冷卻或重要通知仍完整顯示）。
+cfg_skip_post_choice,選擇後跳過結尾廢話立即完成
+cfg_skip_post_choice_desc,選擇訂貨或掛斷等選項後，立即執行下單並跳過對方的結尾確認對話與掛斷延遲（若有後續選項則正常繼續）。
+cfg_recurring_orders,啟用供應商週期自動訂購
+cfg_recurring_orders_desc,致電批發商／供應商時新增「週期訂購」選項，依遊戲冷卻自動定期下單；週期中無法手動訂購，再次致電即可取消。
+status_recurring_tag,週期
+nightlog_recurring_ordered,已自動週期訂購：{0}（{1} 件，{2} 天後送達）
+dlg_recurring_active_cd,目前為週期訂購中（每 {0} 天自動訂購 {1} 件，下次訂購：{2} 天後）。週期中無法手動訂購。
+dlg_recurring_active_ready,目前為週期訂購中（每 {0} 天自動訂購 {1} 件）。週期中無法手動訂購。
+choice_cancel_recurring,取消週期訂購
+choice_keep_recurring,維持週期訂購（掛斷）
+dlg_recurring_cancelled,好的，已為您取消週期訂購。
+dlg_recurring_kept,好的，維持週期訂購。
+choice_recurring_menu,週期訂購（每 {0} 天自動下單…）
+choice_recurring_single,週期訂購：{0} 件（每 {1} 天自動下單）
+dlg_choose_recurring_tier,請選擇週期自動訂購方案（將立即下第一單）：
+choice_recurring_tier1,週期小單：{0} 件（{1} 天送達／每 {2} 天）
+choice_recurring_tier2,週期大單：{0} 件（{1} 天送達／每 {2} 天）
+choice_recurring_back,取消
+dlg_recurring_started,已啟用週期訂購並立即下單。
+dlg_recurring_aborted,已取消。
+choice_switch_recurring_tier1,切換為週期小單：{0} 件（{1} 天送達／每 {2} 天）
+choice_switch_recurring_tier2,切換為週期大單：{0} 件（{1} 天送達／每 {2} 天）
+dlg_recurring_switched,已切換週期訂購方案，下次起生效。

@@ -1,16 +1,90 @@
-[h1]Instant Phone Call[/h1]
+[h1]快速電話與週期訂購 | Instant Phone & Auto-Order[/h1]
 
-Makes calling contacts fast and snappy by removing phone ringing delays and repetitive intro lines.
+[b]每次打電話都要聽響鈴、等廢話，還要每天盯著批發商冷卻手動補貨？[/b]
+現在撥號[b]零延遲秒接通[/b]、直達購買頁面或選項，還能幫四大批發商開啟[b]週期自動訂購[/b]，冷卻一到自動補貨！
 
-[h3]Features[/h3]
 [list]
-[*][b]Skip Ringing & Pickup Delay:[/b] Connects immediately when you dial any contact.
-[*][b]Direct Commissary & Wild Network Access:[/b] Calling the Commissary or Joe Wild opens the shop/upgrade UI straight away.
-[*][b]Skip Safe Intro Lines:[/b] Jumps straight to dialogue choices for other contacts while preserving cooldowns and important notifications.
-[*]Every feature can be toggled individually in mod settings.
+[*]🌐 內建 [b]繁體中文 / 簡體中文 / English[/b] 三語介面
+[*]💾 [b]獨立隨存檔保存、不影響存檔相容性[/b]，隨時可安心安裝或移除
+[*]🛡️ 完全通過遊戲安全掃描，無警告視窗
 [/list]
 
-[h3]Languages[/h3]
+[h2]核心特色[/h2]
 [list]
-[*]English, Traditional Chinese, and Simplified Chinese.
+[*][b]⚡ 秒接通、零廢話通話[/b]：
+  — 跳過撥號響鈴與接通延遲，立刻進入通話。
+  — 撥打[b]福利社[/b]或[b]喬・懷爾德網路[/b]時直接開啟購買／升級視窗並自動收起電話。
+  — 與其他聯絡人／批發商通話時自動略過重複問候並[b]立即彈出選項[/b]；選完訂貨或掛斷後[b]跳過對方結尾確認廢話與掛斷延遲[/b]，幾秒鐘就能叫完所有批發商。
+  — 冷卻提示或重要劇情／事件通知仍會完整保留顯示。
+[*][b]🔄 供應商週期自動訂購（紅魔鬼代表／阿希什／科爾森／戴爾）[/b]：
+  — 致電就緒中的批發商時新增「[b]週期訂購[/b]」選項，啟用後立即下第一單，之後照原版冷卻時間（4～7 天）於每日換日[b]自動補貨[/b]，並於夜間報告中寫入綠色補貨紀錄。
+  — 支援[b]小單／大單方案[/b]：解鎖大份量後可直接選週期大單；若原本已在跑週期小單，打回去即可[b]一鍵切換成週期大單[/b]（或切回小單），無需取消重設。
+  — [b]防重複下單防呆[/b]：週期訂購啟用期間會停用手動訂購；快速撥號清單也會即時顯示 [b][週期 X天後][/b] 標記，隨時再打回去就能一鍵取消或切換方案。
+[*][b]⚙️ 全功能皆可獨立開關[/b]：響鈴跳過、福利社直開、喬・懷爾德直開、跳過開場白、跳過結尾廢話、週期自動訂購皆可在遊戲內模組設定中自由調整。
 [/list]
+
+📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]點此查看作者全系列實用 QoL 模組（一鍵訂閱合集）[/url]
+[url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
+如果喜歡這個模組，歡迎到 GitHub 按一顆 ⭐ Star 支持作者！
+
+[hr][/hr]
+
+[h1]快速电话与周期订购 | Instant Phone & Auto-Order[/h1]
+
+[b]每次打电话都要听响铃、等废话，还要天天盯着批发商冷却手动补货？[/b]
+现在拨号[b]零延迟秒接通[/b]、直达购买页面或选项，还能为四大批发商开启[b]周期自动订购[/b]，冷却一到自动补货！
+
+[list]
+[*]🌐 内置 [b]简体中文 / 繁體中文 / English[/b] 三语界面
+[*]💾 [b]独立随存档保存、不影响存档兼容性[/b]，随时可安心安装或移除
+[*]🛡️ 完全通过游戏安全扫描，无警告弹窗
+[/list]
+
+[h2]核心特色[/h2]
+[list]
+[*][b]⚡ 秒接通、零废话通话[/b]：
+  — 跳过拨号响铃与接通延迟，立刻进入通话。
+  — 拨打[b]福利社[/b]或[b]乔・怀尔德网络[/b]时直接开启购买／升级窗口并自动收起电话。
+  — 与其他联络人／批发商通话时自动略过重复问候并[b]立即弹出选项[/b]；选完订货或挂断后[b]跳过对方结尾确认废话与挂断延迟[/b]，几秒钟就能叫完所有批发商。
+  — 冷却提示或重要剧情／事件通知仍会完整保留显示。
+[*][b]🔄 供应商周期自动订购（红魔鬼代表／阿希什／科尔森／戴尔）[/b]：
+  — 致电就绪中的批发商时新增「[b]周期订购[/b]」选项，启用后立即下第一单，之后按原版冷却时间（4～7 天）在每日换日[b]自动补货[/b]，并在夜间报告中写入绿色补货记录。
+  — 支持[b]小单／大单方案[/b]：解锁大份量后可直接选周期大单；若原本已在跑周期小单，打回去即可[b]一键切换为周期大单[/b]（或切回小单），无需取消重设。
+  — [b]防重复下单防呆[/b]：周期订购启用期间会停用手动订购；快速拨号清单也会实时显示 [b][周期 X天后][/b] 标记，随时再打回去就能一键取消或切换方案。
+[*][b]⚙️ 全功能皆可独立开关[/b]：响铃跳过、福利社直开、乔・怀尔德直开、跳过开场白、跳过结尾废话、周期自动订购皆可在游戏内模组设置中自由调整。
+[/list]
+
+📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]点此查看作者全系列实用 QoL 模组（一键订阅合集）[/url]
+[url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
+如果喜欢这个模组，欢迎到 GitHub 点一颗 ⭐ Star 支持作者！
+
+[hr][/hr]
+
+[h1]Instant Phone & Auto-Order — Zero-Delay Calls & Recurring Supplier Orders[/h1]
+
+[b]Tired of phone ringing delays, repetitive supplier chatter, and manually re-ordering every few days?[/b]
+Connect [b]instantly with zero delay[/b], jump straight into shop windows or choices, and enable [b]Recurring Auto-Orders[/b] for all 4 suppliers so they restock automatically on cooldown!
+
+[list]
+[*]🌐 Built-in [b]English / 繁體中文 / 简体中文[/b] localization
+[*]💾 [b]Save-safe[/b]: recurring schedules persist per save and safely allow installing or removing anytime
+[*]🛡️ Passes game security checks with zero warnings
+[/list]
+
+[h2]Key Features[/h2]
+[list]
+[*][b]⚡ Instant, Chatter-Free Phone Calls[/b]:
+  — Skips ringing tones and pickup delays for instant connection.
+  — Calling the [b]Commissary[/b] or [b]Joe Wild Network[/b] opens the shop/upgrade UI directly and closes the phone.
+  — Skips repetitive greeting lines and pops up dialogue choices immediately; after picking an order or Hang Up, [b]skips closing confirmation chatter and hang-up delays[/b] to finish in a split second.
+  — Cooldown notices and important event/story dialogues are always preserved.
+[*][b]🔄 Recurring Supplier Auto-Orders (Red Imp Rep / Ashish / Caulson / Dale)[/b]:
+  — Adds a [b]Recurring Order[/b] option when calling any ready supplier: places the first order immediately and [b]automatically re-orders on vanilla cooldown[/b] (4–7 days) at day transition, with a green entry in your Night Log.
+  — Supports [b]Small & Large order tiers[/b]: once the larger tier unlocks, choose it directly or call back anytime to [b]switch between Small and Large recurring tiers in one click[/b].
+  — [b]Anti-duplicate guard[/b]: manual ordering is disabled while a recurring schedule is active. Speed Dial displays an [b][Auto Xd][/b] badge so you can see active schedules at a glance and call back anytime to cancel.
+[*][b]⚙️ Fully Configurable[/b]: Every feature (skip ringing, direct Commissary/Wild, skip intro, skip post-choice chatter, recurring orders) can be toggled individually in mod settings.
+[/list]
+
+📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]Browse all JackGameMods QoL Mods (One-Click Collection)[/url]
+[url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
+If you enjoy this mod, please consider giving the repository a ⭐ Star on GitHub!
