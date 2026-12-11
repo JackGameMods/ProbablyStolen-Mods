@@ -736,6 +736,12 @@ namespace BuyerDemandGrid
         private bool _lastOfferPagerShow;
         private int _lastOfferPagerCur = -1;
         private int _lastOfferPagerTotal = -1;
+        private string _lastOfferPagerCustomText = "";
+        private GameObject _holoPagingObj;
+        private Button _holoPrevBtn;
+        private Button _holoNextBtn;
+        private TextMeshProUGUI _holoPageText;
+        private float _nextHoloProbeTime;
         private float _nextAllowedRefreshTime;
         private bool _hasSavedPos;
         private Vector2 _savedPanelPos;
@@ -2016,10 +2022,113 @@ namespace BuyerDemandGrid
             catch { }
         }
 
+        private void RefreshHologramPagerRefs()
+        {
+            if (_holoPagingObj != null && _holoPrevBtn != null && _holoNextBtn != null)
+                return;
+            if (Time.unscaledTime < _nextHoloProbeTime)
+                return;
+            _nextHoloProbeTime = Time.unscaledTime + 0.5f;
+
+            try
+            {
+                GameObject go = GameObject.Find("CustomerStockPaging");
+                if (go == null) return;
+                Button[] btns = go.GetComponentsInChildren<Button>(true);
+                Button prev = null;
+                Button next = null;
+                for (int i = 0; i < btns.Length; i++)
+                {
+                    if (btns[i] == null) continue;
+                    TextMeshProUGUI t = btns[i].GetComponentInChildren<TextMeshProUGUI>(true);
+                    string s = (t != null && t.text != null) ? t.text.Trim() : "";
+                    if (s == "<") prev = btns[i];
+                    else if (s == ">") next = btns[i];
+                }
+                if (prev == null && btns.Length >= 2) prev = btns[0];
+                if (next == null && btns.Length >= 2) next = btns[1];
+
+                TextMeshProUGUI pageTxt = null;
+                TextMeshProUGUI[] allTmps = go.GetComponentsInChildren<TextMeshProUGUI>(true);
+                for (int i = 0; i < allTmps.Length; i++)
+                {
+                    TextMeshProUGUI t = allTmps[i];
+                    if (t == null) continue;
+                    if (t.GetComponentInParent<Button>() != null) continue;
+                    if (!string.IsNullOrEmpty(t.text) && t.text.IndexOf('/') >= 0)
+                    {
+                        pageTxt = t;
+                        break;
+                    }
+                }
+
+                if (prev != null && next != null)
+                {
+                    _holoPagingObj = go;
+                    _holoPrevBtn = prev;
+                    _holoNextBtn = next;
+                    _holoPageText = pageTxt;
+                }
+            }
+            catch { }
+        }
+
+        private bool IsHologramPagerActive(out string pageLabel)
+        {
+            pageLabel = "";
+            RefreshHologramPagerRefs();
+            if (_holoPagingObj == null || !_holoPagingObj.activeInHierarchy)
+                return false;
+
+            if (_holoPageText == null)
+            {
+                try
+                {
+                    TextMeshProUGUI[] allTmps = _holoPagingObj.GetComponentsInChildren<TextMeshProUGUI>(true);
+                    for (int i = 0; i < allTmps.Length; i++)
+                    {
+                        TextMeshProUGUI t = allTmps[i];
+                        if (t != null && t.GetComponentInParent<Button>() == null && !string.IsNullOrEmpty(t.text) && t.text.IndexOf('/') >= 0)
+                        {
+                            _holoPageText = t;
+                            break;
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            if (_holoPageText != null && !string.IsNullOrEmpty(_holoPageText.text))
+            {
+                string raw = _holoPageText.text.Trim();
+                int slash = raw.IndexOf('/');
+                if (slash > 0)
+                {
+                    pageLabel = raw.Replace(" ", "");
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private void CycleClientOfferPage(int offset)
         {
             try
             {
+                // 1) Forward to HologramTrade's CustomerStockPaging if active (supports multi-page sellers like 退休水商)
+                string holoLabel;
+                if (IsHologramPagerActive(out holoLabel))
+                {
+                    Button target = (offset < 0) ? _holoPrevBtn : _holoNextBtn;
+                    if (target != null && target.onClick != null)
+                    {
+                        target.onClick.Invoke();
+                        UpdateClientOfferPager(PlayerStore.Instance);
+                        return;
+                    }
+                }
+
+                // 2) Fallback to vanilla multi-set BarterOffer pager
                 NegociationUIManager nego = NegociationUIManager.Instance;
                 if (nego != null)
                 {
@@ -2051,9 +2160,16 @@ namespace BuyerDemandGrid
             bool show = false;
             int curPage = 1;
             int totalPages = 1;
+            string customLabel = "";
             try
             {
-                if (store != null && store.IsClientPresent() && store.currentClientInstance != null)
+                string holoLabel;
+                if (IsHologramPagerActive(out holoLabel))
+                {
+                    show = true;
+                    customLabel = holoLabel;
+                }
+                else if (store != null && store.IsClientPresent() && store.currentClientInstance != null)
                 {
                     StoreClient c = store.currentClientInstance.GetClientBlueprint();
                     if (c != null && c.isIntroduced && c.barterOffer != null && c.barterOffer.UseOfferSets())
@@ -2069,19 +2185,28 @@ namespace BuyerDemandGrid
             }
             catch { show = false; }
 
-            if (show == _lastOfferPagerShow && (!show || (curPage == _lastOfferPagerCur && totalPages == _lastOfferPagerTotal)))
+            if (show == _lastOfferPagerShow
+                && (!show || (curPage == _lastOfferPagerCur && totalPages == _lastOfferPagerTotal && customLabel == _lastOfferPagerCustomText)))
                 return;
 
             _lastOfferPagerShow = show;
             _lastOfferPagerCur = curPage;
             _lastOfferPagerTotal = totalPages;
+            _lastOfferPagerCustomText = customLabel;
 
             if (_offerPagerObj.activeSelf != show)
                 _offerPagerObj.SetActive(show);
 
             if (show && _offerPagerText != null)
             {
-                _offerPagerText.text = string.Format(ModEntry.L("lbl_client_page", "客貨 {0}/{1}"), curPage, totalPages);
+                if (!string.IsNullOrEmpty(customLabel))
+                {
+                    _offerPagerText.text = string.Format(ModEntry.L("lbl_client_page_raw", "客貨 {0}"), customLabel);
+                }
+                else
+                {
+                    _offerPagerText.text = string.Format(ModEntry.L("lbl_client_page", "客貨 {0}/{1}"), curPage, totalPages);
+                }
             }
 
             if (_statusText != null)

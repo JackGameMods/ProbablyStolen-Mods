@@ -107,3 +107,4 @@ flt_market_surge,漲價↑
 flt_market_nodisc,不折
 flt_market_disc,打折↓
 tip_market_flt,市價篩選：循環切換 全部 / 僅漲價↑ / 排除打折(不折) / 僅打折↓
+lbl_client_page_raw,客貨 {0}
