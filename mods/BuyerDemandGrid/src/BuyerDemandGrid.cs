@@ -3319,6 +3319,19 @@ namespace BuyerDemandGrid
             return results;
         }
 
+        private static bool IsRetailPackageContainer(GameItem container)
+        {
+            if (container == null || string.IsNullOrEmpty(container.identifier)) return false;
+            string id = container.identifier;
+            return id.IndexOf("beer_case", StringComparison.OrdinalIgnoreCase) >= 0
+                || id.IndexOf("water_tablet_container", StringComparison.OrdinalIgnoreCase) >= 0
+                || id.IndexOf("water_test_kit", StringComparison.OrdinalIgnoreCase) >= 0
+                || id.IndexOf("seed_packet", StringComparison.OrdinalIgnoreCase) >= 0
+                || id.IndexOf("pill_bottle", StringComparison.OrdinalIgnoreCase) >= 0
+                || id.IndexOf("cigarette_pack", StringComparison.OrdinalIgnoreCase) >= 0
+                || id.IndexOf("ammo_box", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         private static InvClassification ClassifyInventory(GameItem sampleItem, GameInventory inv, EmporiumEntry entry, StoreClient client)
         {
             InvClassification c = new InvClassification();
@@ -3328,21 +3341,29 @@ namespace BuyerDemandGrid
             c.IsLocked = IsInsideLockedContainer(sampleItem);
             if (c.IsLocked) return c;
 
-            // Do not split intact sellable package containers (e.g. Beer Case + cans inside) into separate items
-            // when the buyer already wants to buy the outer container as a whole unit.
+            // Do not split intact retail multi-packs / dispenser containers (Beer Case, Water Tablet Bottle,
+            // Water Test Kit, Seed Packet, Pill Bottle, etc.) — even when Variety (多樣化) already rejected
+            // a duplicate outer container!
             try
             {
                 GameItem directContainer = inv.GetParentItem();
                 if (directContainer != null
-                    && client != null
                     && !IsStorageBayContainer(directContainer)
                     && !ContrabandHelper.IsSmugglerBay(directContainer)
                     && directContainer.parentInventory != null
-                    && !GeneralHelper.IsItemLocked(directContainer)
-                    && client.IsClientBuyingThisItem(directContainer))
+                    && !GeneralHelper.IsItemLocked(directContainer))
                 {
-                    c.IsInsideSellableContainer = true;
-                    return c;
+                    if (IsRetailPackageContainer(directContainer))
+                    {
+                        c.IsInsideSellableContainer = true;
+                        return c;
+                    }
+                    if (client != null && (client.IsClientBuyingThisItem(directContainer)
+                        || (client.isRequireVariety && client.IsItemInVarietyList(directContainer))))
+                    {
+                        c.IsInsideSellableContainer = true;
+                        return c;
+                    }
                 }
             }
             catch { }
