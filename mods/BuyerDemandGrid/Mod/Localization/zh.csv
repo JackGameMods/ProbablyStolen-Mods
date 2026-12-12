@@ -112,3 +112,6 @@ notify_in_desk,此物品就在初始桌面物品栏中
 notify_in_counter,此物品目前就在后柜台上
 notify_in_showcase,此物品目前就在展示柜中
 notify_in_hidden,此物品目前就在海报暗格中
+cfg_toggle_hotkey,开关面板快捷键
+cfg_toggle_hotkey_desc,手动开启／收合买家需求虚拟物品栏的快捷键（默认 F6，选 None 可停用快捷键避免与其他模组冲突）。
+hotkey_none,无

@@ -112,3 +112,6 @@ notify_in_desk,This item is already in your main desk inventory
 notify_in_counter,This item is already on the back counter
 notify_in_showcase,This item is in your Display Showcase
 notify_in_hidden,This item is in your Behind-Poster Hidden Compartment
+cfg_toggle_hotkey,Toggle Panel Hotkey
+cfg_toggle_hotkey_desc,Hotkey to manually open or hide the Buyer Demand Grid panel (default F6; choose None to disable and avoid conflicts with other mods).
+hotkey_none,None

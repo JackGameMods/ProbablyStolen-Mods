@@ -54,6 +54,53 @@ namespace BuyerDemandGrid
         private static ConfigEntry<bool> _junkFirstEntry;
         private static ConfigEntry<bool> _protectPerfumesEntry;
         private static ConfigEntry<bool> _bellControlsShutterEntry;
+        private static ConfigEntry<string> _toggleHotkeyEntry;
+        private static string _cachedHotkeyName;
+        private static KeyCode _cachedHotkeyCode = KeyCode.F6;
+
+        private static readonly string[] HOTKEY_CHOICES = new string[]
+        {
+            "F6", "F7", "F8", "F9", "F10", "F11", "F12",
+            "F1", "F2", "F3", "F4", "F5",
+            "B", "G", "H", "J", "K", "L", "N", "O", "P", "T", "V", "X", "Z",
+            "Tab", "BackQuote", "None"
+        };
+
+        public static KeyCode ToggleHotkey
+        {
+            get
+            {
+                string raw = (_toggleHotkeyEntry != null && !string.IsNullOrEmpty(_toggleHotkeyEntry.Value))
+                    ? _toggleHotkeyEntry.Value.Trim()
+                    : "F6";
+                if (!string.Equals(raw, _cachedHotkeyName, StringComparison.Ordinal))
+                {
+                    _cachedHotkeyName = raw;
+                    if (string.Equals(raw, "None", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _cachedHotkeyCode = KeyCode.None;
+                    }
+                    else
+                    {
+                        KeyCode parsed;
+                        if (Enum.TryParse<KeyCode>(raw, true, out parsed))
+                            _cachedHotkeyCode = parsed;
+                        else
+                            _cachedHotkeyCode = KeyCode.F6;
+                    }
+                }
+                return _cachedHotkeyCode;
+            }
+        }
+
+        public static string ToggleHotkeyDisplayName
+        {
+            get
+            {
+                KeyCode k = ToggleHotkey;
+                return (k == KeyCode.None) ? L("hotkey_none", "無") : k.ToString();
+            }
+        }
 
         public static bool Enabled
         {
@@ -321,6 +368,10 @@ namespace BuyerDemandGrid
                 _bellControlsShutterEntry = cfg.Define("bell_controls_shutter", true, sec,
                     delegate { return L("cfg_bell_shutter", "鈴鐺連動鐵門開關（開店／打烊）"); },
                     delegate { return L("cfg_bell_shutter_desc", "早晨未開店時按鈴等同拉起鐵門開店；當日客人全數接待完畢後按鈴等同拉下鐵門打烊（同時支援需求欄綠鈴與櫃台原版鈴鐺）。"); }, false);
+                _toggleHotkeyEntry = cfg.Define("toggle_hotkey", "F6", sec,
+                    delegate { return L("cfg_toggle_hotkey", "開關面板快捷鍵"); },
+                    HOTKEY_CHOICES,
+                    delegate { return L("cfg_toggle_hotkey_desc", "手動開啟／收合買家需求虛擬物品欄的快捷鍵（預設 F6，選 None 可停用快捷鍵避免與其他模組衝突）。"); }, false);
             }
         }
 
@@ -1009,8 +1060,9 @@ namespace BuyerDemandGrid
                 return;
             }
 
-            // Toggle hotkey: F6 when not typing in an input field
-            if (Input.GetKeyDown(KeyCode.F6) && !IsTypingInInputField())
+            // Toggle hotkey (configurable in Mod Settings; default F6, None to disable) when not typing in an input field
+            KeyCode toggleKey = ModEntry.ToggleHotkey;
+            if (toggleKey != KeyCode.None && Input.GetKeyDown(toggleKey) && !IsTypingInInputField())
             {
                 TogglePanelVisibility();
             }
