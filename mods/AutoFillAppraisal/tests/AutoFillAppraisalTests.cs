@@ -119,7 +119,7 @@ namespace AutoFillAppraisalTests
             AssertEqual("MOD_ID constant", "auto_fill_appraisal", ModEntry.MOD_ID);
             AssertEqual("Default Enabled == true", true, ModEntry.Enabled);
             AssertEqual("Default UseOptimalQuote == true", true, ModEntry.UseOptimalQuote);
-            AssertEqual("Default UltimateLazyMode == false", false, ModEntry.UltimateLazyMode);
+            AssertEqual("Default UltimateLazyMode == true", true, ModEntry.UltimateLazyMode);
             AssertEqual("Default DoubleClickInspectWithMagnifier == true", true, ModEntry.DoubleClickInspectWithMagnifier);
             AssertEqual("CalculateQuoteValue(null) == 0", 0, ModEntry.CalculateQuoteValue(null));
             AssertEqual("TryUltimateLazyAppraise(null, null) == false", false, ModEntry.TryUltimateLazyAppraise(null, null));
@@ -198,12 +198,13 @@ namespace AutoFillAppraisalTests
                 string id = (string)c["id"];
                 bool hasTag = Convert.ToBoolean(c["hasInspectableTag"]);
                 bool hasContentWin = Convert.ToBoolean(c["hasContentWindow"]);
+                bool canActivate = c.ContainsKey("canActivateSlotItem") && Convert.ToBoolean(c["canActivateSlotItem"]);
                 bool magOwned = Convert.ToBoolean(c["magnifierOwned"]);
                 bool magLocked = Convert.ToBoolean(c["magnifierLocked"]);
                 bool magTrash = Convert.ToBoolean(c["magnifierInTrash"]);
 
                 bool ownsValidMagnifier = magOwned && !magLocked && !magTrash;
-                bool triggers = hasTag && !hasContentWin && ownsValidMagnifier;
+                bool triggers = hasTag && !hasContentWin && !canActivate && ownsValidMagnifier;
 
                 AssertEqual(id + " doubleClickInspect", Convert.ToBoolean(c["expectedTrigger"]), triggers);
             }
@@ -283,6 +284,7 @@ namespace AutoFillAppraisalTests
             bool foundIsEditingGuard = false;
             bool foundOnEstimate = false;
             bool foundInspectableTag = false;
+            bool foundCanActivateGuard = false;
             int singleToggleCallers = 0;
 
             for (int tIdx = 0; tIdx < allModTypes.Count; tIdx++)
@@ -339,6 +341,11 @@ namespace AutoFillAppraisalTests
                             foundInspectableTag = true;
                         }
 
+                        if (m.Name == "TryDoubleClickInspect" && opStr.Contains("GameItem::CanActivateSlotItem"))
+                        {
+                            foundCanActivateGuard = true;
+                        }
+
                         if ((m.Name == "AutoPreselectCigaretteIssue" || m.Name == "AutoPreselectStampIssue" || m.Name == "AutoPreselectInjectorIssue")
                             && opStr.Contains("ModEntry::SelectSingleToggle"))
                         {
@@ -362,6 +369,8 @@ namespace AutoFillAppraisalTests
                 foundOnEstimate, "Missing AppraisalServiceHelper.OnEstimate call");
             AssertTrue("IL: TryDoubleClickInspect checks INSPECTABLE_TAG",
                 foundInspectableTag, "Missing INSPECTABLE_TAG check");
+            AssertTrue("IL: TryDoubleClickInspect yields to CanActivateSlotItem (e.g. owned food_stamp redemption)",
+                foundCanActivateGuard, "Missing CanActivateSlotItem guard");
             AssertEqual("IL: All 3 confront pre-select methods route through SelectSingleToggle", 3, singleToggleCallers);
 
             // Harmony Patch Target & Parameter Name Audit

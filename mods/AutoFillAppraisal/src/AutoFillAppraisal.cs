@@ -17,7 +17,7 @@ namespace AutoFillAppraisal
 
         public static bool Enabled { get { return _enabledEntry == null || _enabledEntry.Value; } }
         public static bool UseOptimalQuote { get { return _useOptimalEntry == null || _useOptimalEntry.Value; } }
-        public static bool UltimateLazyMode { get { return _ultimateLazyEntry != null && _ultimateLazyEntry.Value; } }
+        public static bool UltimateLazyMode { get { return _ultimateLazyEntry == null || _ultimateLazyEntry.Value; } }
         public static bool DoubleClickInspectWithMagnifier { get { return _doubleClickInspectEntry == null || _doubleClickInspectEntry.Value; } }
 
         private static bool IsTraditionalChineseModActive()
@@ -92,7 +92,7 @@ namespace AutoFillAppraisal
                 _useOptimalEntry = cfg.Define("use_optimal_quote", true, sec,
                     delegate { return L("cfg_optimal", "使用最優報價（+5% 滿評級上限）"); },
                     delegate { return L("cfg_optimal_desc", "開啟時填入不影響完美評級的最高金額（標價 × 105%）以最大化鑑定費；關閉時則填入原標價。"); }, false);
-                _ultimateLazyEntry = cfg.Define("ultimate_lazy_mode", false, sec,
+                _ultimateLazyEntry = cfg.Define("ultimate_lazy_mode", true, sec,
                     delegate { return L("cfg_ultimate_lazy", "究極偷懶模式（免開介面直接完成鑑定＋自動預選瑕疵）"); },
                     delegate { return L("cfg_ultimate_lazy_desc", "開啟後，檢視鑑定委託物品時免開面板直接完成鑑定；檢視香菸／郵票／注射器等真偽鑑定對質面板時，也會自動單選預勾正確瑕疵項目。"); }, false);
                 _doubleClickInspectEntry = cfg.Define("double_click_inspect_with_magnifier", true, sec,
@@ -184,13 +184,16 @@ namespace AutoFillAppraisal
             return false;
         }
 
-        public static bool TryDoubleClickInspect(GameItem item)
+        public static bool TryDoubleClickInspect(GameItem item, bool activate)
         {
             if (!Enabled || !DoubleClickInspectWithMagnifier || item == null) return false;
             try
             {
                 if (!item.IsTag("INSPECTABLE_TAG")) return false;
                 if (item.contentWindow != null) return false;
+                if (item.examineWindow != null) return false;
+                if (activate && !MachineHelper.HasCancelAction(item) && item.MayActivateSlotItem() && item.CanActivateSlotItem()) return false;
+                if (item.MayToggleSlotItem() && item.CanToggleSlotItem()) return false;
                 if (!PlayerOwnsMagnifier()) return false;
 
                 InspectionUIManager ui = InspectionUIManager.Instance;
@@ -412,9 +415,9 @@ namespace AutoFillAppraisal
     [HarmonyPatch(typeof(ItemMouseDoubleClickHandler), "ClickAction")]
     public static class Patch_DoubleClickInspect
     {
-        public static bool Prefix(GameItem newItem, bool interact)
+        public static bool Prefix(GameItem newItem, bool interact, bool activate)
         {
-            if (interact && ModEntry.TryDoubleClickInspect(newItem))
+            if (interact && ModEntry.TryDoubleClickInspect(newItem, activate))
             {
                 return false;
             }

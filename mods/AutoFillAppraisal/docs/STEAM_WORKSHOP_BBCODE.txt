@@ -1,14 +1,81 @@
-[h1]Auto Appraisal[/h1]
+[h1]自動鑑定 | Auto Appraisal[/h1]
 
-Automatically pre-fills the appraisal quote whenever you inspect an appraisal commission item—just click submit.
+[b]每次鑑定委託都要拖放大鏡、算價格、手動打字，還要盯著香菸／郵票／注射器找細微瑕疵？[/b]
+現在只要店內持有放大鏡，[b]雙擊物品就能全自動完成鑑定[/b]——預設直接以[b]滿評級 +5% 最高報價[/b]秒結算，真偽對質面板也會[b]自動精準勾選正確瑕疵[/b]！
 
-[h3]Features[/h3]
 [list]
-[*][b]Optimal +5% Perfect Quote:[/b] Pre-fills the highest price (105% of base value) that still achieves Perfect grade so you earn the maximum appraisal fee every time.
-[*][b]Optional Exact Base Value:[/b] Toggle off the +5% cap in mod settings to fill the exact base value instead.
+[*]🌐 內建 [b]繁體中文 / 簡體中文 / English[/b] 三語介面
+[*]💾 [b]不影響存檔[/b]，隨時可安心安裝或移除
+[*]🛡️ 完全通過遊戲安全掃描，無警告視窗
 [/list]
 
-[h3]Languages[/h3]
+[h2]核心特色[/h2]
 [list]
-[*]English, Traditional Chinese, and Simplified Chinese.
+[*][b]⚡ 全自動「究極偷懶模式」（預設開啟）[/b]：
+  — 檢視鑑定委託物品時[b]免開面板直接完成鑑定[/b]，一鍵秒收最高鑑定費。
+  — 開啟[b]香菸／郵票／注射器[/b]等真偽鑑定對質面板時，自動單選預勾正確瑕疵項目（真品不亂勾、多重瑕疵嚴格單選不誤踩複選）。
+  — 若想保留手動確認介面，隨時可在模組設定中關閉此項，改回「打開面板並自動預填金額」。
+[*][b]🔍 持有放大鏡雙擊直接檢視[/b]：只要店內擁有放大鏡，[b]雙擊[/b]鑑定委託品、香菸、郵票、注射器等任何可檢視物品即可直接觸發檢視，無須手動拖曳放大鏡。
+[*][b]💰 最優報價（+5% 完美評級上限）[/b]：預設自動填入不影響完美評級的最高金額（標價 × 105%），最大化每單鑑定費收益；也可於設定切換回原標價。
+[*][b]⚙️ 全功能皆可獨立開關[/b]：總開關、+5% 最優報價、究極偷懶全自動模式、持有放大鏡雙擊檢視皆可在遊戲內模組設定中自由調整。
 [/list]
+
+📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]點此查看作者全系列實用 QoL 模組（一鍵訂閱合集）[/url]
+[url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
+如果喜歡這個模組，歡迎到 GitHub 按一顆 ⭐ Star 支持作者！
+
+[hr][/hr]
+
+[h1]自动鉴定 | Auto Appraisal[/h1]
+
+[b]每次鉴定委托都要拖放大镜、算价格、手动打字，还要盯着香烟／邮票／注射器找细微瑕疵？[/b]
+现在只要店内持有放大镜，[b]双击物品就能全自动完成鉴定[/b]——默认直接以[b]满评级 +5% 最高报价[/b]秒结算，真伪对质面板也会[b]自动精准勾选正确瑕疵[/b]！
+
+[list]
+[*]🌐 内置 [b]简体中文 / 繁體中文 / English[/b] 三语界面
+[*]💾 [b]不影响存档[/b]，随时可安心安装或移除
+[*]🛡️ 完全通过游戏安全扫描，无警告弹窗
+[/list]
+
+[h2]核心特色[/h2]
+[list]
+[*][b]⚡ 全自动「究极偷懒模式」（默认开启）[/b]：
+  — 检视鉴定委托物品时[b]免开面板直接完成鉴定[/b]，一键秒收最高鉴定费。
+  — 打开[b]香烟／邮票／注射器[/b]等真伪鉴定对质面板时，自动单选预勾正确瑕疵项目（真品不乱勾、多重瑕疵严格单选不误踩复选）。
+  — 若想保留手动确认界面，随时可在模组设置中关闭此项，改回「打开面板并自动预填金额」。
+[*][b]🔍 持有放大镜双击直接检视[/b]：只要店内拥有放大镜，[b]双击[/b]鉴定委托品、香烟、邮票、注射器等任何可检视物品即可直接触发检视，无须手动拖拽放大镜。
+[*][b]💰 最优报价（+5% 完美评级上限）[/b]：默认自动填入不影响完美评级的最高金额（标价 × 105%），最大化每单鉴定费收益；也可于设置切换回原标价。
+[*][b]⚙️ 全功能皆可独立开关[/b]：总开关、+5% 最优报价、究极偷懒全自动模式、持有放大镜双击检视皆可在游戏内模组设置中自由调整。
+[/list]
+
+📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]点此查看作者全系列实用 QoL 模组（一键订阅合集）[/url]
+[url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
+如果喜欢这个模组，欢迎到 GitHub 点一颗 ⭐ Star 支持作者！
+
+[hr][/hr]
+
+[h1]Auto Appraisal — Instant Optimal Quotes & Auto Defect Pre-Select[/h1]
+
+[b]Tired of dragging the Magnifier, calculating +5% quotes by hand, and squinting at cigarettes, stamps, and injectors?[/b]
+As long as you own a Magnifier in your store, [b]double-clicking any inspectable item handles everything automatically[/b] — completing appraisal commissions instantly at the [b]maximum +5% Perfect-grade quote[/b], and [b]auto-preselecting the exact defect[/b] on authenticity confront panels!
+
+[list]
+[*]🌐 Built-in [b]English / 繁體中文 / 简体中文[/b] localization
+[*]💾 [b]Save-safe[/b]: safely install or remove at any time
+[*]🛡️ Passes game security checks with zero warnings
+[/list]
+
+[h2]Key Features[/h2]
+[list]
+[*][b]⚡ Full-Auto "Ultimate Lazy Mode" (Enabled by Default)[/b]:
+  — Inspecting an appraisal commission item [b]completes the appraisal immediately without opening the panel[/b], earning the maximum fee in one click.
+  — Opening a confront panel for [b]cigarettes, stamps, or injectors[/b] automatically pre-selects the exact single-choice defect (leaves genuine items clean and strictly selects only one defect when multiple exist).
+  — Prefer reviewing the appraisal panel manually? Simply toggle this off in mod settings to fall back to auto-filling the input box.
+[*][b]🔍 Double-Click to Inspect with Magnifier[/b]: While you own a Magnifier anywhere in your store, [b]double-clicking[/b] any inspectable item (appraisal items, cigarettes, stamps, injectors, etc.) inspects it directly — no manual dragging required.
+[*][b]💰 Optimal +5% Perfect Quote[/b]: Defaults to the highest quote (105% of base value) that still earns Perfect grade so you maximize your appraisal fee every time; switch to exact base value anytime in settings.
+[*][b]⚙️ Fully Configurable[/b]: Master toggle, +5% optimal quote, Ultimate Lazy full-auto mode, and Magnifier double-click inspection can all be toggled independently in mod settings.
+[/list]
+
+📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]Browse all JackGameMods QoL Mods (One-Click Collection)[/url]
+[url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
+If you enjoy this mod, please consider giving the repository a ⭐ Star on GitHub!

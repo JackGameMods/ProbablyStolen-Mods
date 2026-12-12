@@ -35,8 +35,9 @@
     { "id": "MAG-02", "hasInspectableTag": false, "hasContentWindow": false, "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "無 INSPECTABLE_TAG：不攔截雙擊" },
     { "id": "MAG-03", "hasInspectableTag": true,  "hasContentWindow": true,  "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "帶內容視窗的容器物品：優先保留原版雙擊開啟容器行為" },
     { "id": "MAG-04", "hasInspectableTag": true,  "hasContentWindow": false, "magnifierOwned": false, "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "未購買商店展示中的放大鏡：不算持有" },
-    { "id": "MAG-05", "hasInspectableTag": true,  "hasContentWindow": false, "magnifierOwned": true,  "magnifierLocked": true,  "magnifierInTrash": false, "expectedTrigger": false, "note": "上鎖狀態的放大鏡：不可使用" },
-    { "id": "MAG-06", "hasInspectableTag": true,  "hasContentWindow": false, "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": true,  "expectedTrigger": false, "note": "垃圾桶內的放大鏡：不可使用" }
+    { "id": "MAG-05", "hasInspectableTag": true,  "hasContentWindow": false, "canActivateSlotItem": false, "magnifierOwned": true,  "magnifierLocked": true,  "magnifierInTrash": false, "expectedTrigger": false, "note": "上鎖狀態的放大鏡：不可使用" },
+    { "id": "MAG-06", "hasInspectableTag": true,  "hasContentWindow": false, "canActivateSlotItem": false, "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": true,  "expectedTrigger": false, "note": "垃圾桶內的放大鏡：不可使用" },
+    { "id": "MAG-07", "hasInspectableTag": true,  "hasContentWindow": false, "canActivateSlotItem": true,  "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "已購入正版食物券（MayActivateSlotItem/CanActivateSlotItem=true）：優先保留原版雙擊兌換行為" }
   ],
   "confrontPreselectCases": [
     { "id": "CNF-01", "itemType": "cigarette", "fiveOptionMode": true,  "flawIndices": [],        "expectedSelectedIndex": -1, "expectedSelectedCount": 0, "note": "香菸 5 選項模式－無瑕疵（真品）：不勾任何瑕疵" },
