@@ -3,7 +3,7 @@
   <ID>instant_phone_call</ID>
   <Name>快速電話與週期訂購 | Instant Phone &amp; Auto-Order</Name>
   <Author>JackGameMods</Author>
-  <ModVersion>1.2.0</ModVersion>
+  <ModVersion>1.2.1</ModVersion>
   <Description>跳過撥號響鈴、問候開場白與結尾確認廢話，撥打福利社與喬・懷爾德網路直接開啟介面；並為四大批發商新增「週期自動訂購」（依原版冷卻自動定期補貨、支援小／大單一鍵切換、週期中鎖定手動下單並可隨時致電取消）。 | Skips phone ringing, intro greetings, and post-choice closing chatter; opens Commissary and Joe Wild Network directly; and adds Recurring Auto-Orders for all 4 suppliers (auto-reorders on vanilla cooldown, one-click small/large tier switching, disables manual ordering while active, call back anytime to cancel).</Description>
   <GameVersions />
   <Prerequisites />

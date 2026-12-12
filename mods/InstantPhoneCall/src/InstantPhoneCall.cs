@@ -145,6 +145,7 @@ namespace InstantPhoneCall
             if (_harmony == null)
             {
                 _harmony = new Harmony(MOD_ID);
+                _harmony.UnpatchAll(MOD_ID);
                 _harmony.PatchAll(typeof(ModEntry).Assembly);
             }
         }
@@ -408,6 +409,30 @@ namespace InstantPhoneCall
                     store.AddNightLog(msg, "5c6f46");
                 }
             }
+        }
+
+        public static string FormatRecurringStatusText(string currentText, string tag)
+        {
+            string cur = currentText ?? "";
+            if (string.IsNullOrEmpty(tag)) return cur;
+
+            string bracketPrefix = "[" + tag + " ";
+            string exactBracket = "[" + tag + "]";
+            if (cur.StartsWith(bracketPrefix, StringComparison.Ordinal)
+                || cur.StartsWith(exactBracket, StringComparison.Ordinal))
+            {
+                return cur;
+            }
+
+            if (cur.StartsWith("[", StringComparison.Ordinal))
+            {
+                return bracketPrefix + cur.Substring(1);
+            }
+            if (cur.Length > 0)
+            {
+                return exactBracket + " " + cur;
+            }
+            return exactBracket;
         }
 
         public static void RefreshActiveContactElements()
@@ -940,19 +965,7 @@ namespace InstantPhoneCall
                 if (ModEntry.GetRecurringStockType(client) < 0) return;
 
                 string tag = ModEntry.L("status_recurring_tag", "週期");
-                string cur = __instance.statusTMP.text ?? "";
-                if (cur.StartsWith("[", StringComparison.Ordinal))
-                {
-                    __instance.statusTMP.text = "[" + tag + " " + cur.Substring(1);
-                }
-                else if (cur.Length > 0)
-                {
-                    __instance.statusTMP.text = "[" + tag + "] " + cur;
-                }
-                else
-                {
-                    __instance.statusTMP.text = "[" + tag + "]";
-                }
+                __instance.statusTMP.text = ModEntry.FormatRecurringStatusText(__instance.statusTMP.text, tag);
             }
             catch
             {

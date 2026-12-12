@@ -318,6 +318,16 @@ namespace InstantPhoneCallTests
             ModEntry.SetRecurringStockType(stubClient, -1);
             AssertEqual("REC-ALIAS clear returns -1", -1, ModEntry.GetRecurringStockType(stubClient));
             AssertEqual("REC-ALIAS clear leaves existing alias intact", 1, stubClient.alias.Count);
+
+            // Recurring status badge formatting idempotency tests
+            string s1 = ModEntry.FormatRecurringStatusText("[4天后]", "周期");
+            AssertEqual("REC-STATUS-1 bracketed cooldown", "[周期 4天后]", s1);
+            string s1Twice = ModEntry.FormatRecurringStatusText(s1, "周期");
+            AssertEqual("REC-STATUS-2 idempotent on repeated call", "[周期 4天后]", s1Twice);
+            string s2 = ModEntry.FormatRecurringStatusText("Ready", "Auto");
+            AssertEqual("REC-STATUS-3 unbracketed status", "[Auto] Ready", s2);
+            AssertEqual("REC-STATUS-4 idempotent unbracketed", "[Auto] Ready", ModEntry.FormatRecurringStatusText(s2, "Auto"));
+            AssertEqual("REC-STATUS-5 empty string", "[週期]", ModEntry.FormatRecurringStatusText("", "週期"));
         }
 
         private static void CollectAllTypes(IEnumerable<TypeDefinition> types, List<TypeDefinition> outList)

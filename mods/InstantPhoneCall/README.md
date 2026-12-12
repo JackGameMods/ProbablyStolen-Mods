@@ -1,7 +1,7 @@
 # 快速電話與週期訂購 | Instant Phone & Auto-Order
 
 > Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3852826306  
-> Mod ID: `instant_phone_call` | Version: `1.2.0`
+> Mod ID: `instant_phone_call` | Version: `1.2.1`
 
 跳過撥號響鈴、重複開場白與結尾確認廢話，撥打福利社與喬・懷爾德網路直達頁面，並為四大批發商新增**週期自動訂購**功能。
 
