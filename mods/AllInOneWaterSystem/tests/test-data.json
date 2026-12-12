@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "modId": "jackgamemods.all_in_one_water",
-  "targetModVersion": "0.9.7",
+  "targetModVersion": "0.9.8",
   "description": "AllInOneWaterSystem 開發與驗收測試資料集（涵蓋邊界值、歷史回歸與全子系統邊緣測資）",
   "purityTierBoundaries": [
     { "id": "PUR-01", "purity": 10000, "expectedTier": 0, "tierName": "Pure", "expectedHex": "#2EE6FF", "note": "100.00% 純水上限" },
@@ -422,6 +422,8 @@
     "cfg_faucet_purify_enabled", "cfg_faucet_purify_enabled_desc",
     "cfg_faucet_auto_refill", "cfg_faucet_auto_refill_desc",
     "cfg_faucet_filter_cols", "cfg_faucet_filter_cols_desc",
+    "cfg_faucet_auto_eject", "cfg_faucet_auto_eject_desc",
+    "cfg_faucet_auto_receive_hydroreed", "cfg_faucet_auto_receive_hydroreed_desc",
     "cfg_tank_auto_collect", "cfg_tank_auto_collect_desc",
     "cfg_tank_max_capacity_liters", "cfg_tank_max_capacity_liters_desc",
     "cfg_purifier_auto_ship", "cfg_purifier_auto_ship_desc",
@@ -442,6 +444,10 @@
     "cfg_direct_pour", "cfg_direct_pour_desc",
     "cfg_direct_use_supplies", "cfg_direct_use_supplies_desc",
     "panel_uv", "panel_filters", "panel_tablets",
+    "panel_faucet_auto",
+    "faucet_toggle_eject", "faucet_toggle_eject_desc",
+    "faucet_toggle_receive_hydroreed", "faucet_toggle_receive_hydroreed_desc",
+    "btn_sync_filters", "btn_sync_filters_desc",
     "tier_off", "tier_pure", "tier_hq", "tier_base", "tier_ghost", "tier_rust", "tier_gutter", "tier_any_match",
     "panel_auto_receive", "panel_auto_ship",
     "btn_collect_now", "btn_collect_now_desc",

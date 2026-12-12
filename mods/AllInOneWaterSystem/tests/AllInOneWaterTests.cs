@@ -273,6 +273,25 @@ namespace AllInOneWaterSystemTests
             int after3 = ModEntry.SimulateSingleFilterPass(20000, 1, 2, 0.0, 5000, 1, ref dur3);
             AssertEqual("FilterSim: stops when simulated durability hits 0 (20000 -> 10000)", 10000, after3);
             AssertEqual("FilterSim: durability reaches 0", 0, dur3);
+
+            // Auto-eject depleted expendable filters & auto-receive Hydroreed filters (v0.9.8)
+            AssertEqual("AutoEject: depleted hydroreed/standard filter (dur=0, regen=false) -> true",
+                true, ModEntry.ShouldAutoEjectFilter(true, false, 0));
+            AssertEqual("AutoEject: regenerating advanced filter (dur=0, regen=true) -> false (stays to regen)",
+                false, ModEntry.ShouldAutoEjectFilter(true, true, 0));
+            AssertEqual("AutoEject: healthy hydroreed filter (dur=10, regen=false) -> false",
+                false, ModEntry.ShouldAutoEjectFilter(true, false, 10));
+            AssertEqual("AutoEject: disabled toggle -> false",
+                false, ModEntry.ShouldAutoEjectFilter(false, false, 0));
+
+            AssertEqual("AutoReceiveHydroreed: fresh hydroreed_filter (dur=250) -> true",
+                true, ModEntry.ShouldAutoReceiveHydroreedFilter(true, "hydroreed_filter", 250));
+            AssertEqual("AutoReceiveHydroreed: depleted hydroreed_filter (dur=0) -> false",
+                false, ModEntry.ShouldAutoReceiveHydroreedFilter(true, "hydroreed_filter", 0));
+            AssertEqual("AutoReceiveHydroreed: non-hydroreed item (hydroreed_seed) -> false",
+                false, ModEntry.ShouldAutoReceiveHydroreedFilter(true, "hydroreed_seed", 100));
+            AssertEqual("AutoReceiveHydroreed: disabled toggle -> false",
+                false, ModEntry.ShouldAutoReceiveHydroreedFilter(false, "hydroreed_filter", 250));
         }
 
         private static void RunScalePartsTests(Dictionary<string, object> data)

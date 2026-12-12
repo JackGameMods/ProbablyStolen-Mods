@@ -17,6 +17,10 @@ cfg_faucet_auto_refill,Auto-Refill Emptied Bottles from Faucet After Tank Pour
 cfg_faucet_auto_refill_desc,Pouring and emptying a hand container or machine bottle into a Water Tank automatically refills it from your unlocked tap and purifies it.
 cfg_faucet_filter_cols,Faucet Water Filter Grid Columns (Width)
 cfg_faucet_filter_cols_desc,"Expands the faucet water filter grid width (fixed 6 rows tall; each column holds 2 filters. Default 6 cols = 12 filters, up to 12 cols = 24 filters; applies live)."
+cfg_faucet_auto_eject,Auto-Eject Depleted Expendable Filters to Inventory
+cfg_faucet_auto_eject_desc,"Automatically moves depleted (0 durability) non-regenerating filters (e.g. Hydroreed Filters, standard Water Filters) out of the faucet into your inventory (or back counter if full); regenerating Advanced Filters stay mounted."
+cfg_faucet_auto_receive_hydroreed,Auto-Receive Hydroreed Filters from Hydroponics
+cfg_faucet_auto_receive_hydroreed_desc,"Automatically pulls fresh Hydroreed Filters from owned Hydroponic output grids into free slots in the faucet filter grid."
 cfg_tank_auto_collect,Enable Vanilla Water Tank Auto-Receive Window
 cfg_tank_auto_collect_desc,Upgrades all vanilla Water Tanks with a double-click Auto-Receive tier selector (sorted High to Low across all 6 water tiers + Collect Now) without needing a separate item.
 cfg_tank_max_capacity_liters,Water Tank Upgrade Capacity Cap (Liters)
@@ -58,6 +62,13 @@ cfg_direct_use_supplies_desc,Drag a Water Testing Kit or Water Purification Tabl
 panel_uv,UV Filter
 panel_filters,Water Filters
 panel_tablets,Purif. Tablets
+panel_faucet_auto,Auto-Manage
+faucet_toggle_eject,Auto-Eject Spent
+faucet_toggle_eject_desc,"Automatically ejects depleted (0 durability) standard & Hydroreed filters to your inventory (regenerating Advanced Filters stay)"
+faucet_toggle_receive_hydroreed,Auto-Pull Hydroreed
+faucet_toggle_receive_hydroreed_desc,"Automatically receives fresh Hydroreed Filters from owned Hydroponic output slots into the faucet"
+btn_sync_filters,Sync Filters
+btn_sync_filters_desc,"Immediately ejects spent expendable filters and pulls fresh Hydroreed Filters from Hydroponics"
 tier_off,Off
 tier_pure,Pure Water
 tier_hq,High Quality

@@ -17,6 +17,10 @@ cfg_faucet_auto_refill,倒入储水槽清空水瓶后自动从水龙头补水
 cfg_faucet_auto_refill_desc,手持水瓶或机器净水完成倒入储水槽并清空时，自动从已解锁的水龙头补满并套用水龙头净化。
 cfg_faucet_filter_cols,水龙头滤水器格子栏数（宽度）
 cfg_faucet_filter_cols_desc,扩大水龙头滤水器插槽宽度（高度固定 6 格，每栏可放 2 支滤水器；默认 6 栏＝12 支，最高 12 栏＝24 支，调整后即时生效）。
+cfg_faucet_auto_eject,用完的消耗性滤芯自动退回物品栏
+cfg_faucet_auto_eject_desc,水培芦苇滤芯、一般滤水器等不会过夜自回耐久的滤芯耗尽（0 耐久）时，自动移出滤水器槽并退回物品栏（满则放后柜台）；高级自回耐久滤水器保留在槽内。
+cfg_faucet_auto_receive_hydroreed,自动从水耕箱接收水培芦苇滤芯
+cfg_faucet_auto_receive_hydroreed_desc,过夜收成或滤芯槽出现空位时，自动将水耕箱输出格内的新鲜水培芦苇滤芯收入水龙头滤水器槽。
 cfg_tank_auto_collect,启用原生储水槽双击设定与自动接收
 cfg_tank_auto_collect_desc,直接赋予游戏内原生储水槽双击设定视窗（依水质高至低支持 6 种水质自动接收与立即收集按钮），无须额外购买模组水桶。
 cfg_tank_max_capacity_liters,储水槽金属升级容量上限（升）
@@ -58,6 +62,13 @@ cfg_direct_use_supplies_desc,无须先双击点开容器取出试纸或净水锭
 panel_uv,紫外线灯
 panel_filters,滤水器
 panel_tablets,净水药片
+panel_faucet_auto,自动管理
+faucet_toggle_eject,自动退还废芯
+faucet_toggle_eject_desc,耗尽（0 耐久）的一般滤水器与水培芦苇滤芯自动退回物品栏（高级自回耐久滤水器会保留）
+faucet_toggle_receive_hydroreed,自动接收芦苇芯
+faucet_toggle_receive_hydroreed_desc,自动从水耕箱输出格接收新鲜水培芦苇滤芯至水龙头滤水器槽
+btn_sync_filters,立即整理滤芯
+btn_sync_filters_desc,立刻退还耗尽的非自回耐久滤芯，并从水耕箱补入水培芦苇滤芯
 tier_off,关闭
 tier_pure,纯水
 tier_hq,优质水
