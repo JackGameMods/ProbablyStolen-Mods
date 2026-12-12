@@ -75,10 +75,11 @@
 
 
 ======================================================================
-3. English — Steam Web UI "English" Slot
+3. English（預設槽位）— Steam Web UI "English" Slot
+   ※ 標題務必保留「中英雙語」，因為 Steam 預設列表與搜尋會顯示此槽位！
 ======================================================================
 Title:
-Buyer Demand Grid — One-Click Budget Auto-Stock
+買家需求虛擬物品欄 | Buyer Demand Grid
 
 Description:
 [b]Tired of digging through a dozen storage bays every time a buyer walks in?[/b]

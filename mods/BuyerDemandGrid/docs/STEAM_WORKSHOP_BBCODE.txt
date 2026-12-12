@@ -27,6 +27,7 @@
 
 [i]※ 截圖說明：本模組僅新增右側「買家需求欄」面板；展示圖左側的角色立繪與中間交易面板為其他工作坊模組，僅用於示範共存相容效果。[/i]
 
+📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]點此查看作者全系列實用 QoL 模組（一鍵訂閱合集）[/url]
 [url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
 如果喜歡這個模組，歡迎到 GitHub 按一顆 ⭐ Star 支持作者！
 
@@ -61,5 +62,6 @@ This mod opens a sleek [b]Buyer Demand Grid[/b] on the right side of the screen 
 
 [i]Note: This mod only adds the right-side "Buyer Demand Grid" panel. The character portrait and center trade panel shown in screenshots are from other Workshop mods, included to demonstrate compatibility.[/i]
 
+📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]Browse all JackGameMods QoL Mods (One-Click Collection)[/url]
 [url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
 If you enjoy this mod, please consider giving the repository a ⭐ Star on GitHub!
