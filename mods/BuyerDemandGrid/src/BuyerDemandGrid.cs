@@ -3289,6 +3289,14 @@ namespace BuyerDemandGrid
                 return false;
             }
 
+            // Force counter item features (retail markup, perfume, variety, events) to refresh immediately
+            // so GetCounterTotalValue reads the exact final negotiated price before budget rollback check.
+            try
+            {
+                if (PlayerStore.Instance != null) PlayerStore.Instance.RefreshCounterItem();
+            }
+            catch { }
+
             long newTotal = GetCounterTotalValue(entry, client);
             if (useBudget && newTotal > budgetLimit)
             {
@@ -3738,16 +3746,12 @@ namespace BuyerDemandGrid
                     return item.GetNegociatedValue();
                 }
 
-                long baseVal = item.GetCurrentValue(client != null && client.acceptRetailMarkup, true, true, false, 0);
+                // Pass forceMarkup = retail and extraMarketMod = clientExtraPct so GetCurrentValue applies
+                // PlayerStore.retailMarkup (+15% etc.) and client modifiers using the exact vanilla formula.
+                bool retail = (client != null && client.acceptRetailMarkup);
+                long baseVal = item.GetCurrentValue(retail, true, true, retail, clientExtraPct);
                 if (baseVal <= 0) baseVal = item.GetRefreshedValue();
                 if (baseVal <= 0) baseVal = item.GetBaseValue();
-
-                if (clientExtraPct != 0)
-                {
-                    double mult = 1.0 + (clientExtraPct / 100.0);
-                    if (mult < 0.1) mult = 0.1;
-                    baseVal = (long)Math.Round(baseVal * mult);
-                }
 
                 return baseVal > 0 ? baseVal : 0;
             }
