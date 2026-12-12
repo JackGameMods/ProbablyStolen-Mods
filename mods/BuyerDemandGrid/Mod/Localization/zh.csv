@@ -30,7 +30,7 @@ status_waiting,等待买家上门（可按铃铛叫下一位）
 btn_auto_stock,上货
 btn_junk_on,清仓
 btn_junk_off,高价
-sort_density,低坪效
+sort_density,清空间
 status_empty_short,无符合库存
 status_count_short,共 {0} 件（中键锁定）
 notify_mode_junk,上货模式：低性价比优先（先卖占空间低价垃圾）
@@ -100,11 +100,15 @@ cfg_bell_shutter,铃铛联动铁门开关（开店／打烊）
 cfg_bell_shutter_desc,早晨未开店时按铃等同拉起铁门开店；当日客人全数接待完毕后按铃等同拉下铁门打烊（同时支持需求栏绿铃与柜台原版铃铛）。
 tip_bell_open_shutter,按铃拉起铁门开店
 tip_bell_close_shutter,今日已无客人：按铃拉下铁门打烊
-cfg_market_filter,市价筛选 (0=全部 1=涨价 2=不折 3=打折)
-cfg_market_filter_desc,筛选目前受市场事件涨价或打折影响的商品（0=全部 1=仅涨价 2=排除打折 3=仅打折）。
+cfg_market_filter,市价筛选 (0=全部 1=涨价 2=不降 3=降价)
+cfg_market_filter_desc,筛选目前受市场事件涨价或降价影响的商品（0=全部 1=仅涨价 2=排除降价 3=仅降价）。
 flt_market_all,市价
 flt_market_surge,涨价↑
-flt_market_nodisc,不折
-flt_market_disc,打折↓
-tip_market_flt,市价筛选：循环切换 全部 / 仅涨价↑ / 排除打折(不折) / 仅打折↓
+flt_market_nodisc,不降
+flt_market_disc,降价↓
+tip_market_flt,市价筛选：循环切换 全部 / 仅涨价↑ / 排除降价(不降) / 仅降价↓
 lbl_client_page_raw,客货 {0}
+notify_in_desk,此物品就在初始桌面物品栏中
+notify_in_counter,此物品目前就在后柜台上
+notify_in_showcase,此物品目前就在展示柜中
+notify_in_hidden,此物品目前就在海报暗格中

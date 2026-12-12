@@ -108,3 +108,7 @@ flt_market_nodisc,NoDn
 flt_market_disc,Dn↓
 tip_market_flt,Market Price Filter: cycle All / Surge Only (Up↑) / Exclude Discounted (NoDn) / Discounted Only (Dn↓)
 lbl_client_page_raw,Page {0}
+notify_in_desk,This item is already in your main desk inventory
+notify_in_counter,This item is already on the back counter
+notify_in_showcase,This item is in your Display Showcase
+notify_in_hidden,This item is in your Behind-Poster Hidden Compartment

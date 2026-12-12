@@ -297,13 +297,13 @@ namespace BuyerDemandGrid
                     delegate { return L("cfg_include_contraband", "包含違禁品"); },
                     delegate { return L("cfg_include_contraband_desc", "是否將違禁品納入列表與自動上貨（仍會自動排除拒收違禁品的客人）。"); }, false);
                 _sortModeEntry = cfg.Define("sort_mode", 0, sec,
-                    delegate { return L("cfg_sort_mode", "預設排序 (0=價高 1=價低 2=來源 3=低坪效)"); },
+                    delegate { return L("cfg_sort_mode", "預設排序 (0=價高 1=價低 2=來源 3=清空間)"); },
                     0, 3,
                     delegate { return L("cfg_sort_mode_desc", "虛擬物品欄的預設排序方式。"); }, false);
                 _marketFilterEntry = cfg.Define("market_filter_mode", 0, sec,
-                    delegate { return L("cfg_market_filter", "市價篩選 (0=全部 1=漲價 2=不折 3=打折)"); },
+                    delegate { return L("cfg_market_filter", "市價篩選 (0=全部 1=漲價 2=不降 3=降價)"); },
                     0, 3,
-                    delegate { return L("cfg_market_filter_desc", "篩選目前受市場事件漲價或打折影響的商品（0=全部 1=僅漲價 2=排除打折 3=僅打折）。"); }, false);
+                    delegate { return L("cfg_market_filter_desc", "篩選目前受市場事件漲價或降價影響的商品（0=全部 1=僅漲價 2=排除降價 3=僅降價）。"); }, false);
                 _uiScaleEntry = cfg.Define("ui_scale", 100, sec,
                     delegate { return L("cfg_ui_scale", "視窗縮放比例 (%)"); },
                     65, 140,
@@ -342,6 +342,7 @@ namespace BuyerDemandGrid
                 _controller.CleanupUI();
                 _controller = null;
             }
+            BuyerDemandGridController.RemoveChineseFontFallback();
             if (_hostObj != null)
             {
                 UnityEngine.Object.Destroy(_hostObj);
@@ -518,6 +519,76 @@ namespace BuyerDemandGrid
             }
             return true;
         }
+    }
+
+    // Block world item & interactable clicks/hovers/drags from passing through our UI panel
+    // (RenderHandler.RaycastElement<T> skips UI elements without TreeNodeRender!)
+    [HarmonyPatch(typeof(ItemMouseHandler), "OnEventUpdate")]
+    public static class Patch_ItemMouseHandler_OnEventUpdate
+    {
+        public static bool Prefix(ref bool __result)
+        {
+            if (BuyerDemandGridController.IsPointerOverPanel())
+            {
+                __result = false;
+                return false;
+            }
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(ItemMouseHandler), "OnEventPress")]
+    public static class Patch_ItemMouseHandler_OnEventPress
+    {
+        public static bool Prefix() { return !BuyerDemandGridController.IsPointerOverPanel(); }
+    }
+
+    [HarmonyPatch(typeof(ItemMouseDoubleClickHandler), "OnEventPress")]
+    public static class Patch_ItemMouseDoubleClickHandler_OnEventPress
+    {
+        public static bool Prefix() { return !BuyerDemandGridController.IsPointerOverPanel(); }
+    }
+
+    [HarmonyPatch(typeof(ItemMouseDragHandler), "OnEventPress")]
+    public static class Patch_ItemMouseDragHandler_OnEventPress
+    {
+        public static bool Prefix() { return !BuyerDemandGridController.IsPointerOverPanel(); }
+    }
+
+    [HarmonyPatch(typeof(ItemContextHandler), "OnEventPress")]
+    public static class Patch_ItemContextHandler_OnEventPress
+    {
+        public static bool Prefix() { return !BuyerDemandGridController.IsPointerOverPanel(); }
+    }
+
+    [HarmonyPatch(typeof(ItemMultiSelectHandler), "OnEventPress")]
+    public static class Patch_ItemMultiSelectHandler_OnEventPress
+    {
+        public static bool Prefix() { return !BuyerDemandGridController.IsPointerOverPanel(); }
+    }
+
+    [HarmonyPatch(typeof(ItemQuickTransferHandler), "OnEventPress")]
+    public static class Patch_ItemQuickTransferHandler_OnEventPress
+    {
+        public static bool Prefix() { return !BuyerDemandGridController.IsPointerOverPanel(); }
+    }
+
+    [HarmonyPatch(typeof(ItemDefaultActivateHandler), "OnEventPress")]
+    public static class Patch_ItemDefaultActivateHandler_OnEventPress
+    {
+        public static bool Prefix() { return !BuyerDemandGridController.IsPointerOverPanel(); }
+    }
+
+    [HarmonyPatch(typeof(ItemSelectHandler), "OnEventPress")]
+    public static class Patch_ItemSelectHandler_OnEventPress
+    {
+        public static bool Prefix() { return !BuyerDemandGridController.IsPointerOverPanel(); }
+    }
+
+    [HarmonyPatch(typeof(SelectableElementHandler), "OnEventPress")]
+    public static class Patch_SelectableElementHandler_OnEventPress
+    {
+        public static bool Prefix() { return !BuyerDemandGridController.IsPointerOverPanel(); }
     }
 
     [HarmonyPatch(typeof(TooltipManager), "SetAndShowTooltip", new Type[] { typeof(string), typeof(Component) })]
@@ -754,15 +825,55 @@ namespace BuyerDemandGrid
         private static Sprite _nextClientSprite;
         private static TMP_FontAsset _cachedFont;
         private static Material _cachedFontMat;
+        private static TMP_FontAsset _registeredFallbackFont;
+        private static BuyerDemandGridController _activeInstance;
         private GridMarqueeSelector _marqueeSelector;
         private RectTransform _gridViewportRt;
         private bool _suppressNextSlotClick;
         private static bool _isPointerOverPanel;
         private static bool _isInternalTooltipHide;
 
+        public static bool IsPointerOverPanel()
+        {
+            if (_isPointerOverPanel) return true;
+            BuyerDemandGridController inst = _activeInstance;
+            if (inst == null || inst._rootObj == null || !inst._rootObj.activeInHierarchy) return false;
+
+            Camera cam = null;
+            try
+            {
+                Canvas c = inst._rootObj.GetComponentInParent<Canvas>();
+                if (c != null && c.renderMode != RenderMode.ScreenSpaceOverlay)
+                {
+                    cam = c.worldCamera;
+                }
+            }
+            catch { }
+
+            Vector2 mp = Input.mousePosition;
+            if (inst._panelObj != null && inst._panelObj.activeInHierarchy && inst._panelRt != null)
+            {
+                if (RectTransformUtility.RectangleContainsScreenPoint(inst._panelRt, mp, cam))
+                    return true;
+            }
+            if (inst._scalePopoverObj != null && inst._scalePopoverObj.activeInHierarchy)
+            {
+                RectTransform prt = inst._scalePopoverObj.GetComponent<RectTransform>();
+                if (prt != null && RectTransformUtility.RectangleContainsScreenPoint(prt, mp, cam))
+                    return true;
+            }
+            if (inst._dockBtnObj != null && inst._dockBtnObj.activeInHierarchy)
+            {
+                RectTransform drt = inst._dockBtnObj.GetComponent<RectTransform>();
+                if (drt != null && RectTransformUtility.RectangleContainsScreenPoint(drt, mp, cam))
+                    return true;
+            }
+            return false;
+        }
+
         public static bool ShouldSuppressWorldItemTooltip()
         {
-            return _isPointerOverPanel;
+            return IsPointerOverPanel();
         }
 
         public static bool IsInternalTooltipHide
@@ -794,6 +905,8 @@ namespace BuyerDemandGrid
         public void CleanupUI()
         {
             HideTooltipSafe();
+            _isPointerOverPanel = false;
+            if (_activeInstance == this) _activeInstance = null;
             if (_rootObj != null)
             {
                 UnityEngine.Object.Destroy(_rootObj);
@@ -803,6 +916,17 @@ namespace BuyerDemandGrid
             _dockBtnObj = null;
             _cellPool.Clear();
             _originMap.Clear();
+        }
+
+        private void OnEnable()
+        {
+            _activeInstance = this;
+        }
+
+        private void OnDestroy()
+        {
+            if (_activeInstance == this) _activeInstance = null;
+            _isPointerOverPanel = false;
         }
 
         private void Update()
@@ -1256,8 +1380,79 @@ namespace BuyerDemandGrid
             return _nextClientSprite;
         }
 
+        internal static void EnsureChineseFontFallback()
+        {
+            try
+            {
+                List<TMP_FontAsset> fallbacks = TMP_Settings.fallbackFontAssets;
+                if (fallbacks == null) return;
+                TMP_FontAsset zhFont = FindChineseFontAsset();
+                if (zhFont == null) return;
+                if (!fallbacks.Contains(zhFont))
+                {
+                    fallbacks.Add(zhFont);
+                    _registeredFallbackFont = zhFont;
+                }
+            }
+            catch { }
+        }
+
+        internal static void RemoveChineseFontFallback()
+        {
+            try
+            {
+                if (_registeredFallbackFont != null)
+                {
+                    List<TMP_FontAsset> fallbacks = TMP_Settings.fallbackFontAssets;
+                    if (fallbacks != null) fallbacks.Remove(_registeredFallbackFont);
+                    _registeredFallbackFont = null;
+                }
+            }
+            catch { }
+        }
+
+        private static TMP_FontAsset FindChineseFontAsset()
+        {
+            try
+            {
+                if (FontLoader.Instance != null && FontLoader.Instance.simplifiedChineseFont != null)
+                    return FontLoader.Instance.simplifiedChineseFont;
+            }
+            catch { }
+            try
+            {
+                FontLoader[] loaders = Resources.FindObjectsOfTypeAll<FontLoader>();
+                if (loaders != null)
+                {
+                    for (int i = 0; i < loaders.Length; i++)
+                    {
+                        if (loaders[i] != null && loaders[i].simplifiedChineseFont != null)
+                            return loaders[i].simplifiedChineseFont;
+                    }
+                }
+            }
+            catch { }
+            try
+            {
+                TMP_FontAsset[] allFonts = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
+                if (allFonts != null)
+                {
+                    for (int i = 0; i < allFonts.Length; i++)
+                    {
+                        TMP_FontAsset f = allFonts[i];
+                        if (f != null && !string.IsNullOrEmpty(f.name)
+                            && f.name.IndexOf("NotoSansSC", StringComparison.OrdinalIgnoreCase) >= 0)
+                            return f;
+                    }
+                }
+            }
+            catch { }
+            return null;
+        }
+
         private static TMP_FontAsset GetGameFont()
         {
+            EnsureChineseFontFallback();
             if (_cachedFont != null && _cachedFontMat != null) return _cachedFont;
             try
             {
@@ -1279,6 +1474,17 @@ namespace BuyerDemandGrid
                 {
                     _cachedFont = TooltipManager._instance.content.font;
                     _cachedFontMat = TooltipManager._instance.content.fontSharedMaterial;
+                    return _cachedFont;
+                }
+            }
+            catch { }
+            try
+            {
+                TMP_FontAsset zh = FindChineseFontAsset();
+                if (zh != null)
+                {
+                    _cachedFont = zh;
+                    _cachedFontMat = zh.material;
                     return _cachedFont;
                 }
             }
@@ -1667,7 +1873,7 @@ namespace BuyerDemandGrid
                 UpdateToggleVisuals();
                 _dirty = true;
             });
-            AttachSimpleTooltip(_fltMarketBtn.gameObject, delegate { return ModEntry.L("tip_market_flt", "市價篩選：循環切換 全部 / 僅漲價↑ / 排除打折(不折) / 僅打折↓"); });
+            AttachSimpleTooltip(_fltMarketBtn.gameObject, delegate { return ModEntry.L("tip_market_flt", "市價篩選：循環切換 全部 / 僅漲價↑ / 排除降價(不降) / 僅降價↓"); });
 
             Image sortBg;
             _sortBtn = CreateButton(filterBar.transform, "SortBtn", ModEntry.L("sort_desc", "價高↓"), 10f,
@@ -2371,12 +2577,12 @@ namespace BuyerDemandGrid
                 }
                 else if (mf == MarketFilterMode.HideDiscount)
                 {
-                    _fltMarketText.text = ModEntry.L("flt_market_nodisc", "不折");
+                    _fltMarketText.text = ModEntry.L("flt_market_nodisc", "不降");
                     SetFilterVisual(_fltMarketBg, _fltMarketText, _fltMarketBar, true, new Color(0.92f, 0.78f, 0.36f, 1f));
                 }
                 else if (mf == MarketFilterMode.DiscountOnly)
                 {
-                    _fltMarketText.text = ModEntry.L("flt_market_disc", "打折↓");
+                    _fltMarketText.text = ModEntry.L("flt_market_disc", "降價↓");
                     SetFilterVisual(_fltMarketBg, _fltMarketText, _fltMarketBar, true, new Color(0.48f, 0.72f, 0.96f, 1f));
                 }
                 else
@@ -2391,7 +2597,7 @@ namespace BuyerDemandGrid
                 SortMode sm = ModEntry.CurrentSortMode;
                 if (sm == SortMode.PriceDesc) _sortBtnText.text = ModEntry.L("sort_desc", "價高↓");
                 else if (sm == SortMode.PriceAsc) _sortBtnText.text = ModEntry.L("sort_asc", "價低↑");
-                else if (sm == SortMode.LowDensity) _sortBtnText.text = ModEntry.L("sort_density", "低坪效");
+                else if (sm == SortMode.LowDensity) _sortBtnText.text = ModEntry.L("sort_density", "清空間");
                 else _sortBtnText.text = ModEntry.L("sort_src", "來源");
             }
         }
@@ -4072,28 +4278,26 @@ namespace BuyerDemandGrid
             GameInventory inv = item.parentInventory;
             if (inv == null) return;
 
-            if (inv == entry.invElement && entry.invWindow != null)
+            // Docked store panels (initial warehouse, back counter, showcase, hidden) are fixed windows (canMove=false).
+            // Never call parameterless PixelWindow.Show() on them — Show() resets anchoredPosition to DockAnchorOffset() (top-left)!
+            if (inv == entry.invElement)
             {
-                entry.invWindow.Show();
-                entry.invWindow.ToFront(true);
+                NotifyUser(ModEntry.L("notify_in_desk", "此物品就在初始桌面物品欄中"));
                 return;
             }
-            if (inv == entry.backInvinvElement && entry.backInvWindow != null)
+            if (inv == entry.backInvinvElement)
             {
-                entry.backInvWindow.Show();
-                entry.backInvWindow.ToFront(true);
+                NotifyUser(ModEntry.L("notify_in_counter", "此物品目前就在後櫃台上"));
                 return;
             }
-            if (inv == entry.showcaseElement && entry.showcaseWindow != null)
+            if (inv == entry.showcaseElement)
             {
-                entry.showcaseWindow.Show();
-                entry.showcaseWindow.ToFront(true);
+                NotifyUser(ModEntry.L("notify_in_showcase", "此物品目前就在展示櫃中"));
                 return;
             }
-            if (inv == entry.hiddenElement && entry.hiddenWindow != null)
+            if (inv == entry.hiddenElement)
             {
-                entry.hiddenWindow.Show();
-                entry.hiddenWindow.ToFront(true);
+                NotifyUser(ModEntry.L("notify_in_hidden", "此物品目前就在海報暗格中"));
                 return;
             }
 
@@ -4104,8 +4308,24 @@ namespace BuyerDemandGrid
                 GameItem container = ancestors[i];
                 if (container != null && container.contentWindow != null)
                 {
-                    container.contentWindow.Show();
-                    container.contentWindow.ToFront(true);
+                    PixelWindow win = container.contentWindow;
+                    if (win.IsVisible())
+                    {
+                        // Already open: ONLY bring to front! Calling Show() again resets anchoredPosition to top-left.
+                        win.ToFront(false);
+                    }
+                    else
+                    {
+                        try
+                        {
+                            string title = container.GetDisplayName(false);
+                            if (!string.IsNullOrEmpty(title)) win.SetTitle(title);
+                        }
+                        catch { }
+                        win.Show(new Vector2(Input.mousePosition.x, Input.mousePosition.y), Vector2.zero, false);
+                        try { container.RestoreContentWindowPosition(); } catch { }
+                        win.ToFront(false);
+                    }
                     return;
                 }
             }
