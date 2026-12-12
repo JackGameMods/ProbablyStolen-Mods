@@ -798,6 +798,7 @@ namespace BuyerDemandGrid
         private TMP_InputField _opacityInput;
         private Image _panelBgImg;
         private Image _headerBgImg;
+        private Image _actionBarBgImg;
         private Image _scrollBgImg;
 
         private Button _autoToggleBtn;
@@ -1804,7 +1805,7 @@ namespace BuyerDemandGrid
             closeBtn.onClick.AddListener(delegate { TogglePanelVisibility(); });
 
             // Budget & Native Action Bar (row 2 — crisp 9-slice beveled pixel buttons + official green Next button!)
-            GameObject actionBar = new GameObject("ActionBar", typeof(RectTransform));
+            GameObject actionBar = new GameObject("ActionBar", typeof(RectTransform), typeof(Image));
             actionBar.transform.SetParent(_panelObj.transform, false);
             RectTransform actRt = actionBar.GetComponent<RectTransform>();
             actRt.anchorMin = new Vector2(0f, 1f);
@@ -1812,24 +1813,32 @@ namespace BuyerDemandGrid
             actRt.pivot = new Vector2(0.5f, 1f);
             actRt.sizeDelta = new Vector2(-10f, 34f);
             actRt.anchoredPosition = new Vector2(0f, -29f);
+            Image actBg = actionBar.GetComponent<Image>();
+            actBg.sprite = GetSolidSprite();
+            actBg.color = new Color(0.18f, 0.185f, 0.205f, 0.78f);
+            actBg.raycastTarget = false;
+            _actionBarBgImg = actBg;
 
-            _budgetText = CreateTMP(actionBar.transform, "BudgetText", "", 10f, new Color(0.84f, 0.84f, 0.80f, 1f), TextAlignmentOptions.Left);
+            _budgetText = CreateTMP(actionBar.transform, "BudgetText", "", 10f, new Color(0.90f, 0.90f, 0.86f, 1f), TextAlignmentOptions.Left);
             RectTransform budRt = _budgetText.GetComponent<RectTransform>();
             budRt.anchorMin = new Vector2(0f, 0f);
             budRt.anchorMax = new Vector2(1f, 1f);
-            budRt.offsetMin = new Vector2(2f, 0f);
+            budRt.offsetMin = new Vector2(5f, 0f);
             budRt.offsetMax = new Vector2(-156f, 0f);
             _budgetText.enableWordWrapping = false;
             _budgetText.overflowMode = TextOverflowModes.Overflow;
             _budgetText.lineSpacing = 1f;
 
-            Color pillTxt = new Color(0.125f, 0.125f, 0.125f, 1f);
+            Color primaryBtnBg = new Color(0.84f, 0.90f, 0.82f, 0.98f);
+            Color primaryBtnTxt = new Color(0.12f, 0.15f, 0.12f, 1f);
+            Color secondaryBtnBg = new Color(0.45f, 0.46f, 0.49f, 0.96f);
+            Color secondaryBtnTxt = new Color(0.90f, 0.90f, 0.88f, 1f);
 
             Image stockBg;
             TextMeshProUGUI stockTxt;
             _autoStockBtn = CreateBevelButton(actionBar.transform, "AutoStockBtn",
                 ModEntry.L("btn_auto_stock", "上貨"),
-                10f, Color.white, pillTxt, out stockBg, out stockTxt);
+                10f, primaryBtnBg, primaryBtnTxt, out stockBg, out stockTxt);
             RectTransform stRt = _autoStockBtn.GetComponent<RectTransform>();
             stRt.anchorMin = new Vector2(1f, 0.5f);
             stRt.anchorMax = new Vector2(1f, 0.5f);
@@ -1843,8 +1852,8 @@ namespace BuyerDemandGrid
             _junkModeBtn = CreateBevelButton(actionBar.transform, "JunkModeBtn",
                 ModEntry.L("btn_junk_off", "高價"),
                 9.5f,
-                new Color(0.55f, 0.55f, 0.55f, 0.96f),
-                new Color(0.88f, 0.88f, 0.86f, 1f),
+                secondaryBtnBg,
+                secondaryBtnTxt,
                 out _junkModeBg,
                 out _junkModeText);
             RectTransform jkRt = _junkModeBtn.GetComponent<RectTransform>();
@@ -1867,7 +1876,7 @@ namespace BuyerDemandGrid
             TextMeshProUGUI retTxt;
             _returnAllBtn = CreateBevelButton(actionBar.transform, "ReturnAllBtn",
                 ModEntry.L("btn_return_all", "取消"),
-                10f, Color.white, pillTxt, out retBg, out retTxt);
+                10f, secondaryBtnBg, secondaryBtnTxt, out retBg, out retTxt);
             RectTransform retRt = _returnAllBtn.GetComponent<RectTransform>();
             retRt.anchorMin = new Vector2(1f, 0.5f);
             retRt.anchorMax = new Vector2(1f, 0.5f);
@@ -2257,8 +2266,9 @@ namespace BuyerDemandGrid
             }
 
             float op = ModEntry.UiOpacityPercent / 100f;
-            if (_panelBgImg != null) _panelBgImg.color = new Color(0.267f, 0.267f, 0.267f, op);
-            if (_headerBgImg != null) _headerBgImg.color = new Color(0.239f, 0.239f, 0.239f, Mathf.Clamp01(op + 0.04f));
+            if (_panelBgImg != null) _panelBgImg.color = new Color(0.24f, 0.245f, 0.26f, Mathf.Clamp01(op + 0.10f));
+            if (_headerBgImg != null) _headerBgImg.color = new Color(0.22f, 0.225f, 0.24f, Mathf.Max(op, 0.86f));
+            if (_actionBarBgImg != null) _actionBarBgImg.color = new Color(0.17f, 0.175f, 0.195f, Mathf.Max(op, 0.78f));
             if (_scrollBgImg != null) _scrollBgImg.color = new Color(0.133f, 0.137f, 0.157f, op);
         }
 
@@ -2847,29 +2857,38 @@ namespace BuyerDemandGrid
             iconImg.preserveAspect = true;
             iconImg.raycastTarget = false;
 
-            // Subtle compact price text at bottom-right (no heavy black strip)
-            TextMeshProUGUI priceTxt = CreateTMP(cell.transform, "Price", "", 8.5f, new Color(0.86f, 0.84f, 0.72f, 0.95f), TextAlignmentOptions.BottomRight);
+            // Subtle compact price text at bottom-right with crisp drop shadow
+            TextMeshProUGUI priceTxt = CreateTMP(cell.transform, "Price", "", 8.5f, new Color(0.90f, 0.88f, 0.76f, 0.98f), TextAlignmentOptions.BottomRight);
             RectTransform prt = priceTxt.GetComponent<RectTransform>();
             prt.anchorMin = new Vector2(0f, 0f);
             prt.anchorMax = new Vector2(1f, 0.34f);
-            prt.offsetMin = new Vector2(2f, 1f);
-            prt.offsetMax = new Vector2(-2f, 0f);
+            prt.offsetMin = new Vector2(3f, 2f);
+            prt.offsetMax = new Vector2(-3f, 0f);
+            Shadow pSh = priceTxt.gameObject.AddComponent<Shadow>();
+            pSh.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            pSh.effectDistance = new Vector2(1f, -1f);
 
-            // Stack count (top-right)
-            TextMeshProUGUI countTxt = CreateTMP(cell.transform, "Count", "", 8.5f, new Color(0.92f, 0.92f, 0.90f, 1f), TextAlignmentOptions.TopRight);
+            // Stack count (top-right) with crisp drop shadow
+            TextMeshProUGUI countTxt = CreateTMP(cell.transform, "Count", "", 8.5f, new Color(0.95f, 0.95f, 0.92f, 1f), TextAlignmentOptions.TopRight);
             RectTransform crt = countTxt.GetComponent<RectTransform>();
             crt.anchorMin = new Vector2(0.45f, 0.65f);
             crt.anchorMax = new Vector2(1f, 1f);
             crt.offsetMin = Vector2.zero;
-            crt.offsetMax = new Vector2(-2f, -1f);
+            crt.offsetMax = new Vector2(-3f, -2f);
+            Shadow cSh = countTxt.gameObject.AddComponent<Shadow>();
+            cSh.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            cSh.effectDistance = new Vector2(1f, -1f);
 
             // Subtle counter/pin badge (top-left)
             TextMeshProUGUI badgeTxt = CreateTMP(cell.transform, "Badge", "", 8.5f, new Color(0.48f, 0.86f, 0.60f, 1f), TextAlignmentOptions.TopLeft);
             RectTransform brt = badgeTxt.GetComponent<RectTransform>();
             brt.anchorMin = new Vector2(0f, 0.65f);
             brt.anchorMax = new Vector2(0.55f, 1f);
-            brt.offsetMin = new Vector2(2f, 0f);
-            brt.offsetMax = Vector2.zero;
+            brt.offsetMin = new Vector2(3f, 0f);
+            brt.offsetMax = new Vector2(0f, -2f);
+            Shadow bSh = badgeTxt.gameObject.AddComponent<Shadow>();
+            bSh.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            bSh.effectDistance = new Vector2(1f, -1f);
 
             VirtualSlotHandler handler = cell.AddComponent<VirtualSlotHandler>();
             handler.Controller = this;
@@ -2920,11 +2939,28 @@ namespace BuyerDemandGrid
 
             h.CountText.text = (group.TotalUnits > 1) ? ("x" + group.TotalUnits) : "";
 
-            // Exact vanilla cell tone (#2C2D33 scaled by configured window opacity)
+            // Subtle status-tinted cell backgrounds (emerald on-counter, crimson contraband/risk, amber stolen, violet fake)
             float cellAlpha = opPct / 100f;
-            h.DefaultBgColor = group.OnCounter
-                ? new Color(0.18f, 0.25f, 0.20f, Mathf.Clamp01(cellAlpha + 0.05f))
-                : new Color(0.173f, 0.176f, 0.200f, cellAlpha);
+            if (group.OnCounter)
+            {
+                h.DefaultBgColor = new Color(0.15f, 0.30f, 0.19f, Mathf.Clamp01(cellAlpha + 0.16f));
+            }
+            else if (group.IsContraband || group.WillBeExposed || group.IsRepRisk)
+            {
+                h.DefaultBgColor = new Color(0.32f, 0.15f, 0.16f, Mathf.Clamp01(cellAlpha + 0.16f));
+            }
+            else if (group.IsStolen)
+            {
+                h.DefaultBgColor = new Color(0.35f, 0.25f, 0.12f, Mathf.Clamp01(cellAlpha + 0.18f));
+            }
+            else if (group.HasFakeLabel)
+            {
+                h.DefaultBgColor = new Color(0.24f, 0.18f, 0.31f, Mathf.Clamp01(cellAlpha + 0.12f));
+            }
+            else
+            {
+                h.DefaultBgColor = new Color(0.165f, 0.170f, 0.195f, cellAlpha);
+            }
             h.BgImage.color = h.DefaultBgColor;
 
             if (group.OnCounter)
