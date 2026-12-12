@@ -3432,11 +3432,10 @@ namespace BuyerDemandGrid
                 if (forAutoStock && isPinned) continue;
 
                 bool isContraband = IsActiveContraband(item);
-                if (client.noAcceptingContraband && isContraband) continue;
-                if (forAutoStock && isSecurityClient && (isContraband || ContainsContrabandInside(item))) continue;
-                if (!onCounter && isContraband && !ModEntry.IncludeContraband) continue;
-
                 bool isStolen = StolenHelper.IsStolenItem(item);
+                if (client.noAcceptingContraband && isContraband) continue;
+                if (!onCounter && isSecurityClient && (isContraband || isStolen || ContainsContrabandOrStolenInside(item))) continue;
+                if (!onCounter && isContraband && !ModEntry.IncludeContraband) continue;
                 if (!onCounter && isStolen && !ModEntry.IncludeStolen) continue;
 
                 MarketFilterMode marketFlt = ModEntry.CurrentMarketFilter;
@@ -3968,12 +3967,26 @@ namespace BuyerDemandGrid
                 if (client.isSecurity) return true;
                 if (client.IsFaction(StoreClient.FACTION_SECURITY)) return true;
                 if (client.clientFaction == StoreClient.FACTION_SECURITY) return true;
+                if (client.IsTag("SECURITY")) return true;
+                string cid = client.identifier;
+                if (!string.IsNullOrEmpty(cid))
+                {
+                    if (cid.IndexOf("security", StringComparison.OrdinalIgnoreCase) >= 0
+                        || cid.IndexOf("officer", StringComparison.OrdinalIgnoreCase) >= 0
+                        || cid.IndexOf("officier", StringComparison.OrdinalIgnoreCase) >= 0
+                        || cid.IndexOf("secRequisition", StringComparison.OrdinalIgnoreCase) >= 0
+                        || cid.IndexOf("secSurplus", StringComparison.OrdinalIgnoreCase) >= 0
+                        || cid.IndexOf("secLeader", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        return true;
+                    }
+                }
             }
             catch { }
             return false;
         }
 
-        private static bool ContainsContrabandInside(GameItem item)
+        private static bool ContainsContrabandOrStolenInside(GameItem item)
         {
             if (item == null || item.contentWindow == null || GeneralHelper.IsItemLocked(item)) return false;
             try
@@ -3984,7 +3997,7 @@ namespace BuyerDemandGrid
                     for (int i = 0; i < inner.Count; i++)
                     {
                         GameItem child = inner[i];
-                        if (child != null && child != item && IsActiveContraband(child))
+                        if (child != null && child != item && (IsActiveContraband(child) || StolenHelper.IsStolenItem(child)))
                             return true;
                     }
                 }
@@ -3997,7 +4010,9 @@ namespace BuyerDemandGrid
         {
             if (item == null) return false;
             if (ContrabandHelper.IsContraband(item)) return true;
-            if (!item.IsTag("CONTRABAND_ITEM_TAG")) return false;
+            if (item.IsTag("CONTRABAND_ITEM_TAG")) return true;
+            if (item.HaveType("CONTRABAND") || item.HaveType("RESTRICTED_1") || item.HaveType("RESTRICTED_2") || item.HaveType("RESTRICTED_3"))
+                return true;
             int lvl = ContrabandHelper.GetContrabandLevelInInt(item);
             return lvl > 0;
         }
