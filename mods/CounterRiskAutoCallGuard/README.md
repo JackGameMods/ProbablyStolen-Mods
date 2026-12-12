@@ -1,4 +1,4 @@
-# 櫃檯風險物暫停自動叫客 | Counter Risk Auto-Call Guard
+# 櫃檯防抄家：贓物暫停自動叫客 | Anti-Raid Auto-Call Guard
 
 > **Author**: `JackGameMods`  
 > **Version**: `1.0.0`  

@@ -1,16 +1,20 @@
-[h1]Counter Risk Auto-Call Guard[/h1]
+[h1]Anti-Raid Auto-Call Guard (Counter Risk Guard)[/h1]
 
-Prevents accidental inspector busts when using Auto-Call Next Customer.
+Never get busted by an inspector because Auto-Call brought in the next customer while stolen goods or contraband were still sitting on your counter!
 
 [h3]Features[/h3]
 [list]
-[*][b]Automatic Risk Check on Departure:[/b] Whenever a customer leaves, checks both front and back counters for leftover stolen goods or contraband.
-[*][b]Inspects Unlocked Containers:[/b] Also checks inside unlocked boxes or bottles left on the counter (ignores locked containers and Smuggler Bays).
-[*][b]Pauses Auto-Call & Notifies:[/b] Automatically turns off auto-call for the next customer and pops a reminder so you can stash risky items safely first.
-[*]Separate toggles for stolen goods, contraband, and unlocked container inspection.
+[*][b]Automatic Counter Risk Scan:[/b] Whenever a customer leaves, automatically checks both front and back counters for leftover stolen goods or contraband.
+[*][b]Inspects Unlocked Containers:[/b] Also detects risky items inside unlocked boxes or bottles left on the counter (safely ignores locked crates and Smuggler Bays).
+[*][b]Instant Auto-Call Pause & Alert:[/b] Automatically pauses Auto-Call Next Customer and displays a clear warning so you can stash risky items before an inspector walks in.
+[*][b]Customizable Toggles:[/b] Independently toggle checks for stolen goods, contraband, and unlocked containers in Mod Settings.
 [/list]
 
 [h3]Languages[/h3]
 [list]
-[*]English, Traditional Chinese, and Simplified Chinese.
+[*]English, Traditional Chinese (繁體中文), and Simplified Chinese (简体中文).
 [/list]
+
+📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]Browse all JackGameMods QoL Mods (One-Click Collection)[/url]
+[url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
+If you enjoy this mod, please consider giving the repository a ⭐ Star on GitHub!
