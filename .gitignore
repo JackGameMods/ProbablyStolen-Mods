@@ -12,12 +12,13 @@ dist/
 mods/*/dist/
 *.vdf
 
-# Never commit copyrighted game assemblies
+# Never commit copyrighted game assemblies or full derived game script tables
 Managed/
 *Assembly-CSharp*.dll
 *UnityEngine*.dll
 0Harmony.dll
 DseCecil.dll
+mods/TraditionalChineseTW/Mod/data/zh_tw_tables.tsv
 
 # IDE / OS
 .vs/
