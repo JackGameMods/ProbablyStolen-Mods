@@ -11,7 +11,7 @@ cfg_include_stolen,包含贓物
 cfg_include_stolen_desc,是否將帶有贓物熱度的物品納入列表與自動上貨。
 cfg_include_contraband,包含違禁品
 cfg_include_contraband_desc,是否將違禁品納入列表與自動上貨（仍會自動排除拒收違禁品的客人）。
-cfg_sort_mode,預設排序 (0=價高 1=價低 2=來源)
+cfg_sort_mode,預設排序 (0=價高 1=價低 2=來源 3=清空間)
 cfg_sort_mode_desc,虛擬物品欄的預設排序方式。
 cfg_ui_scale,視窗縮放比例 (%)
 cfg_ui_scale_desc,虛擬物品欄視窗的縮放百分比（也可直接點擊視窗左上角縮放按鈕切換）。
@@ -47,7 +47,7 @@ lbl_opacity,不透明
 cfg_ui_opacity,視窗不透明度 (%)
 cfg_ui_opacity_desc,視窗與格網背景的不透明度百分比（預設 30%，呈現半透明質感）。
 btn_apply,套用
-tip_zoom_btn,視窗縮放（點擊輸入百分比並套用）
+tip_zoom_btn,視窗設定：縮放比例、不透明度與重設位置
 tip_auto_btn,切換視窗顯示模式：自動（買家來才開）/ 固定（常駐不關）/ 手動（F6）
 tip_stock_btn,依客人剩餘預算自動上貨到櫃台
 tip_junk_btn,切換自動上貨策略：高價優先 / 清倉（先賣佔空間低價垃圾）
@@ -115,3 +115,23 @@ notify_in_hidden,此物品目前就在海報暗格中
 cfg_toggle_hotkey,開關面板快捷鍵
 cfg_toggle_hotkey_desc,手動開啟／收合買家需求虛擬物品欄的快捷鍵（預設 F6，選 None 可停用快捷鍵避免與其他模組衝突）。
 hotkey_none,無
+cfg_adaptive_height,視窗高度依商品數量自動伸縮
+cfg_adaptive_height_desc,開啟後等待買家或商品列數較少時自動收短視窗高度，減少遮擋右側店面；關閉則維持固定高度。
+cfg_panel_pos_x,視窗水平位置偏移 (X)
+cfg_panel_pos_x_desc,視窗右上角相對於畫面右緣的水平偏移（可直接拖曳標題列調整，雙擊標題列重設）。
+cfg_panel_pos_y,視窗垂直位置偏移 (Y)
+cfg_panel_pos_y_desc,視窗右上角相對於畫面頂端的垂直偏移（可直接拖曳標題列調整，雙擊標題列重設）。
+tip_auto_btn_fmt,切換視窗顯示模式：自動（買家來才開）/ 固定（常駐不關）/ 手動（{0}）
+tip_sort_btn,切換格網排序：價高↓ / 價低↑ / 來源 / 清空間（單格低價優先）
+tip_flt_showcase,切換是否納入展示櫃商品（預設關閉避免誤賣）
+tip_flt_smuggler,切換是否納入暗格儲藏區與海報密室物品
+tip_flt_stolen,切換是否納入帶有贓物熱度的物品
+tip_flt_contraband,切換是否納入違禁品（仍會自動排除拒收違禁品的客人）
+btn_reset_pos,重設視窗位置
+notify_pos_reset,已重設買家需求欄視窗位置
+lbl_no_buyer,目前無買家
+tip_protected_perfume,★ 功能香水自動保護（自動上貨已略過，可在設定關閉）
+tip_locked_item,★ 已鎖定（自動上貨已略過，中鍵可解除）
+tip_market_surge,市場事件：漲價 +{0}%
+tip_market_disc,市場事件：降價 {0}%
+tip_density_suffix,（{0}格 · {1}₡/格）

@@ -11,7 +11,7 @@ cfg_include_stolen,Include Stolen Items
 cfg_include_stolen_desc,Include stolen items in the grid and auto-stock.
 cfg_include_contraband,Include Contraband Items
 cfg_include_contraband_desc,Include contraband items in the grid and auto-stock (buyers refusing contraband are always respected).
-cfg_sort_mode,Default Sort (0=High 1=Low 2=Source)
+cfg_sort_mode,Default Sort (0=High 1=Low 2=Source 3=Low$/Cell)
 cfg_sort_mode_desc,Default sorting mode for the virtual inventory grid.
 cfg_ui_scale,Window Scale (%)
 cfg_ui_scale_desc,Scale percentage of the virtual inventory window (can also click the top-left scale button).
@@ -47,7 +47,7 @@ lbl_opacity,Opacity
 cfg_ui_opacity,Window Opacity (%)
 cfg_ui_opacity_desc,Background opacity percentage for the window and grid (default 30% for a sleek translucent look).
 btn_apply,Apply
-tip_zoom_btn,Window Scale (click to enter % and apply)
+tip_zoom_btn,Window Settings: Scale %, Opacity %, and Reset Position
 tip_auto_btn,Cycle window mode: Auto (buyer arrives) / Pinned (always open) / Manual (F6)
 tip_stock_btn,Auto-stock items within buyer's remaining budget
 tip_junk_btn,Toggle Auto-Stock strategy: Best Value / Junk First
@@ -115,3 +115,23 @@ notify_in_hidden,This item is in your Behind-Poster Hidden Compartment
 cfg_toggle_hotkey,Toggle Panel Hotkey
 cfg_toggle_hotkey_desc,Hotkey to manually open or hide the Buyer Demand Grid panel (default F6; choose None to disable and avoid conflicts with other mods).
 hotkey_none,None
+cfg_adaptive_height,Adaptive Window Height by Item Count
+cfg_adaptive_height_desc,Automatically shrink window height when waiting for a buyer or when few rows are shown; disable to keep full height.
+cfg_panel_pos_x,Window Position X Offset
+cfg_panel_pos_x_desc,Horizontal offset of top-right corner from right screen edge (drag header to move, double-click header to reset).
+cfg_panel_pos_y,Window Position Y Offset
+cfg_panel_pos_y_desc,Vertical offset of top-right corner from top screen edge (drag header to move, double-click header to reset).
+tip_auto_btn_fmt,Cycle window mode: Auto (buyer arrives) / Pinned (always open) / Manual ({0})
+tip_sort_btn,Cycle grid sort: Price↓ / Price↑ / Source / Low$/Cell (lowest value per slot)
+tip_flt_showcase,Toggle Display Showcase items (off by default to protect display items)
+tip_flt_smuggler,Toggle Smuggler Bays and Behind-Poster hidden compartment items
+tip_flt_stolen,Toggle items carrying stolen heat
+tip_flt_contraband,Toggle contraband items (buyers refusing contraband are always respected)
+btn_reset_pos,Reset Position
+notify_pos_reset,Buyer Demand Grid window position reset
+lbl_no_buyer,No Buyer
+tip_protected_perfume,★ Functional perfume auto-protected (skipped by Auto-Stock; toggle in Settings)
+tip_locked_item,★ Locked (skipped by Auto-Stock; MMB to unlock)
+tip_market_surge,Market Event: Surge +{0}%
+tip_market_disc,Market Event: Discount {0}%
+tip_density_suffix," ({0} cells · {1}₡/cell)"

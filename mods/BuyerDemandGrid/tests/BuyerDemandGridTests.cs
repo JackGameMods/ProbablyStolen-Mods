@@ -233,6 +233,84 @@ namespace BuyerDemandGridTests
                 "Pinned star badge must render on stolen/contraband cells and functional perfumes must be protected by default."
             );
 
+            // ------------------------------------------------------------------
+            // T13: Bug Fix — Market filter must read StoreEventManager.GetActiveEventsForPricing()
+            // ------------------------------------------------------------------
+            Assert(
+                _srcText.Contains("GetActiveEventsForPricing()")
+                && _srcText.Contains("ev.negociationDatas")
+                && !_srcText.Contains("f.GetValueStage() == ItemFeature.ValueStage.Market"),
+                "T13_MarketFilterReadsActiveStoreEvents",
+                "Off-counter market event filter must read StoreEventManager.GetActiveEventsForPricing() instead of non-event ValueStage.Market features."
+            );
+
+            // ------------------------------------------------------------------
+            // T14: Bug Fix — Off-counter pricing maps perfumeInfluence enum, omits buyPriceModifier, tracks Bargain & perks
+            // ------------------------------------------------------------------
+            Assert(
+                _srcText.Contains("NeuroActivePerfumeSelling()")
+                && _srcText.Contains("PheromonePerfumeSelling()")
+                && _srcText.Contains("Pourboire()")
+                && _srcText.Contains("AddictionSellPenalty()")
+                && _srcText.Contains("AwfulNegotiatorSellPenalty()")
+                && _srcText.Contains("ApplyOwnedItemFeature")
+                && _srcText.Contains("IsCurrentClientAcceptMarkup()")
+                && !_srcText.Contains("extraPct += client.buyPriceModifier")
+                && !_srcText.Contains("extraPct += client.perfumeInfluence"),
+                "T14_ExactOffCounterPricingAndBargainTracking",
+                "EstimateSellPrice must map perfumeInfluence (1/2) to vanilla ItemFeatures, omit buyPriceModifier, and include Bargain & counter perks."
+            );
+
+            // ------------------------------------------------------------------
+            // T15: Bug Fix — ToggleHotkey works even when no buyer is at counter
+            // ------------------------------------------------------------------
+            int hotkeyIdx = _srcText.IndexOf("Input.GetKeyDown(toggleKey)", StringComparison.Ordinal);
+            int showRootReturnIdx = _srcText.IndexOf("if (!showRoot)", StringComparison.Ordinal);
+            Assert(
+                hotkeyIdx > 0 && showRootReturnIdx > 0 && hotkeyIdx < showRootReturnIdx,
+                "T15_ToggleHotkeyRunsBeforeNoBuyerEarlyReturn",
+                "ToggleHotkey check must execute before `if (!showRoot) return;` so F6 can open the panel when no buyer is present."
+            );
+
+            // ------------------------------------------------------------------
+            // T16: Bug Fix — Scene visibility guard & pinned/sales-jug protection on Cancel
+            // ------------------------------------------------------------------
+            Assert(
+                _srcText.Contains("EvaluateSceneVisibility(")
+                && _srcText.Contains("isShootingMode")
+                && _srcText.Contains("jgm_sales_jug")
+                && _srcText.Contains("if (ItemPinHelper.IsPinned(item)) return false;"),
+                "T16_SceneVisibilityAndCounterProtection",
+                "Must gate panel on scene visibility (shooting/magnifying/outside/closed) and exclude vanilla-pinned items & jgm_sales_jug from counter buy/return."
+            );
+
+            // ------------------------------------------------------------------
+            // T17: Bug Fix — Frame-scoped marquee click suppression, OnDisable cleanup & TryAcceptAll partial-transfer refresh
+            // ------------------------------------------------------------------
+            Assert(
+                _srcText.Contains("_suppressSlotClickFrame == Time.frameCount")
+                && !_srcText.Contains("_suppressNextSlotClick")
+                && _srcText.Contains("private void OnDisable()")
+                && _srcText.Contains("if (__state > 0 && __result < __state)"),
+                "T17_MarqueeCleanupAndPartialTransferRefresh",
+                "Marquee click suppression must be frame-scoped, GridMarqueeSelector must clean up on OnDisable, and TryAcceptAll must refresh on partial transfers."
+            );
+
+            // ------------------------------------------------------------------
+            // T18: UI/UX — Dedicated budget bar + progress bar, scrollbar, hover feedback, clamp & source-separated grouping
+            // ------------------------------------------------------------------
+            Assert(
+                _srcText.Contains("BudgetProgressFill")
+                && _srcText.Contains("GridScrollbar")
+                && _srcText.Contains("ClampPanelToParent()")
+                && _srcText.Contains("UpdateAdaptiveHeight(")
+                && _srcText.Contains("MarketBadgeText")
+                && _srcText.Contains("RefreshVisualState()")
+                && _srcText.Contains("+ \"|\" + (it.SourceLabel ?? \"\")"),
+                "T18_UiLayoutErgonomicsAndSourceGrouping",
+                "Must include dedicated budget progress bar, grid scrollbar, screen clamping, adaptive height, market badge, hover highlight, and source-separated grouping."
+            );
+
             Console.WriteLine(string.Format("\nSummary: {0} passed, {1} failed.", _passed, _failed));
             return _failed == 0 ? 0 : 1;
         }

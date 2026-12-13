@@ -54,9 +54,18 @@ namespace BuyerDemandGrid
         private static ConfigEntry<bool> _junkFirstEntry;
         private static ConfigEntry<bool> _protectPerfumesEntry;
         private static ConfigEntry<bool> _bellControlsShutterEntry;
+        private static ConfigEntry<bool> _adaptiveHeightEntry;
+        private static ConfigEntry<int> _panelPosXEntry;
+        private static ConfigEntry<int> _panelPosYEntry;
         private static ConfigEntry<string> _toggleHotkeyEntry;
         private static string _cachedHotkeyName;
         private static KeyCode _cachedHotkeyCode = KeyCode.F6;
+        private static bool _tcModCacheValid;
+        private static bool _tcModActiveCached;
+        private static float _tcModCacheExpireTime;
+
+        public const int DEFAULT_PANEL_POS_X = -12;
+        public const int DEFAULT_PANEL_POS_Y = -52;
 
         private static readonly string[] HOTKEY_CHOICES = new string[]
         {
@@ -255,21 +264,80 @@ namespace BuyerDemandGrid
             set { if (_bellControlsShutterEntry != null) { _bellControlsShutterEntry.Set(value); SaveConfigSafe(); } }
         }
 
+        public static bool AdaptiveHeight
+        {
+            get { return _adaptiveHeightEntry == null || _adaptiveHeightEntry.Value; }
+            set { if (_adaptiveHeightEntry != null) { _adaptiveHeightEntry.Set(value); SaveConfigSafe(); } }
+        }
+
+        public static int PanelPosX
+        {
+            get { return (_panelPosXEntry != null) ? _panelPosXEntry.Value : DEFAULT_PANEL_POS_X; }
+            set
+            {
+                if (value < -1920) value = -1920;
+                if (value > 1920) value = 1920;
+                if (_panelPosXEntry != null) { _panelPosXEntry.Set(value); SaveConfigSafe(); }
+            }
+        }
+
+        public static int PanelPosY
+        {
+            get { return (_panelPosYEntry != null) ? _panelPosYEntry.Value : DEFAULT_PANEL_POS_Y; }
+            set
+            {
+                if (value < -1080) value = -1080;
+                if (value > 1080) value = 1080;
+                if (_panelPosYEntry != null) { _panelPosYEntry.Set(value); SaveConfigSafe(); }
+            }
+        }
+
+        public static void SetPanelPosition(int x, int y)
+        {
+            if (x < -1920) x = -1920;
+            if (x > 1920) x = 1920;
+            if (y < -1080) y = -1080;
+            if (y > 1080) y = 1080;
+            if (_panelPosXEntry != null) _panelPosXEntry.Set(x);
+            if (_panelPosYEntry != null) _panelPosYEntry.Set(y);
+            SaveConfigSafe();
+        }
+
+        public static void ResetPanelPosition()
+        {
+            SetPanelPosition(DEFAULT_PANEL_POS_X, DEFAULT_PANEL_POS_Y);
+        }
+
         private static bool IsTraditionalChineseModActive()
         {
+            float now = 0f;
+            try { now = Time.unscaledTime; } catch { }
+            if (_tcModCacheValid && now < _tcModCacheExpireTime)
+                return _tcModActiveCached;
+
+            bool active = false;
             try
             {
                 List<LoadedMod> mods = ModLoader.Mods;
-                if (mods == null) return false;
-                for (int i = 0; i < mods.Count; i++)
+                if (mods != null)
                 {
-                    LoadedMod m = mods[i];
-                    if (m != null && m.IsEnabled && m.Manifest != null && m.Manifest.ID == "seacucu.zh-tw")
-                        return true;
+                    for (int i = 0; i < mods.Count; i++)
+                    {
+                        LoadedMod m = mods[i];
+                        if (m != null && m.IsEnabled && m.Manifest != null
+                            && (m.Manifest.ID == "seacucu.zh-tw" || m.Manifest.ID == "jackgamemods.zh_tw"))
+                        {
+                            active = true;
+                            break;
+                        }
+                    }
                 }
             }
             catch { }
-            return false;
+            _tcModActiveCached = active;
+            _tcModCacheValid = true;
+            _tcModCacheExpireTime = now + 2.0f;
+            return active;
         }
 
         private static string TryGetModLocaleEntry(string localeCode, string key)
@@ -368,6 +436,17 @@ namespace BuyerDemandGrid
                 _bellControlsShutterEntry = cfg.Define("bell_controls_shutter", true, sec,
                     delegate { return L("cfg_bell_shutter", "鈴鐺連動鐵門開關（開店／打烊）"); },
                     delegate { return L("cfg_bell_shutter_desc", "早晨未開店時按鈴等同拉起鐵門開店；當日客人全數接待完畢後按鈴等同拉下鐵門打烊（同時支援需求欄綠鈴與櫃台原版鈴鐺）。"); }, false);
+                _adaptiveHeightEntry = cfg.Define("adaptive_height", true, sec,
+                    delegate { return L("cfg_adaptive_height", "視窗高度依商品數量自動伸縮"); },
+                    delegate { return L("cfg_adaptive_height_desc", "開啟後等待買家或商品列數較少時自動收短視窗高度，減少遮擋右側店面；關閉則維持固定高度。"); }, false);
+                _panelPosXEntry = cfg.Define("panel_pos_x", DEFAULT_PANEL_POS_X, sec,
+                    delegate { return L("cfg_panel_pos_x", "視窗水平位置偏移 (X)"); },
+                    -1920, 1920,
+                    delegate { return L("cfg_panel_pos_x_desc", "視窗右上角相對於畫面右緣的水平偏移（可直接拖曳標題列調整，雙擊標題列重設）。"); }, false);
+                _panelPosYEntry = cfg.Define("panel_pos_y", DEFAULT_PANEL_POS_Y, sec,
+                    delegate { return L("cfg_panel_pos_y", "視窗垂直位置偏移 (Y)"); },
+                    -1080, 1080,
+                    delegate { return L("cfg_panel_pos_y_desc", "視窗右上角相對於畫面頂端的垂直偏移（可直接拖曳標題列調整，雙擊標題列重設）。"); }, false);
                 _toggleHotkeyEntry = cfg.Define("toggle_hotkey", "F6", sec,
                     delegate { return L("cfg_toggle_hotkey", "開關面板快捷鍵"); },
                     HOTKEY_CHOICES,
@@ -432,6 +511,23 @@ namespace BuyerDemandGrid
             {
                 _controller.MarkDirty();
             }
+        }
+
+        public static void NotifyBargainApplied(Func<ItemFeature> creator, string featureId)
+        {
+            if (_controller != null)
+            {
+                _controller.OnBargainFeatureApplied(creator, featureId);
+            }
+        }
+
+        public static bool TryConsumeEscape()
+        {
+            if (_controller != null)
+            {
+                return _controller.TryConsumeEscapeKey();
+            }
+            return false;
         }
     }
 
@@ -519,9 +615,14 @@ namespace BuyerDemandGrid
     [HarmonyPatch(typeof(GraphUtils), "TryAcceptAll")]
     public static class Patch_TryAcceptAll
     {
-        public static void Postfix(int __result)
+        public static void Prefix(GameItem item, int amount, out int __state)
         {
-            if (__result <= 0) ModEntry.RequestRefresh();
+            __state = (amount < 0 && item != null) ? item.unitCount : amount;
+        }
+
+        public static void Postfix(int __result, int __state)
+        {
+            if (__state > 0 && __result < __state) ModEntry.RequestRefresh();
         }
     }
 
@@ -531,6 +632,29 @@ namespace BuyerDemandGrid
         public static void Postfix(int __result)
         {
             if (__result > 0) ModEntry.RequestRefresh();
+        }
+    }
+
+    [HarmonyPatch(typeof(BargainUIManager), "ApplyOwnedItemFeature")]
+    public static class Patch_Bargain_ApplyOwnedItemFeature
+    {
+        public static void Postfix(Func<ItemFeature> creator, string featureId)
+        {
+            ModEntry.NotifyBargainApplied(creator, featureId);
+        }
+    }
+
+    [HarmonyPatch(typeof(StoreUIManager), "CloseTopmostEscapeTarget")]
+    public static class Patch_StoreUIManager_Escape
+    {
+        public static bool Prefix(ref bool __result)
+        {
+            if (ModEntry.TryConsumeEscape())
+            {
+                __result = true;
+                return false;
+            }
+            return true;
         }
     }
 
@@ -737,9 +861,12 @@ namespace BuyerDemandGrid
         public bool IsContraband;
         public int ContrabandLevel;
         public bool IsPinned;
+        public bool IsProtectedPerfume;
         public bool HasFakeLabel;
         public bool WillBeExposed;
         public bool IsRepRisk;
+        public int MarketEventMod;
+        public int GridCells;
         public string LabelSignature;
         public string SourceLabel;
         public int SourceOrder;
@@ -754,9 +881,11 @@ namespace BuyerDemandGrid
         public bool IsStolen;
         public bool IsContraband;
         public bool IsPinned;
+        public bool IsProtectedPerfume;
         public bool HasFakeLabel;
         public bool WillBeExposed;
         public bool IsRepRisk;
+        public int MarketEventMod;
         public string LabelSignature;
         public string SourceLabel;
         public int SourceOrder;
@@ -776,30 +905,45 @@ namespace BuyerDemandGrid
 
     internal class BuyerDemandGridController : MonoBehaviour
     {
-        private const float PANEL_WIDTH = 286f;
-        private const float PANEL_HEIGHT = 408f;
-        private const float CELL_SIZE = 42f;
+        private const float PANEL_WIDTH = 304f;
+        private const float PANEL_MAX_HEIGHT = 424f;
+        private const float PANEL_MIN_BUYER_HEIGHT = 246f;
+        private const float PANEL_WAIT_HEIGHT = 164f;
+        private const float PANEL_CHROME_HEIGHT = 130f;
+        private const float CELL_SIZE = 44f;
+        private const float CELL_SPACING = 2f;
         private const string MOD_LOCK_TAG = "JGM_BDG_LOCKED";
+        private const string SALES_JUG_ID = "jgm_sales_jug";
 
         private GameObject _rootObj;
+        private Canvas _rootCanvas;
         private GameObject _panelObj;
         private RectTransform _panelRt;
         private GameObject _dockBtnObj;
+        private RectTransform _dockRt;
         private TextMeshProUGUI _dockBtnText;
 
         private TextMeshProUGUI _titleText;
-        private TextMeshProUGUI _budgetText;
+        private TextMeshProUGUI _budgetLeftText;
+        private TextMeshProUGUI _budgetRightText;
+        private GameObject _budgetProgressTrack;
+        private Image _budgetProgressFill;
         private TextMeshProUGUI _statusText;
         private GameObject _offerPagerObj;
         private TextMeshProUGUI _offerPagerText;
 
         private GameObject _scalePopoverObj;
+        private RectTransform _popoverRt;
+        private RectTransform _zoomBtnRt;
         private TMP_InputField _scaleInput;
         private TMP_InputField _opacityInput;
         private Image _panelBgImg;
         private Image _headerBgImg;
+        private Image _budgetBarBgImg;
         private Image _actionBarBgImg;
         private Image _scrollBgImg;
+        private WheelOnlyScrollRect _scrollRect;
+        private GameObject _scrollbarObj;
 
         private Button _autoToggleBtn;
         private TextMeshProUGUI _autoToggleText;
@@ -843,6 +987,7 @@ namespace BuyerDemandGrid
         private Transform _gridContent;
         private readonly List<GameObject> _cellPool = new List<GameObject>();
         private readonly Dictionary<GameItem, GameInventory> _originMap = new Dictionary<GameItem, GameInventory>();
+        private readonly Dictionary<string, int> _appliedBargainMods = new Dictionary<string, int>(StringComparer.Ordinal);
 
         private StoreClient _lastClient;
         private bool _dismissedForCurrentClient;
@@ -854,6 +999,12 @@ namespace BuyerDemandGrid
         private int _lastClientTagCount = -1;
         private int _lastClientIdCount = -1;
         private bool _lastClientIntroduced;
+        private string _lastBargainSig = "";
+        private string _lastConfigSig = "";
+        private int _lastScaleApplied = -1;
+        private int _lastOpacityApplied = -1;
+        private int _lastPosXApplied = int.MinValue;
+        private int _lastPosYApplied = int.MinValue;
         private int _emptyRetryRemaining;
         private float _nextEmptyRetryTime;
         private bool _lastOfferPagerShow;
@@ -866,8 +1017,7 @@ namespace BuyerDemandGrid
         private TextMeshProUGUI _holoPageText;
         private float _nextHoloProbeTime;
         private float _nextAllowedRefreshTime;
-        private bool _hasSavedPos;
-        private Vector2 _savedPanelPos;
+        private float _lastPanelHeight = -1f;
 
         private static Sprite _solidSprite;
         private static Sprite _bevelBtnSprite;
@@ -881,9 +1031,22 @@ namespace BuyerDemandGrid
         private static BuyerDemandGridController _activeInstance;
         private GridMarqueeSelector _marqueeSelector;
         private RectTransform _gridViewportRt;
-        private bool _suppressNextSlotClick;
+        private int _suppressSlotClickFrame = -1;
         private static bool _isPointerOverPanel;
         private static bool _isInternalTooltipHide;
+
+        private Camera GetCanvasCamera()
+        {
+            if (_rootCanvas == null && _rootObj != null)
+            {
+                try { _rootCanvas = _rootObj.GetComponentInParent<Canvas>(); } catch { }
+            }
+            if (_rootCanvas != null && _rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
+            {
+                return _rootCanvas.worldCamera;
+            }
+            return null;
+        }
 
         public static bool IsPointerOverPanel()
         {
@@ -891,33 +1054,21 @@ namespace BuyerDemandGrid
             BuyerDemandGridController inst = _activeInstance;
             if (inst == null || inst._rootObj == null || !inst._rootObj.activeInHierarchy) return false;
 
-            Camera cam = null;
-            try
-            {
-                Canvas c = inst._rootObj.GetComponentInParent<Canvas>();
-                if (c != null && c.renderMode != RenderMode.ScreenSpaceOverlay)
-                {
-                    cam = c.worldCamera;
-                }
-            }
-            catch { }
-
+            Camera cam = inst.GetCanvasCamera();
             Vector2 mp = Input.mousePosition;
             if (inst._panelObj != null && inst._panelObj.activeInHierarchy && inst._panelRt != null)
             {
                 if (RectTransformUtility.RectangleContainsScreenPoint(inst._panelRt, mp, cam))
                     return true;
             }
-            if (inst._scalePopoverObj != null && inst._scalePopoverObj.activeInHierarchy)
+            if (inst._scalePopoverObj != null && inst._scalePopoverObj.activeInHierarchy && inst._popoverRt != null)
             {
-                RectTransform prt = inst._scalePopoverObj.GetComponent<RectTransform>();
-                if (prt != null && RectTransformUtility.RectangleContainsScreenPoint(prt, mp, cam))
+                if (RectTransformUtility.RectangleContainsScreenPoint(inst._popoverRt, mp, cam))
                     return true;
             }
-            if (inst._dockBtnObj != null && inst._dockBtnObj.activeInHierarchy)
+            if (inst._dockBtnObj != null && inst._dockBtnObj.activeInHierarchy && inst._dockRt != null)
             {
-                RectTransform drt = inst._dockBtnObj.GetComponent<RectTransform>();
-                if (drt != null && RectTransformUtility.RectangleContainsScreenPoint(drt, mp, cam))
+                if (RectTransformUtility.RectangleContainsScreenPoint(inst._dockRt, mp, cam))
                     return true;
             }
             return false;
@@ -941,12 +1092,47 @@ namespace BuyerDemandGrid
         public void OnClientEvent(bool arrived)
         {
             _dismissedForCurrentClient = false;
+            _appliedBargainMods.Clear();
+            CloseScalePopover();
             if (!arrived)
             {
                 _manualOpen = false;
                 _originMap.Clear();
             }
             _dirty = true;
+        }
+
+        public void OnBargainFeatureApplied(Func<ItemFeature> creator, string featureId)
+        {
+            if (string.IsNullOrEmpty(featureId)) return;
+            try
+            {
+                ItemFeature feat = (creator != null) ? creator() : null;
+                if (feat != null)
+                {
+                    _appliedBargainMods[featureId] = feat.GetCurrentValueMod();
+                    _dirty = true;
+                }
+            }
+            catch { }
+        }
+
+        public bool TryConsumeEscapeKey()
+        {
+            if (_scalePopoverObj != null && _scalePopoverObj.activeInHierarchy)
+            {
+                CloseScalePopover();
+                return true;
+            }
+            return false;
+        }
+
+        private void CloseScalePopover()
+        {
+            if (_scalePopoverObj != null && _scalePopoverObj.activeSelf)
+            {
+                _scalePopoverObj.SetActive(false);
+            }
         }
 
         public void MarkDirty()
@@ -964,10 +1150,17 @@ namespace BuyerDemandGrid
                 UnityEngine.Object.Destroy(_rootObj);
                 _rootObj = null;
             }
+            _rootCanvas = null;
             _panelObj = null;
+            _panelRt = null;
             _dockBtnObj = null;
+            _dockRt = null;
+            _scalePopoverObj = null;
+            _popoverRt = null;
+            _zoomBtnRt = null;
             _cellPool.Clear();
             _originMap.Clear();
+            _appliedBargainMods.Clear();
         }
 
         private void OnEnable()
@@ -981,12 +1174,151 @@ namespace BuyerDemandGrid
             _isPointerOverPanel = false;
         }
 
+        private static bool EvaluateSceneVisibility(PlayerStore store, EmporiumEntry entry, RenderHandler rh)
+        {
+            if (store == null || entry == null || rh == null) return false;
+            if (store.storeState == PlayerStore.StoreState.CLOSED) return false;
+
+            try
+            {
+                MapUIManager map = MapUIManager.Instance;
+                if (map != null && map.isOutside) return false;
+            }
+            catch { }
+
+            try
+            {
+                StoreUIManager sui = StoreUIManager.Instance;
+                if (sui != null)
+                {
+                    if (sui.isShootingMode || sui.isMagnifyingMode) return false;
+                    if (sui.mainCamera != null && !sui.mainCamera.activeInHierarchy) return false;
+                    if (sui.inventoryCanvas != null && !sui.inventoryCanvas.activeInHierarchy) return false;
+                }
+            }
+            catch { }
+
+            if (rh.windowRootObject != null && !rh.windowRootObject.activeInHierarchy) return false;
+            if (entry.storePhysical != null && !entry.storePhysical.activeInHierarchy) return false;
+            if (entry.storeInteractables != null && !entry.storeInteractables.activeInHierarchy) return false;
+            if (entry.invWindow != null && !entry.invWindow.IsVisible()) return false;
+            if (entry.backInvWindow != null && !entry.backInvWindow.IsVisible()) return false;
+            return true;
+        }
+
+        private void SyncBargainState(EmporiumEntry entry)
+        {
+            // Sync deterministic discount offer (always succeeds in vanilla)
+            try
+            {
+                BargainUIManager bu = BargainUIManager.Instance;
+                if (bu != null && bu.DiscountOffered && bu.DiscountPercent > 0 && !_appliedBargainMods.ContainsKey("bargainDiscount"))
+                {
+                    _appliedBargainMods["bargainDiscount"] = -Math.Abs(bu.DiscountPercent);
+                }
+            }
+            catch { }
+
+            // Also scan any owned counter item in case the mod was enabled/reloaded mid-client after a bargain
+            try
+            {
+                if (entry != null && entry.backInvinvElement != null && entry.backInvinvElement.childItems != null)
+                {
+                    List<GameItem> list = entry.backInvinvElement.childItems;
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        GameItem gi = list[i];
+                        if (gi == null || gi.itemFeatures == null || !GeneralHelper.IsItemOwned(gi)) continue;
+                        for (int j = 0; j < gi.itemFeatures.Count; j++)
+                        {
+                            ItemFeature f = gi.itemFeatures[j];
+                            if (f == null || f.isDisabled) continue;
+                            string id = f.identifier;
+                            if (id == "bargainMarkup" || id == "bargainDiscount" || id == "blackmailMarkup" || id == "threatenMarkup")
+                            {
+                                _appliedBargainMods[id] = f.GetCurrentValueMod();
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private string GetBargainSignature()
+        {
+            if (_appliedBargainMods.Count == 0) return "";
+            List<string> parts = new List<string>(_appliedBargainMods.Count);
+            foreach (KeyValuePair<string, int> kv in _appliedBargainMods)
+            {
+                parts.Add(kv.Key + "=" + kv.Value);
+            }
+            parts.Sort(StringComparer.Ordinal);
+            return string.Join(";", parts.ToArray());
+        }
+
+        private double ComputeBargainFinalFactor()
+        {
+            double factor = 1.0;
+            foreach (KeyValuePair<string, int> kv in _appliedBargainMods)
+            {
+                factor *= Math.Max(0.0, 1.0 + kv.Value / 100.0);
+            }
+            return factor;
+        }
+
+        private void SyncExternalConfigChanges()
+        {
+            int sc = ModEntry.UiScalePercent;
+            int op = ModEntry.UiOpacityPercent;
+            int px = ModEntry.PanelPosX;
+            int py = ModEntry.PanelPosY;
+
+            if (sc != _lastScaleApplied || op != _lastOpacityApplied)
+            {
+                _lastScaleApplied = sc;
+                _lastOpacityApplied = op;
+                ApplyScale();
+                _dirty = true;
+            }
+
+            if (px != _lastPosXApplied || py != _lastPosYApplied)
+            {
+                _lastPosXApplied = px;
+                _lastPosYApplied = py;
+                if (_panelRt != null)
+                {
+                    _panelRt.anchoredPosition = new Vector2(px, py);
+                    ClampPanelToParent();
+                }
+            }
+
+            string cfgSig = (ModEntry.IncludeShowcase ? "1" : "0")
+                + (ModEntry.IncludeSmuggler ? "1" : "0")
+                + (ModEntry.IncludeStolen ? "1" : "0")
+                + (ModEntry.IncludeContraband ? "1" : "0")
+                + (ModEntry.JunkFirstAutoStock ? "1" : "0")
+                + (ModEntry.ProtectDeskPerfumes ? "1" : "0")
+                + (ModEntry.AdaptiveHeight ? "1" : "0")
+                + "|" + (int)ModEntry.CurrentSortMode
+                + "|" + (int)ModEntry.CurrentMarketFilter
+                + "|" + (int)ModEntry.DisplayMode
+                + "|" + ModEntry.ToggleHotkeyDisplayName;
+            if (cfgSig != _lastConfigSig)
+            {
+                _lastConfigSig = cfgSig;
+                UpdateToggleVisuals();
+                _dirty = true;
+            }
+        }
+
         private void Update()
         {
             if (!ModEntry.Enabled)
             {
                 if (_rootObj != null && _rootObj.activeSelf)
                 {
+                    CloseScalePopover();
                     _rootObj.SetActive(false);
                     HideTooltipSafe();
                 }
@@ -995,22 +1327,25 @@ namespace BuyerDemandGrid
 
             EmporiumEntry entry = EmporiumEntry.Instance;
             RenderHandler rh = RenderHandler.current;
+            PlayerStore store = PlayerStore.Instance;
 
-            if (entry == null || rh == null || rh.windowUICanvas == null)
+            if (entry == null || rh == null || rh.windowUICanvas == null || store == null)
             {
                 if (_rootObj != null && _rootObj.activeSelf)
                 {
+                    CloseScalePopover();
                     _rootObj.SetActive(false);
                     HideTooltipSafe();
                 }
                 return;
             }
 
-            PlayerStore store = PlayerStore.Instance;
-            if (store == null)
+            bool sceneVisible = EvaluateSceneVisibility(store, entry, rh);
+            if (!sceneVisible)
             {
                 if (_rootObj != null && _rootObj.activeSelf)
                 {
+                    CloseScalePopover();
                     _rootObj.SetActive(false);
                     HideTooltipSafe();
                 }
@@ -1024,6 +1359,36 @@ namespace BuyerDemandGrid
             else if (_rootObj.transform.parent != rh.windowUICanvas.transform)
             {
                 AttachToCanvas(_rootObj, rh);
+                _rootCanvas = null;
+            }
+
+            SyncExternalConfigChanges();
+
+            // Toggle hotkey works ANYTIME in the shop scene (even when no buyer is present!)
+            KeyCode toggleKey = ModEntry.ToggleHotkey;
+            if (toggleKey != KeyCode.None && Input.GetKeyDown(toggleKey) && !IsTypingInInputField())
+            {
+                TogglePanelVisibility();
+            }
+
+            // Close ScalePopover when clicking outside it or pressing Escape
+            if (_scalePopoverObj != null && _scalePopoverObj.activeInHierarchy)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape))
+                {
+                    CloseScalePopover();
+                }
+                else if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1))
+                {
+                    Camera cam = GetCanvasCamera();
+                    Vector2 mp = Input.mousePosition;
+                    bool overPop = (_popoverRt != null && RectTransformUtility.RectangleContainsScreenPoint(_popoverRt, mp, cam));
+                    bool overZoom = (_zoomBtnRt != null && RectTransformUtility.RectangleContainsScreenPoint(_zoomBtnRt, mp, cam));
+                    if (!overPop && !overZoom)
+                    {
+                        CloseScalePopover();
+                    }
+                }
             }
 
             StoreClient activeBuyer = GetActiveBuyingClient(store);
@@ -1033,6 +1398,9 @@ namespace BuyerDemandGrid
                 _lastClientTagCount = -1;
                 _lastClientIdCount = -1;
                 _lastClientIntroduced = false;
+                _lastBargainSig = "";
+                _appliedBargainMods.Clear();
+                CloseScalePopover();
                 _emptyRetryRemaining = 2;
                 _nextEmptyRetryTime = 0f;
                 _dismissedForCurrentClient = false;
@@ -1053,19 +1421,16 @@ namespace BuyerDemandGrid
             if (_rootObj != null && _rootObj.activeSelf != showRoot)
             {
                 _rootObj.SetActive(showRoot);
-                if (!showRoot) HideTooltipSafe();
+                if (!showRoot)
+                {
+                    CloseScalePopover();
+                    HideTooltipSafe();
+                }
             }
 
             if (!showRoot)
             {
                 return;
-            }
-
-            // Toggle hotkey (configurable in Mod Settings; default F6, None to disable) when not typing in an input field
-            KeyCode toggleKey = ModEntry.ToggleHotkey;
-            if (toggleKey != KeyCode.None && Input.GetKeyDown(toggleKey) && !IsTypingInInputField())
-            {
-                TogglePanelVisibility();
             }
 
             bool shouldShowPanel = pinnedMode
@@ -1077,10 +1442,12 @@ namespace BuyerDemandGrid
                 _panelObj.SetActive(shouldShowPanel);
                 if (shouldShowPanel)
                 {
+                    ClampPanelToParent();
                     _dirty = true;
                 }
                 else
                 {
+                    CloseScalePopover();
                     HideTooltipSafe();
                 }
             }
@@ -1107,6 +1474,8 @@ namespace BuyerDemandGrid
                     return;
                 }
 
+                SyncBargainState(entry);
+
                 int curBackCount = (entry.backInvinvElement != null && entry.backInvinvElement.childItems != null)
                     ? entry.backInvinvElement.childItems.Count : 0;
                 int curBudget = activeBuyer.useClientBudget ? activeBuyer.GetBudget() : -1;
@@ -1114,13 +1483,15 @@ namespace BuyerDemandGrid
                 int curTagCount = (activeBuyer.clientBuyingTagList != null) ? activeBuyer.clientBuyingTagList.Count : 0;
                 int curIdCount = (activeBuyer.clientBuyingIdList != null) ? activeBuyer.clientBuyingIdList.Count : 0;
                 bool curIntroduced = activeBuyer.isIntroduced;
+                string curBargainSig = GetBargainSignature();
 
                 if (curBackCount != _lastBackCounterCount
                     || curBudget != _lastBudget
                     || curPerfume != _lastPerfumeInfluence
                     || curTagCount != _lastClientTagCount
                     || curIdCount != _lastClientIdCount
-                    || curIntroduced != _lastClientIntroduced)
+                    || curIntroduced != _lastClientIntroduced
+                    || curBargainSig != _lastBargainSig)
                 {
                     _lastBackCounterCount = curBackCount;
                     _lastBudget = curBudget;
@@ -1128,6 +1499,7 @@ namespace BuyerDemandGrid
                     _lastClientTagCount = curTagCount;
                     _lastClientIdCount = curIdCount;
                     _lastClientIntroduced = curIntroduced;
+                    _lastBargainSig = curBargainSig;
                     _dirty = true;
                 }
 
@@ -1174,11 +1546,12 @@ namespace BuyerDemandGrid
 
         private void TogglePanelVisibility()
         {
-            bool currentlyOpen = (_panelObj != null && _panelObj.activeSelf);
+            bool currentlyOpen = (_panelObj != null && _panelObj.activeInHierarchy);
             if (currentlyOpen)
             {
                 _manualOpen = false;
                 _dismissedForCurrentClient = true;
+                CloseScalePopover();
                 if (_panelObj != null) _panelObj.SetActive(false);
                 HideTooltipSafe();
             }
@@ -1186,7 +1559,9 @@ namespace BuyerDemandGrid
             {
                 _manualOpen = true;
                 _dismissedForCurrentClient = false;
+                if (_rootObj != null && !_rootObj.activeSelf) _rootObj.SetActive(true);
                 if (_panelObj != null) _panelObj.SetActive(true);
+                ClampPanelToParent();
                 _dirty = true;
             }
         }
@@ -1591,9 +1966,13 @@ namespace BuyerDemandGrid
             cb.normalColor = Color.white;
             cb.highlightedColor = new Color(1.10f, 1.10f, 1.10f, 1f);
             cb.pressedColor = new Color(0.84f, 0.84f, 0.84f, 1f);
+            cb.disabledColor = new Color(0.52f, 0.52f, 0.52f, 0.50f);
             btn.colors = cb;
 
             txt = CreateTMP(go.transform, "Label", label, fontSize, textColor, TextAlignmentOptions.Center);
+            txt.enableAutoSizing = true;
+            txt.fontSizeMin = Mathf.Max(6.5f, fontSize - 2.5f);
+            txt.fontSizeMax = fontSize;
             RectTransform trt = txt.GetComponent<RectTransform>();
             trt.anchorMin = Vector2.zero;
             trt.anchorMax = Vector2.one;
@@ -1662,6 +2041,8 @@ namespace BuyerDemandGrid
             // Clear stale UI references from any previously destroyed scene canvas
             _cellPool.Clear();
             _originMap.Clear();
+            _rootCanvas = null;
+            _lastPanelHeight = -1f;
 
             // Nested Canvas + GraphicRaycaster isolates our grid's UI mesh batch from windowUICanvas
             // so dialogue typewriter & store animations never trigger expensive full-grid Canvas rebuilds!
@@ -1687,25 +2068,27 @@ namespace BuyerDemandGrid
             _dockBtnText.enableWordWrapping = true;
             _dockBtnText.overflowMode = TextOverflowModes.Overflow;
             _dockBtnObj = dockBtn.gameObject;
-            RectTransform dockRt = _dockBtnObj.GetComponent<RectTransform>();
-            dockRt.anchorMin = new Vector2(1f, 0.56f);
-            dockRt.anchorMax = new Vector2(1f, 0.56f);
-            dockRt.pivot = new Vector2(1f, 0.5f);
-            dockRt.sizeDelta = new Vector2(26f, 84f);
-            dockRt.anchoredPosition = new Vector2(-4f, 0f);
+            _dockRt = _dockBtnObj.GetComponent<RectTransform>();
+            _dockRt.anchorMin = new Vector2(1f, 0.56f);
+            _dockRt.anchorMax = new Vector2(1f, 0.56f);
+            _dockRt.pivot = new Vector2(1f, 0.5f);
+            _dockRt.sizeDelta = new Vector2(26f, 84f);
+            _dockRt.anchoredPosition = new Vector2(-4f, 0f);
             AddOutline(_dockBtnObj, new Color(0.11f, 0.11f, 0.12f, 0.95f), 1.5f);
             dockBtn.onClick.AddListener(delegate { TogglePanelVisibility(); });
 
-            // 2) Main right-side virtual inventory panel (exact vanilla Storage Bay colors + subtle translucency)
+            // 2) Main right-side virtual inventory panel (top-right anchor/pivot so adaptive height keeps header rock-steady!)
             _panelObj = new GameObject("BuyerDemandGridPanel", typeof(RectTransform), typeof(Image));
             _panelObj.transform.SetParent(_rootObj.transform, false);
             _panelObj.AddComponent<PanelHoverTracker>();
             _panelRt = _panelObj.GetComponent<RectTransform>();
-            _panelRt.anchorMin = new Vector2(1f, 0.5f);
-            _panelRt.anchorMax = new Vector2(1f, 0.5f);
-            _panelRt.pivot = new Vector2(1f, 0.5f);
-            _panelRt.sizeDelta = new Vector2(PANEL_WIDTH, PANEL_HEIGHT);
-            _panelRt.anchoredPosition = _hasSavedPos ? _savedPanelPos : new Vector2(-12f, 0f);
+            _panelRt.anchorMin = new Vector2(1f, 1f);
+            _panelRt.anchorMax = new Vector2(1f, 1f);
+            _panelRt.pivot = new Vector2(1f, 1f);
+            _panelRt.sizeDelta = new Vector2(PANEL_WIDTH, PANEL_MAX_HEIGHT);
+            _lastPosXApplied = ModEntry.PanelPosX;
+            _lastPosYApplied = ModEntry.PanelPosY;
+            _panelRt.anchoredPosition = new Vector2(_lastPosXApplied, _lastPosYApplied);
 
             Image panelBg = _panelObj.GetComponent<Image>();
             panelBg.sprite = GetSolidSprite();
@@ -1714,7 +2097,7 @@ namespace BuyerDemandGrid
             _panelBgImg = panelBg;
             AddOutline(_panelObj, new Color(0.10f, 0.10f, 0.11f, 0.96f), 1.5f);
 
-            // Header bar (draggable, exact native #3D3D3D)
+            // Row 1: Header bar (draggable, double-click resets position; exact native #3D3D3D)
             GameObject headerObj = new GameObject("Header", typeof(RectTransform), typeof(Image));
             headerObj.transform.SetParent(_panelObj.transform, false);
             RectTransform headerRt = headerObj.GetComponent<RectTransform>();
@@ -1743,22 +2126,29 @@ namespace BuyerDemandGrid
 
             PanelDragHandle drag = headerObj.AddComponent<PanelDragHandle>();
             drag.TargetRect = _panelRt;
+            drag.ClampAction = delegate { ClampPanelToParent(); };
             drag.OnDragFinished = delegate (Vector2 pos)
             {
-                _hasSavedPos = true;
-                _savedPanelPos = pos;
+                ClampPanelToParent();
+                Vector2 clamped = _panelRt.anchoredPosition;
+                int ix = Mathf.RoundToInt(clamped.x);
+                int iy = Mathf.RoundToInt(clamped.y);
+                _lastPosXApplied = ix;
+                _lastPosYApplied = iy;
+                ModEntry.SetPanelPosition(ix, iy);
             };
+            drag.OnDoubleClick = delegate { ResetPanelPositionUI(); };
 
-            // Top-left native pixel-art blue staircase Zoom button (opens numeric scale popover with Apply!)
+            // Top-left native pixel-art blue staircase Zoom button (opens Scale / Opacity / Reset popover!)
             Button zoomIconBtn = CreateIconButton(headerObj.transform, "ZoomIconBtn", GetZoomIconSprite());
-            RectTransform zoomRt = zoomIconBtn.GetComponent<RectTransform>();
-            zoomRt.anchorMin = new Vector2(0f, 0.5f);
-            zoomRt.anchorMax = new Vector2(0f, 0.5f);
-            zoomRt.pivot = new Vector2(0f, 0.5f);
-            zoomRt.sizeDelta = new Vector2(18f, 18f);
-            zoomRt.anchoredPosition = new Vector2(4f, 0.5f);
+            _zoomBtnRt = zoomIconBtn.GetComponent<RectTransform>();
+            _zoomBtnRt.anchorMin = new Vector2(0f, 0.5f);
+            _zoomBtnRt.anchorMax = new Vector2(0f, 0.5f);
+            _zoomBtnRt.pivot = new Vector2(0f, 0.5f);
+            _zoomBtnRt.sizeDelta = new Vector2(18f, 18f);
+            _zoomBtnRt.anchoredPosition = new Vector2(4f, 0.5f);
             zoomIconBtn.onClick.AddListener(delegate { ToggleScalePopover(); });
-            AttachSimpleTooltip(zoomIconBtn.gameObject, delegate { return ModEntry.L("tip_zoom_btn", "視窗縮放（點擊輸入百分比並套用）"); });
+            AttachSimpleTooltip(zoomIconBtn.gameObject, delegate { return ModEntry.L("tip_zoom_btn", "視窗設定：縮放比例、不透明度與重設位置"); });
 
             // Clean native header title right next to the zoom icon
             _titleText = CreateTMP(headerObj.transform, "Title", ModEntry.L("panel_title", "買家需求欄"), 11.5f, new Color(0.784f, 0.784f, 0.737f, 1f), TextAlignmentOptions.Left);
@@ -1766,7 +2156,7 @@ namespace BuyerDemandGrid
             titleRt.anchorMin = new Vector2(0f, 0f);
             titleRt.anchorMax = new Vector2(1f, 1f);
             titleRt.offsetMin = new Vector2(26f, 1f);
-            titleRt.offsetMax = new Vector2(-78f, 0f);
+            titleRt.offsetMax = new Vector2(-82f, 0f);
 
             // Auto-popup toggle button in header (beveled pixel tab)
             _autoToggleBtn = CreateBevelButton(headerObj.transform, "AutoPopupToggle",
@@ -1780,7 +2170,7 @@ namespace BuyerDemandGrid
             autoRt.anchorMin = new Vector2(1f, 0.5f);
             autoRt.anchorMax = new Vector2(1f, 0.5f);
             autoRt.pivot = new Vector2(1f, 0.5f);
-            autoRt.sizeDelta = new Vector2(50f, 18f);
+            autoRt.sizeDelta = new Vector2(54f, 18f);
             autoRt.anchoredPosition = new Vector2(-24f, 0.5f);
             _autoToggleBtn.onClick.AddListener(delegate
             {
@@ -1792,7 +2182,12 @@ namespace BuyerDemandGrid
                 UpdateToggleVisuals();
                 _dirty = true;
             });
-            AttachSimpleTooltip(_autoToggleBtn.gameObject, delegate { return ModEntry.L("tip_auto_btn", "切換視窗顯示模式：自動（買家來才開）/ 固定（常駐不關）/ 手動（F6）"); });
+            AttachSimpleTooltip(_autoToggleBtn.gameObject, delegate
+            {
+                return string.Format(
+                    ModEntry.L("tip_auto_btn_fmt", "切換視窗顯示模式：自動（買家來才開）/ 固定（常駐不關）/ 手動（{0}）"),
+                    ModEntry.ToggleHotkeyDisplayName);
+            });
 
             // Close button (exact native pixel-art X icon in beveled stone frame)
             Button closeBtn = CreateIconButton(headerObj.transform, "CloseBtn", GetCloseIconSprite());
@@ -1804,30 +2199,89 @@ namespace BuyerDemandGrid
             closeRt.anchoredPosition = new Vector2(-3f, 0.5f);
             closeBtn.onClick.AddListener(delegate { TogglePanelVisibility(); });
 
-            // Budget & Native Action Bar (row 2 — crisp 9-slice beveled pixel buttons + official green Next button!)
-            GameObject actionBar = new GameObject("ActionBar", typeof(RectTransform), typeof(Image));
+            // Row 2: Dedicated Budget & Progress Bar (full width — zero collision with action buttons!)
+            GameObject budgetBar = new GameObject("BudgetBar", typeof(RectTransform), typeof(Image));
+            budgetBar.transform.SetParent(_panelObj.transform, false);
+            RectTransform budBarRt = budgetBar.GetComponent<RectTransform>();
+            budBarRt.anchorMin = new Vector2(0f, 1f);
+            budBarRt.anchorMax = new Vector2(1f, 1f);
+            budBarRt.pivot = new Vector2(0.5f, 1f);
+            budBarRt.sizeDelta = new Vector2(-10f, 28f);
+            budBarRt.anchoredPosition = new Vector2(0f, -29f);
+            Image budBarBg = budgetBar.GetComponent<Image>();
+            budBarBg.sprite = GetSolidSprite();
+            budBarBg.color = new Color(0.165f, 0.170f, 0.190f, 0.84f);
+            budBarBg.raycastTarget = false;
+            _budgetBarBgImg = budBarBg;
+
+            _budgetLeftText = CreateTMP(budgetBar.transform, "BudgetLeftText", "", 9.5f, new Color(0.90f, 0.90f, 0.86f, 1f), TextAlignmentOptions.Left);
+            _budgetLeftText.enableAutoSizing = true;
+            _budgetLeftText.fontSizeMin = 7.5f;
+            _budgetLeftText.fontSizeMax = 9.5f;
+            RectTransform blRt = _budgetLeftText.GetComponent<RectTransform>();
+            blRt.anchorMin = new Vector2(0f, 0f);
+            blRt.anchorMax = new Vector2(0.62f, 1f);
+            blRt.offsetMin = new Vector2(5f, 7f);
+            blRt.offsetMax = new Vector2(-2f, -1f);
+
+            _budgetRightText = CreateTMP(budgetBar.transform, "BudgetRightText", "", 9.5f, new Color(0.84f, 0.92f, 0.86f, 1f), TextAlignmentOptions.Right);
+            _budgetRightText.enableAutoSizing = true;
+            _budgetRightText.fontSizeMin = 7.5f;
+            _budgetRightText.fontSizeMax = 9.5f;
+            RectTransform brRt = _budgetRightText.GetComponent<RectTransform>();
+            brRt.anchorMin = new Vector2(0.62f, 0f);
+            brRt.anchorMax = new Vector2(1f, 1f);
+            brRt.offsetMin = new Vector2(2f, 7f);
+            brRt.offsetMax = new Vector2(-5f, -1f);
+
+            // Crisp 4px budget progress bar along bottom of BudgetBar
+            _budgetProgressTrack = new GameObject("BudgetProgressTrack", typeof(RectTransform), typeof(Image));
+            _budgetProgressTrack.transform.SetParent(budgetBar.transform, false);
+            RectTransform trkRt = _budgetProgressTrack.GetComponent<RectTransform>();
+            trkRt.anchorMin = new Vector2(0f, 0f);
+            trkRt.anchorMax = new Vector2(1f, 0f);
+            trkRt.pivot = new Vector2(0.5f, 0f);
+            trkRt.sizeDelta = new Vector2(-10f, 4f);
+            trkRt.anchoredPosition = new Vector2(0f, 3f);
+            Image trkImg = _budgetProgressTrack.GetComponent<Image>();
+            trkImg.sprite = GetSolidSprite();
+            trkImg.color = new Color(0.09f, 0.10f, 0.12f, 0.92f);
+            trkImg.raycastTarget = false;
+
+            GameObject fillObj = new GameObject("BudgetProgressFill", typeof(RectTransform), typeof(Image));
+            fillObj.transform.SetParent(_budgetProgressTrack.transform, false);
+            RectTransform fillRt = fillObj.GetComponent<RectTransform>();
+            fillRt.anchorMin = new Vector2(0f, 0f);
+            fillRt.anchorMax = new Vector2(0f, 1f);
+            fillRt.offsetMin = Vector2.zero;
+            fillRt.offsetMax = Vector2.zero;
+            _budgetProgressFill = fillObj.GetComponent<Image>();
+            _budgetProgressFill.sprite = GetSolidSprite();
+            _budgetProgressFill.color = new Color(0.29f, 0.78f, 0.35f, 0.95f);
+            _budgetProgressFill.raycastTarget = false;
+
+            // Row 3: Dedicated Action Buttons Bar (Stock / Strategy / Cancel / Sort / Call-Bell)
+            GameObject actionBar = new GameObject("ActionBar", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup));
             actionBar.transform.SetParent(_panelObj.transform, false);
             RectTransform actRt = actionBar.GetComponent<RectTransform>();
             actRt.anchorMin = new Vector2(0f, 1f);
             actRt.anchorMax = new Vector2(1f, 1f);
             actRt.pivot = new Vector2(0.5f, 1f);
-            actRt.sizeDelta = new Vector2(-10f, 34f);
-            actRt.anchoredPosition = new Vector2(0f, -29f);
+            actRt.sizeDelta = new Vector2(-10f, 26f);
+            actRt.anchoredPosition = new Vector2(0f, -59f);
             Image actBg = actionBar.GetComponent<Image>();
             actBg.sprite = GetSolidSprite();
             actBg.color = new Color(0.18f, 0.185f, 0.205f, 0.78f);
             actBg.raycastTarget = false;
             _actionBarBgImg = actBg;
 
-            _budgetText = CreateTMP(actionBar.transform, "BudgetText", "", 10f, new Color(0.90f, 0.90f, 0.86f, 1f), TextAlignmentOptions.Left);
-            RectTransform budRt = _budgetText.GetComponent<RectTransform>();
-            budRt.anchorMin = new Vector2(0f, 0f);
-            budRt.anchorMax = new Vector2(1f, 1f);
-            budRt.offsetMin = new Vector2(5f, 0f);
-            budRt.offsetMax = new Vector2(-156f, 0f);
-            _budgetText.enableWordWrapping = false;
-            _budgetText.overflowMode = TextOverflowModes.Overflow;
-            _budgetText.lineSpacing = 1f;
+            HorizontalLayoutGroup actHlg = actionBar.GetComponent<HorizontalLayoutGroup>();
+            actHlg.padding = new RectOffset(3, 3, 2, 2);
+            actHlg.spacing = 4f;
+            actHlg.childControlWidth = true;
+            actHlg.childControlHeight = true;
+            actHlg.childForceExpandWidth = false;
+            actHlg.childForceExpandHeight = true;
 
             Color primaryBtnBg = new Color(0.84f, 0.90f, 0.82f, 0.98f);
             Color primaryBtnTxt = new Color(0.12f, 0.15f, 0.12f, 1f);
@@ -1839,12 +2293,7 @@ namespace BuyerDemandGrid
             _autoStockBtn = CreateBevelButton(actionBar.transform, "AutoStockBtn",
                 ModEntry.L("btn_auto_stock", "上貨"),
                 10f, primaryBtnBg, primaryBtnTxt, out stockBg, out stockTxt);
-            RectTransform stRt = _autoStockBtn.GetComponent<RectTransform>();
-            stRt.anchorMin = new Vector2(1f, 0.5f);
-            stRt.anchorMax = new Vector2(1f, 0.5f);
-            stRt.pivot = new Vector2(1f, 0.5f);
-            stRt.sizeDelta = new Vector2(38f, 22f);
-            stRt.anchoredPosition = new Vector2(-114f, 0f);
+            AddFlexLayout(_autoStockBtn.gameObject, 44f, 1.15f);
             _autoStockBtn.onClick.AddListener(delegate { RunAutoStockByBudget(); });
             AttachSimpleTooltip(_autoStockBtn.gameObject, delegate { return ModEntry.L("tip_stock_btn", "依客人剩餘預算自動上貨到櫃台"); });
 
@@ -1856,12 +2305,7 @@ namespace BuyerDemandGrid
                 secondaryBtnTxt,
                 out _junkModeBg,
                 out _junkModeText);
-            RectTransform jkRt = _junkModeBtn.GetComponent<RectTransform>();
-            jkRt.anchorMin = new Vector2(1f, 0.5f);
-            jkRt.anchorMax = new Vector2(1f, 0.5f);
-            jkRt.pivot = new Vector2(1f, 0.5f);
-            jkRt.sizeDelta = new Vector2(38f, 22f);
-            jkRt.anchoredPosition = new Vector2(-73f, 0f);
+            AddFlexLayout(_junkModeBtn.gameObject, 44f, 1.05f);
             _junkModeBtn.onClick.AddListener(delegate
             {
                 ModEntry.JunkFirstAutoStock = !ModEntry.JunkFirstAutoStock;
@@ -1877,27 +2321,35 @@ namespace BuyerDemandGrid
             _returnAllBtn = CreateBevelButton(actionBar.transform, "ReturnAllBtn",
                 ModEntry.L("btn_return_all", "取消"),
                 10f, secondaryBtnBg, secondaryBtnTxt, out retBg, out retTxt);
-            RectTransform retRt = _returnAllBtn.GetComponent<RectTransform>();
-            retRt.anchorMin = new Vector2(1f, 0.5f);
-            retRt.anchorMax = new Vector2(1f, 0.5f);
-            retRt.pivot = new Vector2(1f, 0.5f);
-            retRt.sizeDelta = new Vector2(38f, 22f);
-            retRt.anchoredPosition = new Vector2(-32f, 0f);
+            AddFlexLayout(_returnAllBtn.gameObject, 44f, 1.0f);
             _returnAllBtn.onClick.AddListener(delegate { ReturnAllTrackedFromCounter(); });
             AttachSimpleTooltip(_returnAllBtn.gameObject, delegate { return ModEntry.L("tip_cancel_btn", "取消上貨：將櫃台上本單已擺放的商品退回原容器"); });
 
-            // Pixel-art beveled green call-bell button (flush with 上貨 / 高價 / 取消)
+            // Sort button moved into ActionBar so FilterBar has 5 roomy tabs instead of 6 cramped ones!
+            Image sortBg;
+            _sortBtn = CreateBevelButton(actionBar.transform, "SortBtn",
+                ModEntry.L("sort_desc", "價高↓"),
+                9.5f, secondaryBtnBg, new Color(0.84f, 0.90f, 0.96f, 1f), out sortBg, out _sortBtnText);
+            AddFlexLayout(_sortBtn.gameObject, 52f, 1.25f);
+            _sortBtn.onClick.AddListener(delegate
+            {
+                int next = ((int)ModEntry.CurrentSortMode + 1) % 4;
+                ModEntry.CurrentSortMode = (SortMode)next;
+                UpdateToggleVisuals();
+                _dirty = true;
+            });
+            AttachSimpleTooltip(_sortBtn.gameObject, delegate { return ModEntry.L("tip_sort_btn", "切換格網排序：價高↓ / 價低↑ / 來源 / 清空間（單格低價優先）"); });
+
+            // Pixel-art beveled green call-bell button (flush right)
             _nextClientBtn = CreateIconButton(actionBar.transform, "NextClientBtn", GetNextClientSprite());
-            RectTransform nextRt = _nextClientBtn.GetComponent<RectTransform>();
-            nextRt.anchorMin = new Vector2(1f, 0.5f);
-            nextRt.anchorMax = new Vector2(1f, 0.5f);
-            nextRt.pivot = new Vector2(1f, 0.5f);
-            nextRt.sizeDelta = new Vector2(28f, 22f);
-            nextRt.anchoredPosition = new Vector2(0f, 0f);
+            LayoutElement bellLe = _nextClientBtn.gameObject.AddComponent<LayoutElement>();
+            bellLe.minWidth = 28f;
+            bellLe.preferredWidth = 28f;
+            bellLe.flexibleWidth = 0f;
             _nextClientBtn.onClick.AddListener(delegate { CallNextCustomer(); });
             AttachSimpleTooltip(_nextClientBtn.gameObject, delegate { return GetBellButtonTooltip(); });
 
-            // Filter & Sort Tab Bar (row 3 — styled identically to vanilla "分頁1 / 分頁2" tabs!)
+            // Row 4: 5 Spacious Filter Tabs (styled identically to vanilla "分頁1 / 分頁2" tabs!)
             GameObject filterBar = new GameObject("FilterBar", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             filterBar.transform.SetParent(_panelObj.transform, false);
             RectTransform fltRt = filterBar.GetComponent<RectTransform>();
@@ -1905,7 +2357,7 @@ namespace BuyerDemandGrid
             fltRt.anchorMax = new Vector2(1f, 1f);
             fltRt.pivot = new Vector2(0.5f, 1f);
             fltRt.sizeDelta = new Vector2(-10f, 20f);
-            fltRt.anchoredPosition = new Vector2(0f, -66f);
+            fltRt.anchoredPosition = new Vector2(0f, -88f);
 
             HorizontalLayoutGroup hlg = filterBar.GetComponent<HorizontalLayoutGroup>();
             hlg.spacing = 3f;
@@ -1916,15 +2368,19 @@ namespace BuyerDemandGrid
 
             _fltShowcaseBtn = CreateFilterTab(filterBar.transform, "FltShowcase", ModEntry.L("flt_showcase", "展示"), out _fltShowcaseBg, out _fltShowcaseText, out _fltShowcaseBar);
             _fltShowcaseBtn.onClick.AddListener(delegate { ModEntry.IncludeShowcase = !ModEntry.IncludeShowcase; UpdateToggleVisuals(); _dirty = true; });
+            AttachSimpleTooltip(_fltShowcaseBtn.gameObject, delegate { return ModEntry.L("tip_flt_showcase", "切換是否納入展示櫃商品（預設關閉避免誤賣）"); });
 
             _fltSmugglerBtn = CreateFilterTab(filterBar.transform, "FltSmuggler", ModEntry.L("flt_smuggler", "暗格"), out _fltSmugglerBg, out _fltSmugglerText, out _fltSmugglerBar);
             _fltSmugglerBtn.onClick.AddListener(delegate { ModEntry.IncludeSmuggler = !ModEntry.IncludeSmuggler; UpdateToggleVisuals(); _dirty = true; });
+            AttachSimpleTooltip(_fltSmugglerBtn.gameObject, delegate { return ModEntry.L("tip_flt_smuggler", "切換是否納入暗格儲藏區與海報密室物品"); });
 
             _fltStolenBtn = CreateFilterTab(filterBar.transform, "FltStolen", ModEntry.L("flt_stolen", "贓物"), out _fltStolenBg, out _fltStolenText, out _fltStolenBar);
             _fltStolenBtn.onClick.AddListener(delegate { ModEntry.IncludeStolen = !ModEntry.IncludeStolen; UpdateToggleVisuals(); _dirty = true; });
+            AttachSimpleTooltip(_fltStolenBtn.gameObject, delegate { return ModEntry.L("tip_flt_stolen", "切換是否納入帶有贓物熱度的物品"); });
 
             _fltContrabandBtn = CreateFilterTab(filterBar.transform, "FltContraband", ModEntry.L("flt_contraband", "違禁"), out _fltContrabandBg, out _fltContrabandText, out _fltContrabandBar);
             _fltContrabandBtn.onClick.AddListener(delegate { ModEntry.IncludeContraband = !ModEntry.IncludeContraband; UpdateToggleVisuals(); _dirty = true; });
+            AttachSimpleTooltip(_fltContrabandBtn.gameObject, delegate { return ModEntry.L("tip_flt_contraband", "切換是否納入違禁品（仍會自動排除拒收違禁品的客人）"); });
 
             _fltMarketBtn = CreateFilterTab(filterBar.transform, "FltMarket", ModEntry.L("flt_market_all", "市價"), out _fltMarketBg, out _fltMarketText, out _fltMarketBar);
             _fltMarketBtn.onClick.AddListener(delegate
@@ -1936,25 +2392,14 @@ namespace BuyerDemandGrid
             });
             AttachSimpleTooltip(_fltMarketBtn.gameObject, delegate { return ModEntry.L("tip_market_flt", "市價篩選：循環切換 全部 / 僅漲價↑ / 排除降價(不降) / 僅降價↓"); });
 
-            Image sortBg;
-            _sortBtn = CreateButton(filterBar.transform, "SortBtn", ModEntry.L("sort_desc", "價高↓"), 10f,
-                new Color(0.302f, 0.302f, 0.302f, 0.92f), new Color(0.722f, 0.722f, 0.706f, 1f), out sortBg, out _sortBtnText);
-            _sortBtn.onClick.AddListener(delegate
-            {
-                int next = ((int)ModEntry.CurrentSortMode + 1) % 4;
-                ModEntry.CurrentSortMode = (SortMode)next;
-                UpdateToggleVisuals();
-                _dirty = true;
-            });
-
-            // ScrollRect Virtual Inventory Grid (wheel-only scroll so LMB drag does marquee box-select!)
+            // Row 5: ScrollRect Virtual Inventory Grid (wheel-only scroll + sleek right scrollbar so LMB drag does marquee box-select!)
             GameObject scrollObj = new GameObject("GridScroll", typeof(RectTransform), typeof(Image), typeof(WheelOnlyScrollRect), typeof(RectMask2D));
             scrollObj.transform.SetParent(_panelObj.transform, false);
             RectTransform scrollRt = scrollObj.GetComponent<RectTransform>();
             scrollRt.anchorMin = new Vector2(0f, 0f);
             scrollRt.anchorMax = new Vector2(1f, 1f);
             scrollRt.offsetMin = new Vector2(5f, 20f);
-            scrollRt.offsetMax = new Vector2(-5f, -86f);
+            scrollRt.offsetMax = new Vector2(-5f, -110f);
             _gridViewportRt = scrollRt;
 
             Image scrollBg = scrollObj.GetComponent<Image>();
@@ -1974,8 +2419,8 @@ namespace BuyerDemandGrid
 
             GridLayoutGroup glg = contentObj.GetComponent<GridLayoutGroup>();
             glg.cellSize = new Vector2(CELL_SIZE, CELL_SIZE);
-            glg.spacing = new Vector2(2f, 2f);
-            glg.padding = new RectOffset(6, 6, 6, 6);
+            glg.spacing = new Vector2(CELL_SPACING, CELL_SPACING);
+            glg.padding = new RectOffset(6, 12, 6, 6);
             glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             glg.constraintCount = 6;
             glg.startCorner = GridLayoutGroup.Corner.UpperLeft;
@@ -1986,13 +2431,58 @@ namespace BuyerDemandGrid
             csf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
+            // Sleek pixel vertical Scrollbar in the right gutter (auto-hidden when all cells fit)
+            _scrollbarObj = new GameObject("GridScrollbar", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
+            _scrollbarObj.transform.SetParent(scrollObj.transform, false);
+            RectTransform sbRt = _scrollbarObj.GetComponent<RectTransform>();
+            sbRt.anchorMin = new Vector2(1f, 0f);
+            sbRt.anchorMax = new Vector2(1f, 1f);
+            sbRt.pivot = new Vector2(1f, 0.5f);
+            sbRt.sizeDelta = new Vector2(5f, -6f);
+            sbRt.anchoredPosition = new Vector2(-2f, 0f);
+            Image sbTrack = _scrollbarObj.GetComponent<Image>();
+            sbTrack.sprite = GetSolidSprite();
+            sbTrack.color = new Color(0.08f, 0.09f, 0.11f, 0.65f);
+
+            GameObject slideArea = new GameObject("SlidingArea", typeof(RectTransform));
+            slideArea.transform.SetParent(_scrollbarObj.transform, false);
+            RectTransform saRt = slideArea.GetComponent<RectTransform>();
+            saRt.anchorMin = Vector2.zero;
+            saRt.anchorMax = Vector2.one;
+            saRt.offsetMin = Vector2.zero;
+            saRt.offsetMax = Vector2.zero;
+
+            GameObject handleObj = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+            handleObj.transform.SetParent(slideArea.transform, false);
+            RectTransform hRt = handleObj.GetComponent<RectTransform>();
+            hRt.anchorMin = Vector2.zero;
+            hRt.anchorMax = Vector2.one;
+            hRt.offsetMin = Vector2.zero;
+            hRt.offsetMax = Vector2.zero;
+            Image handleImg = handleObj.GetComponent<Image>();
+            handleImg.sprite = GetSolidSprite();
+            handleImg.color = new Color(0.56f, 0.58f, 0.62f, 0.85f);
+
+            Scrollbar sb = _scrollbarObj.GetComponent<Scrollbar>();
+            sb.direction = Scrollbar.Direction.BottomToTop;
+            sb.handleRect = hRt;
+            sb.targetGraphic = handleImg;
+            ColorBlock sbCb = sb.colors;
+            sbCb.normalColor = Color.white;
+            sbCb.highlightedColor = new Color(1.2f, 1.2f, 1.2f, 1f);
+            sbCb.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+            sb.colors = sbCb;
+
             WheelOnlyScrollRect sr = scrollObj.GetComponent<WheelOnlyScrollRect>();
             sr.content = contentRt;
             sr.viewport = scrollRt;
             sr.horizontal = false;
             sr.vertical = true;
+            sr.verticalScrollbar = sb;
+            sr.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
             sr.scrollSensitivity = 28f;
             sr.movementType = ScrollRect.MovementType.Clamped;
+            _scrollRect = sr;
 
             _gridContent = contentObj.transform;
 
@@ -2011,7 +2501,7 @@ namespace BuyerDemandGrid
             _marqueeSelector.ViewportRt = scrollRt;
             _marqueeSelector.MarqueeRt = marqueeBoxObj.GetComponent<RectTransform>();
 
-            // Clean footer status bar
+            // Row 6: Clean footer status bar
             GameObject footerObj = new GameObject("FooterBar", typeof(RectTransform));
             footerObj.transform.SetParent(_panelObj.transform, false);
             RectTransform footRt = footerObj.GetComponent<RectTransform>();
@@ -2073,27 +2563,36 @@ namespace BuyerDemandGrid
 
             _offerPagerObj.SetActive(false);
 
-            // Top-left Scale Popover (hidden by default; opened by clicking the blue staircase Zoom icon)
+            // Top-left Scale / Opacity / Reset Popover (hidden by default; opened by clicking the blue staircase Zoom icon)
             BuildScalePopover(_panelObj.transform);
 
             ApplyScale();
+            ClampPanelToParent();
             UpdateToggleVisuals();
+        }
+
+        private static void AddFlexLayout(GameObject go, float minW, float flexW)
+        {
+            LayoutElement le = go.AddComponent<LayoutElement>();
+            le.minWidth = minW;
+            le.preferredWidth = minW;
+            le.flexibleWidth = flexW;
         }
 
         private void BuildScalePopover(Transform parent)
         {
             _scalePopoverObj = new GameObject("ScalePopover", typeof(RectTransform), typeof(Image));
             _scalePopoverObj.transform.SetParent(parent, false);
-            RectTransform prt = _scalePopoverObj.GetComponent<RectTransform>();
-            prt.anchorMin = new Vector2(0f, 1f);
-            prt.anchorMax = new Vector2(0f, 1f);
-            prt.pivot = new Vector2(0f, 1f);
-            prt.sizeDelta = new Vector2(174f, 56f);
-            prt.anchoredPosition = new Vector2(4f, -27f);
+            _popoverRt = _scalePopoverObj.GetComponent<RectTransform>();
+            _popoverRt.anchorMin = new Vector2(0f, 1f);
+            _popoverRt.anchorMax = new Vector2(0f, 1f);
+            _popoverRt.pivot = new Vector2(0f, 1f);
+            _popoverRt.sizeDelta = new Vector2(198f, 82f);
+            _popoverRt.anchoredPosition = new Vector2(4f, -27f);
 
             Image pbg = _scalePopoverObj.GetComponent<Image>();
             pbg.sprite = GetSolidSprite();
-            pbg.color = new Color(0.20f, 0.20f, 0.22f, 0.98f);
+            pbg.color = new Color(0.18f, 0.185f, 0.21f, 0.98f);
             pbg.raycastTarget = true;
             AddOutline(_scalePopoverObj, new Color(0.10f, 0.10f, 0.11f, 1f), 1.5f);
 
@@ -2105,18 +2604,37 @@ namespace BuyerDemandGrid
             _opacityInput = CreatePopoverNumericRow(_scalePopoverObj.transform, "OpacityRow", -30f,
                 ModEntry.L("lbl_opacity", "不透明"), ModEntry.UiOpacityPercent.ToString());
 
+            // Right Apply button spanning rows 1-2
             Image appBg;
             TextMeshProUGUI appTxt;
             Button applyBtn = CreateBevelButton(_scalePopoverObj.transform, "ApplyScaleBtn",
                 ModEntry.L("btn_apply", "套用"),
-                10f, Color.white, new Color(0.125f, 0.125f, 0.125f, 1f), out appBg, out appTxt);
+                10f, new Color(0.84f, 0.90f, 0.82f, 0.98f), new Color(0.125f, 0.125f, 0.125f, 1f), out appBg, out appTxt);
             RectTransform apRt = applyBtn.GetComponent<RectTransform>();
-            apRt.anchorMin = new Vector2(1f, 0.5f);
-            apRt.anchorMax = new Vector2(1f, 0.5f);
-            apRt.pivot = new Vector2(1f, 0.5f);
-            apRt.sizeDelta = new Vector2(46f, 40f);
-            apRt.anchoredPosition = new Vector2(-6f, 0f);
+            apRt.anchorMin = new Vector2(1f, 1f);
+            apRt.anchorMax = new Vector2(1f, 1f);
+            apRt.pivot = new Vector2(1f, 1f);
+            apRt.sizeDelta = new Vector2(46f, 44f);
+            apRt.anchoredPosition = new Vector2(-6f, -6f);
             applyBtn.onClick.AddListener(delegate { ApplyScaleFromPopover(); });
+
+            // Row 3: Reset Position button
+            Image rstBg;
+            TextMeshProUGUI rstTxt;
+            Button resetPosBtn = CreateBevelButton(_scalePopoverObj.transform, "ResetPosBtn",
+                ModEntry.L("btn_reset_pos", "重設視窗位置"),
+                9f, new Color(0.45f, 0.46f, 0.49f, 0.96f), new Color(0.90f, 0.90f, 0.88f, 1f), out rstBg, out rstTxt);
+            RectTransform rstRt = resetPosBtn.GetComponent<RectTransform>();
+            rstRt.anchorMin = new Vector2(0f, 0f);
+            rstRt.anchorMax = new Vector2(1f, 0f);
+            rstRt.pivot = new Vector2(0.5f, 0f);
+            rstRt.sizeDelta = new Vector2(-12f, 20f);
+            rstRt.anchoredPosition = new Vector2(0f, 6f);
+            resetPosBtn.onClick.AddListener(delegate
+            {
+                ResetPanelPositionUI();
+                CloseScalePopover();
+            });
 
             _scalePopoverObj.SetActive(false);
         }
@@ -2133,11 +2651,14 @@ namespace BuyerDemandGrid
             rrt.anchoredPosition = new Vector2(0f, yOffset);
 
             TextMeshProUGUI lbl = CreateTMP(row.transform, "Lbl", labelText, 9.5f, new Color(0.84f, 0.84f, 0.80f, 1f), TextAlignmentOptions.Left);
+            lbl.enableAutoSizing = true;
+            lbl.fontSizeMin = 7.5f;
+            lbl.fontSizeMax = 9.5f;
             RectTransform lrt = lbl.GetComponent<RectTransform>();
             lrt.anchorMin = new Vector2(0f, 0f);
             lrt.anchorMax = new Vector2(0f, 1f);
             lrt.pivot = new Vector2(0f, 0.5f);
-            lrt.sizeDelta = new Vector2(38f, 0f);
+            lrt.sizeDelta = new Vector2(54f, 0f);
             lrt.anchoredPosition = new Vector2(6f, 0f);
 
             GameObject inpObj = new GameObject("Input", typeof(RectTransform), typeof(Image), typeof(TMP_InputField));
@@ -2147,7 +2668,7 @@ namespace BuyerDemandGrid
             irt.anchorMax = new Vector2(0f, 0.5f);
             irt.pivot = new Vector2(0f, 0.5f);
             irt.sizeDelta = new Vector2(48f, 19f);
-            irt.anchoredPosition = new Vector2(46f, 0f);
+            irt.anchoredPosition = new Vector2(62f, 0f);
             Image inpBg = inpObj.GetComponent<Image>();
             inpBg.sprite = GetSolidSprite();
             inpBg.color = new Color(0.11f, 0.11f, 0.13f, 1f);
@@ -2182,7 +2703,7 @@ namespace BuyerDemandGrid
             pctRt.anchorMax = new Vector2(0f, 1f);
             pctRt.pivot = new Vector2(0f, 0.5f);
             pctRt.sizeDelta = new Vector2(14f, 0f);
-            pctRt.anchoredPosition = new Vector2(97f, 0f);
+            pctRt.anchoredPosition = new Vector2(113f, 0f);
 
             return field;
         }
@@ -2226,11 +2747,99 @@ namespace BuyerDemandGrid
                     ModEntry.UiOpacityPercent = parsedOp;
                 }
             }
+            _lastScaleApplied = ModEntry.UiScalePercent;
+            _lastOpacityApplied = ModEntry.UiOpacityPercent;
             ApplyScale();
             _dirty = true;
-            if (_scalePopoverObj != null)
+            CloseScalePopover();
+        }
+
+        private void ResetPanelPositionUI()
+        {
+            ModEntry.ResetPanelPosition();
+            _lastPosXApplied = ModEntry.PanelPosX;
+            _lastPosYApplied = ModEntry.PanelPosY;
+            if (_panelRt != null)
             {
-                _scalePopoverObj.SetActive(false);
+                _panelRt.anchoredPosition = new Vector2(_lastPosXApplied, _lastPosYApplied);
+                ClampPanelToParent();
+            }
+            NotifyUser(ModEntry.L("notify_pos_reset", "已重設買家需求欄視窗位置"));
+        }
+
+        private void ClampPanelToParent()
+        {
+            if (_panelRt == null || _panelRt.parent == null) return;
+            RectTransform parentRt = _panelRt.parent as RectTransform;
+            if (parentRt == null) return;
+            Rect pr = parentRt.rect;
+            if (pr.width <= 1f || pr.height <= 1f) return;
+
+            float scale = ModEntry.UiScalePercent / 100f;
+            float sw = _panelRt.sizeDelta.x * scale;
+            float sh = _panelRt.sizeDelta.y * scale;
+
+            Vector2 pos = _panelRt.anchoredPosition;
+            // Anchor & pivot are (1, 1): x=0 is right edge, x=-(pw-sw) is left edge
+            float minX = Mathf.Min(-4f, -(pr.width - sw) + 4f);
+            float maxX = -4f;
+            if (sw > pr.width - 8f)
+            {
+                minX = -(pr.width - 48f);
+                maxX = sw - 48f;
+            }
+            pos.x = Mathf.Clamp(pos.x, minX, maxX);
+
+            // y=0 is top edge, y=-(ph-sh) is bottom edge; always keep header bar reachable!
+            float maxY = -4f;
+            float minY = (sh <= pr.height - 8f) ? (-(pr.height - sh) + 4f) : (-(pr.height - 40f));
+            if (minY > maxY) minY = maxY;
+            pos.y = Mathf.Clamp(pos.y, minY, maxY);
+
+            _panelRt.anchoredPosition = pos;
+        }
+
+        private void UpdateAdaptiveHeight(bool hasBuyer, int groupCount)
+        {
+            if (_panelRt == null) return;
+            float targetH;
+            if (!ModEntry.AdaptiveHeight)
+            {
+                targetH = PANEL_MAX_HEIGHT;
+            }
+            else if (!hasBuyer)
+            {
+                targetH = PANEL_WAIT_HEIGHT;
+            }
+            else
+            {
+                int rows = (groupCount <= 0) ? 2 : ((groupCount + 5) / 6);
+                if (rows < 2) rows = 2;
+                float gridNeed = rows * CELL_SIZE + (rows - 1) * CELL_SPACING + 16f;
+                targetH = Mathf.Clamp(PANEL_CHROME_HEIGHT + gridNeed, PANEL_MIN_BUYER_HEIGHT, PANEL_MAX_HEIGHT);
+            }
+
+            if (Mathf.Abs(targetH - _lastPanelHeight) > 0.5f)
+            {
+                _lastPanelHeight = targetH;
+                _panelRt.sizeDelta = new Vector2(PANEL_WIDTH, targetH);
+                ClampPanelToParent();
+            }
+
+            if (_scrollbarObj != null && _scrollRect != null)
+            {
+                int rows = (groupCount <= 0) ? 0 : ((groupCount + 5) / 6);
+                float contentH = (rows > 0) ? (rows * CELL_SIZE + (rows - 1) * CELL_SPACING + 12f) : 0f;
+                float viewH = targetH - PANEL_CHROME_HEIGHT;
+                bool needScroll = hasBuyer && (contentH > viewH + 2f);
+                if (_scrollbarObj.activeSelf != needScroll)
+                {
+                    _scrollbarObj.SetActive(needScroll);
+                }
+                if (!needScroll)
+                {
+                    _scrollRect.verticalNormalizedPosition = 1f;
+                }
             }
         }
 
@@ -2240,6 +2849,9 @@ namespace BuyerDemandGrid
                 new Color(0.29f, 0.29f, 0.30f, 0.90f),
                 new Color(0.68f, 0.68f, 0.68f, 1f),
                 out bgImg, out txt);
+            txt.enableAutoSizing = true;
+            txt.fontSizeMin = 7.5f;
+            txt.fontSizeMax = 10f;
             bgImg.sprite = GetTabSprite();
             bgImg.type = Image.Type.Sliced;
 
@@ -2263,11 +2875,13 @@ namespace BuyerDemandGrid
             {
                 float s = ModEntry.UiScalePercent / 100f;
                 _panelRt.localScale = new Vector3(s, s, 1f);
+                ClampPanelToParent();
             }
 
             float op = ModEntry.UiOpacityPercent / 100f;
             if (_panelBgImg != null) _panelBgImg.color = new Color(0.24f, 0.245f, 0.26f, Mathf.Clamp01(op + 0.10f));
             if (_headerBgImg != null) _headerBgImg.color = new Color(0.22f, 0.225f, 0.24f, Mathf.Max(op, 0.86f));
+            if (_budgetBarBgImg != null) _budgetBarBgImg.color = new Color(0.165f, 0.170f, 0.190f, Mathf.Max(op, 0.82f));
             if (_actionBarBgImg != null) _actionBarBgImg.color = new Color(0.17f, 0.175f, 0.195f, Mathf.Max(op, 0.78f));
             if (_scrollBgImg != null) _scrollBgImg.color = new Color(0.133f, 0.137f, 0.157f, op);
         }
@@ -2506,6 +3120,16 @@ namespace BuyerDemandGrid
             if (store.isClientBeingArrested || store.isHandlingShootout) return false;
             if (store.storeClientManager == null || store.storeClientManager.clientStack == null) return false;
             if (store.storeClientManager.clientStack.Count > 0) return false;
+            try
+            {
+                DialogUIManager dlg = DialogUIManager.Instance;
+                if (dlg != null && (dlg.isConversationActiveFlag > 0 || dlg.currentDialog != null || dlg.isSecMonologuePlaying))
+                    return false;
+                PhoneUIManager phone = PhoneUIManager.Instance;
+                if (phone != null && phone.phonePanel != null && phone.phonePanel.activeInHierarchy)
+                    return false;
+            }
+            catch { }
             if (!store.CanEndDay()) return false;
             return StoreShutterButton.Instance != null;
         }
@@ -2671,6 +3295,36 @@ namespace BuyerDemandGrid
             if (bar != null) bar.color = active ? accentColor : new Color(0f, 0f, 0f, 0f);
         }
 
+        private void UpdateBudgetProgressBar(bool visible, long counterVal, long budgetTotal)
+        {
+            if (_budgetProgressTrack != null)
+            {
+                if (_budgetProgressTrack.activeSelf != visible) _budgetProgressTrack.SetActive(visible);
+            }
+            if (!visible || _budgetProgressFill == null) return;
+
+            float ratio = (budgetTotal > 0) ? ((float)counterVal / (float)budgetTotal) : 0f;
+            float clamped = Mathf.Clamp01(ratio);
+            RectTransform frt = _budgetProgressFill.GetComponent<RectTransform>();
+            if (frt != null)
+            {
+                frt.anchorMax = new Vector2(clamped, 1f);
+            }
+
+            if (counterVal > budgetTotal)
+            {
+                _budgetProgressFill.color = new Color(0.95f, 0.36f, 0.36f, 0.96f);
+            }
+            else if (ratio >= 0.90f)
+            {
+                _budgetProgressFill.color = new Color(0.95f, 0.78f, 0.32f, 0.96f);
+            }
+            else
+            {
+                _budgetProgressFill.color = new Color(0.29f, 0.78f, 0.35f, 0.95f);
+            }
+        }
+
         private void RefreshEmptyWaitingState()
         {
             UpdateToggleVisuals();
@@ -2678,10 +3332,18 @@ namespace BuyerDemandGrid
             {
                 _titleText.text = ModEntry.L("panel_title", "買家需求欄") + " · " + ModEntry.L("lbl_waiting_buyer", "等待買家");
             }
-            if (_budgetText != null)
+            if (_budgetLeftText != null)
             {
-                _budgetText.text = ModEntry.L("lbl_budget_none", "預算: --  櫃台: 0₡\n目前無買家");
+                _budgetLeftText.text = ModEntry.L("lbl_budget_none", "預算: --  櫃台: 0₡");
             }
+            if (_budgetRightText != null)
+            {
+                _budgetRightText.text = ModEntry.L("lbl_no_buyer", "目前無買家");
+            }
+            UpdateBudgetProgressBar(false, 0, 0);
+            if (_autoStockBtn != null) _autoStockBtn.interactable = false;
+            if (_returnAllBtn != null) _returnAllBtn.interactable = false;
+
             for (int i = 0; i < _cellPool.Count; i++)
             {
                 if (_cellPool[i] != null) _cellPool[i].SetActive(false);
@@ -2690,6 +3352,7 @@ namespace BuyerDemandGrid
             {
                 _statusText.text = ModEntry.L("status_waiting", "等待買家上門（可按鈴鐺叫下一位）");
             }
+            UpdateAdaptiveHeight(false, 0);
             UpdateClientOfferPager(PlayerStore.Instance);
         }
 
@@ -2707,27 +3370,53 @@ namespace BuyerDemandGrid
             long counterVal = GetCounterTotalValue(entry, client);
             long budgetTotal = client.useClientBudget ? client.GetBudget() : -1;
             long remaining = (budgetTotal >= 0) ? (budgetTotal - counterVal) : -1;
+            string varietyHint = client.isRequireVariety ? ModEntry.L("lbl_variety_tag", " [不重複]") : "";
 
-            if (_budgetText != null)
+            if (budgetTotal >= 0)
             {
-                string varietyHint = client.isRequireVariety ? ModEntry.L("lbl_variety_tag", " [不重複]") : "";
-                if (budgetTotal >= 0)
+                if (_budgetLeftText != null)
                 {
-                    string remColor = (remaining < 0) ? "#FF6B6B" : "#7AE59A";
-                    _budgetText.text = ModEntry.L("lbl_budget", "預算:") + budgetTotal + "₡  "
-                        + ModEntry.L("lbl_on_counter", "櫃台:") + counterVal + "₡\n"
-                        + ModEntry.L("lbl_remaining", "剩餘:") + " <color=" + remColor + ">" + remaining + "₡</color>" + varietyHint;
-                }
-                else
-                {
-                    _budgetText.text = ModEntry.L("lbl_budget_unlimited", "預算: 無上限") + varietyHint + "\n"
+                    _budgetLeftText.text = ModEntry.L("lbl_budget", "預算:") + budgetTotal + "₡  "
                         + ModEntry.L("lbl_on_counter", "櫃台:") + counterVal + "₡";
                 }
+                if (_budgetRightText != null)
+                {
+                    string remColor = (remaining < 0) ? "#FF6B6B" : "#7AE59A";
+                    _budgetRightText.text = ModEntry.L("lbl_remaining", "剩餘:") + "<color=" + remColor + ">" + remaining + "₡</color>" + varietyHint;
+                }
+                UpdateBudgetProgressBar(true, counterVal, budgetTotal);
+            }
+            else
+            {
+                if (_budgetLeftText != null)
+                {
+                    _budgetLeftText.text = ModEntry.L("lbl_budget_unlimited", "預算: 無上限") + varietyHint;
+                }
+                if (_budgetRightText != null)
+                {
+                    _budgetRightText.text = ModEntry.L("lbl_on_counter", "櫃台:") + counterVal + "₡";
+                }
+                UpdateBudgetProgressBar(false, counterVal, 0);
             }
 
             List<DemandItemInfo> items = CollectMatchingItems(store, entry, client, false);
             SortDemandItems(items, ModEntry.CurrentSortMode);
             List<DemandItemGroup> groups = BuildGroupedItems(items);
+
+            bool hasReturnableOnCounter = HasReturnableCounterItems(entry, client);
+            bool hasOffCounterCandidates = false;
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (!items[i].OnCounter) { hasOffCounterCandidates = true; break; }
+            }
+            if (_autoStockBtn != null)
+            {
+                _autoStockBtn.interactable = hasOffCounterCandidates && (budgetTotal < 0 || remaining > 0);
+            }
+            if (_returnAllBtn != null)
+            {
+                _returnAllBtn.interactable = hasReturnableOnCounter;
+            }
 
             // Render virtual grid cells
             EnsureCellPoolSize(groups.Count);
@@ -2765,7 +3454,30 @@ namespace BuyerDemandGrid
                         items.Count);
                 }
             }
+            UpdateAdaptiveHeight(true, groups.Count);
             UpdateClientOfferPager(store);
+        }
+
+        private bool HasReturnableCounterItems(EmporiumEntry entry, StoreClient client)
+        {
+            if (entry == null || entry.backInvinvElement == null || entry.backInvinvElement.childItems == null)
+                return false;
+            List<GameItem> list = entry.backInvinvElement.childItems;
+            for (int i = 0; i < list.Count; i++)
+            {
+                GameItem it = list[i];
+                if (IsReturnableByCancel(it, client)) return true;
+            }
+            return false;
+        }
+
+        private bool IsReturnableByCancel(GameItem it, StoreClient client)
+        {
+            if (it == null || !GeneralHelper.IsItemOwned(it)) return false;
+            if (it.identifier == SALES_JUG_ID) return false;
+            if (_originMap.ContainsKey(it)) return true;
+            if (ItemPinHelper.IsPinned(it) || it.IsTag(MOD_LOCK_TAG)) return false;
+            return IsItemCountedForBuyer(it, client);
         }
 
         private static List<DemandItemGroup> BuildGroupedItems(List<DemandItemInfo> sortedItems)
@@ -2780,16 +3492,19 @@ namespace BuyerDemandGrid
 
                 int heat = it.IsStolen ? StolenHelper.GetFoundChance(it.Item) : 0;
                 int cLvl = it.IsContraband ? ContrabandHelper.GetContrabandLevelInInt(it.Item) : 0;
+                // Include SourceLabel and MarketEventMod so Showcase/Smuggler items never silently merge with normal storage
                 string key = (it.OnCounter ? "1|" : "0|")
                     + (it.Item.identifier ?? "")
                     + "|" + it.EstimatedPrice
+                    + "|" + it.MarketEventMod
                     + "|" + (it.IsStolen ? heat : -1)
                     + "|" + (it.IsContraband ? cLvl : -1)
                     + "|" + (it.IsPinned ? "P" : "N")
                     + "|" + (it.HasFakeLabel ? "F" : "R")
                     + "|" + (it.WillBeExposed ? "X" : "O")
                     + "|" + (it.IsRepRisk ? "D" : "S")
-                    + "|" + (it.LabelSignature ?? "");
+                    + "|" + (it.LabelSignature ?? "")
+                    + "|" + (it.SourceLabel ?? "");
 
                 DemandItemGroup grp;
                 if (!map.TryGetValue(key, out grp))
@@ -2802,9 +3517,12 @@ namespace BuyerDemandGrid
                     grp.IsContraband = it.IsContraband;
                     grp.ContrabandLevel = cLvl;
                     grp.IsPinned = it.IsPinned;
+                    grp.IsProtectedPerfume = it.IsProtectedPerfume;
                     grp.HasFakeLabel = it.HasFakeLabel;
                     grp.WillBeExposed = it.WillBeExposed;
                     grp.IsRepRisk = it.IsRepRisk;
+                    grp.MarketEventMod = it.MarketEventMod;
+                    grp.GridCells = (it.GridCells > 0) ? it.GridCells : 1;
                     grp.LabelSignature = it.LabelSignature;
                     grp.SourceLabel = it.SourceLabel;
                     grp.SourceOrder = it.SourceOrder;
@@ -2849,7 +3567,7 @@ namespace BuyerDemandGrid
             GameObject iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
             iconObj.transform.SetParent(cell.transform, false);
             RectTransform irt = iconObj.GetComponent<RectTransform>();
-            irt.anchorMin = new Vector2(0.10f, 0.18f);
+            irt.anchorMin = new Vector2(0.10f, 0.22f);
             irt.anchorMax = new Vector2(0.90f, 0.90f);
             irt.offsetMin = Vector2.zero;
             irt.offsetMax = Vector2.zero;
@@ -2857,16 +3575,43 @@ namespace BuyerDemandGrid
             iconImg.preserveAspect = true;
             iconImg.raycastTarget = false;
 
-            // Subtle compact price text at bottom-right with crisp drop shadow
+            // Subtle dark bottom price strip for crisp contrast even at 30% panel opacity
+            GameObject priceBgObj = new GameObject("PriceStrip", typeof(RectTransform), typeof(Image));
+            priceBgObj.transform.SetParent(cell.transform, false);
+            RectTransform pbgRt = priceBgObj.GetComponent<RectTransform>();
+            pbgRt.anchorMin = new Vector2(0f, 0f);
+            pbgRt.anchorMax = new Vector2(1f, 0.30f);
+            pbgRt.offsetMin = new Vector2(1f, 1f);
+            pbgRt.offsetMax = new Vector2(-1f, 0f);
+            Image priceBgImg = priceBgObj.GetComponent<Image>();
+            priceBgImg.sprite = GetSolidSprite();
+            priceBgImg.color = new Color(0.06f, 0.065f, 0.08f, 0.56f);
+            priceBgImg.raycastTarget = false;
+
+            // Compact auto-sizing price text at bottom-right with crisp drop shadow
             TextMeshProUGUI priceTxt = CreateTMP(cell.transform, "Price", "", 8.5f, new Color(0.90f, 0.88f, 0.76f, 0.98f), TextAlignmentOptions.BottomRight);
+            priceTxt.enableAutoSizing = true;
+            priceTxt.fontSizeMin = 6.5f;
+            priceTxt.fontSizeMax = 8.5f;
             RectTransform prt = priceTxt.GetComponent<RectTransform>();
-            prt.anchorMin = new Vector2(0f, 0f);
-            prt.anchorMax = new Vector2(1f, 0.34f);
-            prt.offsetMin = new Vector2(3f, 2f);
-            prt.offsetMax = new Vector2(-3f, 0f);
+            prt.anchorMin = new Vector2(0.22f, 0f);
+            prt.anchorMax = new Vector2(1f, 0.32f);
+            prt.offsetMin = new Vector2(1f, 1.5f);
+            prt.offsetMax = new Vector2(-2.5f, 0f);
             Shadow pSh = priceTxt.gameObject.AddComponent<Shadow>();
             pSh.effectColor = new Color(0f, 0f, 0f, 0.85f);
             pSh.effectDistance = new Vector2(1f, -1f);
+
+            // Market surge/discount badge (bottom-left: ↑ / ↓)
+            TextMeshProUGUI mktTxt = CreateTMP(cell.transform, "MarketBadge", "", 8.5f, new Color(0.32f, 0.92f, 0.45f, 1f), TextAlignmentOptions.BottomLeft);
+            RectTransform mrt = mktTxt.GetComponent<RectTransform>();
+            mrt.anchorMin = new Vector2(0f, 0f);
+            mrt.anchorMax = new Vector2(0.30f, 0.34f);
+            mrt.offsetMin = new Vector2(2f, 1.5f);
+            mrt.offsetMax = Vector2.zero;
+            Shadow mSh = mktTxt.gameObject.AddComponent<Shadow>();
+            mSh.effectColor = new Color(0f, 0f, 0f, 0.90f);
+            mSh.effectDistance = new Vector2(1f, -1f);
 
             // Stack count (top-right) with crisp drop shadow
             TextMeshProUGUI countTxt = CreateTMP(cell.transform, "Count", "", 8.5f, new Color(0.95f, 0.95f, 0.92f, 1f), TextAlignmentOptions.TopRight);
@@ -2874,17 +3619,20 @@ namespace BuyerDemandGrid
             crt.anchorMin = new Vector2(0.45f, 0.65f);
             crt.anchorMax = new Vector2(1f, 1f);
             crt.offsetMin = Vector2.zero;
-            crt.offsetMax = new Vector2(-3f, -2f);
+            crt.offsetMax = new Vector2(-2.5f, -2f);
             Shadow cSh = countTxt.gameObject.AddComponent<Shadow>();
             cSh.effectColor = new Color(0f, 0f, 0f, 0.85f);
             cSh.effectDistance = new Vector2(1f, -1f);
 
-            // Subtle counter/pin badge (top-left)
+            // Subtle counter/pin/risk badge (top-left)
             TextMeshProUGUI badgeTxt = CreateTMP(cell.transform, "Badge", "", 8.5f, new Color(0.48f, 0.86f, 0.60f, 1f), TextAlignmentOptions.TopLeft);
+            badgeTxt.enableAutoSizing = true;
+            badgeTxt.fontSizeMin = 6.5f;
+            badgeTxt.fontSizeMax = 8.5f;
             RectTransform brt = badgeTxt.GetComponent<RectTransform>();
             brt.anchorMin = new Vector2(0f, 0.65f);
-            brt.anchorMax = new Vector2(0.55f, 1f);
-            brt.offsetMin = new Vector2(3f, 0f);
+            brt.anchorMax = new Vector2(0.62f, 1f);
+            brt.offsetMin = new Vector2(2.5f, 0f);
             brt.offsetMax = new Vector2(0f, -2f);
             Shadow bSh = badgeTxt.gameObject.AddComponent<Shadow>();
             bSh.effectColor = new Color(0f, 0f, 0f, 0.85f);
@@ -2897,6 +3645,7 @@ namespace BuyerDemandGrid
             handler.BorderOutline = ol;
             handler.IconImage = iconImg;
             handler.PriceText = priceTxt;
+            handler.MarketBadgeText = mktTxt;
             handler.CountText = countTxt;
             handler.BadgeText = badgeTxt;
 
@@ -2912,10 +3661,12 @@ namespace BuyerDemandGrid
 
             bool overBudget = (!group.OnCounter && remainingBudget >= 0 && group.EstimatedPrice > remainingBudget);
             int opPct = ModEntry.UiOpacityPercent;
+            int mktSign = (group.MarketEventMod > 0) ? 1 : ((group.MarketEventMod < 0) ? -1 : 0);
             string visSig = (group.PrimaryItem.identifier ?? "")
                 + "|" + (group.PrimaryItem.spritePath ?? "")
                 + "|" + group.EstimatedPrice
                 + "|" + group.TotalUnits
+                + "|" + mktSign
                 + "|" + (group.OnCounter ? 1 : 0)
                 + "|" + (overBudget ? 1 : 0)
                 + "|" + (group.IsContraband ? 1 : 0)
@@ -2935,17 +3686,39 @@ namespace BuyerDemandGrid
             h.IconImage.color = Color.white;
 
             h.PriceText.text = group.EstimatedPrice + "₡";
-            h.PriceText.color = overBudget ? new Color(0.86f, 0.42f, 0.42f, 0.95f) : new Color(0.86f, 0.84f, 0.72f, 0.92f);
+            h.PriceText.color = overBudget ? new Color(0.94f, 0.44f, 0.44f, 0.98f) : new Color(0.92f, 0.90f, 0.78f, 0.98f);
+
+            if (h.MarketBadgeText != null)
+            {
+                if (mktSign > 0)
+                {
+                    h.MarketBadgeText.text = "↑";
+                    h.MarketBadgeText.color = new Color(0.32f, 0.92f, 0.46f, 1f);
+                }
+                else if (mktSign < 0)
+                {
+                    h.MarketBadgeText.text = "↓";
+                    h.MarketBadgeText.color = new Color(0.46f, 0.74f, 0.98f, 1f);
+                }
+                else
+                {
+                    h.MarketBadgeText.text = "";
+                }
+            }
 
             h.CountText.text = (group.TotalUnits > 1) ? ("x" + group.TotalUnits) : "";
 
-            // Subtle status-tinted cell backgrounds (emerald on-counter, crimson contraband/risk, amber stolen, violet fake)
+            // Status-tinted cell backgrounds (preserving danger cues even when already placed on counter!)
             float cellAlpha = opPct / 100f;
+            bool isDanger = group.WillBeExposed || group.IsRepRisk;
             if (group.OnCounter)
             {
-                h.DefaultBgColor = new Color(0.15f, 0.30f, 0.19f, Mathf.Clamp01(cellAlpha + 0.16f));
+                if (isDanger)
+                    h.DefaultBgColor = new Color(0.34f, 0.16f, 0.16f, Mathf.Clamp01(cellAlpha + 0.22f));
+                else
+                    h.DefaultBgColor = new Color(0.15f, 0.30f, 0.19f, Mathf.Clamp01(cellAlpha + 0.18f));
             }
-            else if (group.IsContraband || group.WillBeExposed || group.IsRepRisk)
+            else if (group.IsContraband || isDanger)
             {
                 h.DefaultBgColor = new Color(0.32f, 0.15f, 0.16f, Mathf.Clamp01(cellAlpha + 0.16f));
             }
@@ -2961,13 +3734,43 @@ namespace BuyerDemandGrid
             {
                 h.DefaultBgColor = new Color(0.165f, 0.170f, 0.195f, cellAlpha);
             }
-            h.BgImage.color = h.DefaultBgColor;
+
+            // Show ★ inside BuyerDemandGrid for locked/protected items (without altering real inventory icons!)
+            string star = group.IsPinned ? "★" : "";
 
             if (group.OnCounter)
             {
-                h.DefaultBorderColor = new Color(0.29f, 0.78f, 0.35f, 1f);
-                h.BadgeText.text = ModEntry.L("badge_counter", "櫃");
-                h.BadgeText.color = new Color(0.35f, 0.86f, 0.42f, 1f);
+                string cBadge = ModEntry.L("badge_counter", "櫃");
+                if (isDanger)
+                {
+                    h.DefaultBorderColor = new Color(0.92f, 0.28f, 0.28f, 1f);
+                    h.BadgeText.text = cBadge + "!";
+                    h.BadgeText.color = new Color(1.00f, 0.34f, 0.34f, 1f);
+                }
+                else if (group.IsContraband)
+                {
+                    h.DefaultBorderColor = new Color(0.84f, 0.34f, 0.34f, 1f);
+                    h.BadgeText.text = cBadge + star;
+                    h.BadgeText.color = new Color(0.95f, 0.56f, 0.48f, 1f);
+                }
+                else if (group.IsStolen)
+                {
+                    h.DefaultBorderColor = new Color(0.84f, 0.62f, 0.24f, 1f);
+                    h.BadgeText.text = cBadge + star;
+                    h.BadgeText.color = new Color(0.95f, 0.78f, 0.38f, 1f);
+                }
+                else if (group.HasFakeLabel)
+                {
+                    h.DefaultBorderColor = new Color(0.29f, 0.78f, 0.35f, 1f);
+                    h.BadgeText.text = cBadge + ModEntry.L("badge_fake", "假");
+                    h.BadgeText.color = new Color(0.82f, 0.76f, 0.98f, 1f);
+                }
+                else
+                {
+                    h.DefaultBorderColor = new Color(0.29f, 0.78f, 0.35f, 1f);
+                    h.BadgeText.text = cBadge + star;
+                    h.BadgeText.color = new Color(0.35f, 0.86f, 0.42f, 1f);
+                }
             }
             else
             {
@@ -2979,7 +3782,7 @@ namespace BuyerDemandGrid
                 {
                     h.DefaultBorderColor = new Color(0.80f, 0.56f, 0.22f, 0.95f);
                 }
-                else if (group.WillBeExposed || group.IsRepRisk)
+                else if (isDanger)
                 {
                     h.DefaultBorderColor = new Color(0.76f, 0.28f, 0.28f, 0.90f);
                 }
@@ -2988,9 +3791,7 @@ namespace BuyerDemandGrid
                     h.DefaultBorderColor = new Color(0.11f, 0.115f, 0.13f, 0.95f);
                 }
 
-                // Show ★ inside BuyerDemandGrid for locked/protected items (without altering real inventory icons!)
-                string star = group.IsPinned ? "★" : "";
-                if (group.WillBeExposed || group.IsRepRisk)
+                if (isDanger)
                 {
                     h.BadgeText.text = star + "!";
                     h.BadgeText.color = new Color(0.96f, 0.32f, 0.32f, 1f);
@@ -3010,14 +3811,13 @@ namespace BuyerDemandGrid
                     h.BadgeText.text = "";
                 }
             }
-            h.BorderOutline.effectColor = h.DefaultBorderColor;
+            h.RefreshVisualState();
         }
 
         public void OnSlotLeftClick(DemandItemGroup group)
         {
-            if (_suppressNextSlotClick)
+            if (_suppressSlotClickFrame == Time.frameCount)
             {
-                _suppressNextSlotClick = false;
                 return;
             }
             if (group == null || group.Items.Count == 0) return;
@@ -3028,20 +3828,43 @@ namespace BuyerDemandGrid
 
             bool moveAll = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)
                 || Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
-            int limit = moveAll ? group.Items.Count : 1;
+            StoreClient client = GetActiveBuyingClient(PlayerStore.Instance);
 
+            // Prevent sending duplicate variety items or multiple items to single-buy buyers on Shift/Alt+Click
+            int limit = moveAll ? group.Items.Count : 1;
+            if (!group.OnCounter && moveAll && client != null && (client.isRequireVariety || client.isMultiBuyDisabled))
+            {
+                limit = 1;
+            }
+
+            bool hitFull = false;
             for (int i = 0; i < limit; i++)
             {
                 GameItem it = group.Items[i];
                 if (it == null) continue;
+                int reqAmt = moveAll ? ((it.unitCount > 0) ? it.unitCount : 1) : 1;
                 if (group.OnCounter)
                 {
-                    if (!ReturnItemFromCounter(it, entry)) break;
+                    if (!ReturnItemFromCounter(it, entry, reqAmt, true))
+                    {
+                        hitFull = true;
+                        break;
+                    }
                 }
                 else
                 {
-                    if (!MoveItemToCounter(it, entry)) break;
+                    if (!MoveItemToCounter(it, entry, reqAmt, true))
+                    {
+                        hitFull = true;
+                        break;
+                    }
                 }
+            }
+            if (hitFull)
+            {
+                NotifyUser(group.OnCounter
+                    ? ModEntry.L("notify_return_fail", "原容器空間不足，無法收回該物品")
+                    : ModEntry.L("notify_counter_full", "櫃台空間不足，無法放入該物品"));
             }
             _dirty = true;
         }
@@ -3102,7 +3925,8 @@ namespace BuyerDemandGrid
 
         public void OnMarqueeSelectionFinished(Rect marqueeRectInViewport)
         {
-            _suppressNextSlotClick = true;
+            // Suppress only an OnPointerClick fired on the exact same frame as drag release (never leaks to future clicks!)
+            _suppressSlotClickFrame = Time.frameCount;
             HideTooltipSafe();
 
             List<DemandItemGroup> selected = new List<DemandItemGroup>();
@@ -3122,12 +3946,12 @@ namespace BuyerDemandGrid
 
             if (selected.Count == 0)
             {
-                _suppressNextSlotClick = false;
                 return;
             }
 
             EmporiumEntry entry = EmporiumEntry.Instance;
             if (entry == null || entry.backInvinvElement == null) return;
+            StoreClient client = GetActiveBuyingClient(PlayerStore.Instance);
 
             // If every selected slot is already on the counter, return them all; otherwise send all off-counter ones to counter
             bool allOnCounter = true;
@@ -3136,7 +3960,23 @@ namespace BuyerDemandGrid
                 if (!selected[i].OnCounter) { allOnCounter = false; break; }
             }
 
+            HashSet<string> usedIds = null;
+            if (!allOnCounter && client != null && client.isRequireVariety)
+            {
+                usedIds = new HashSet<string>();
+                if (entry.backInvinvElement.childItems != null)
+                {
+                    for (int i = 0; i < entry.backInvinvElement.childItems.Count; i++)
+                    {
+                        GameItem ci = entry.backInvinvElement.childItems[i];
+                        if (ci != null && !string.IsNullOrEmpty(ci.identifier) && IsItemCountedForBuyer(ci, client))
+                            usedIds.Add(ci.identifier);
+                    }
+                }
+            }
+
             int movedCount = 0;
+            bool hitFull = false;
             for (int i = 0; i < selected.Count; i++)
             {
                 DemandItemGroup grp = selected[i];
@@ -3144,17 +3984,41 @@ namespace BuyerDemandGrid
                 {
                     for (int j = 0; j < grp.Items.Count; j++)
                     {
-                        if (ReturnItemFromCounter(grp.Items[j], entry)) movedCount++;
+                        GameItem it = grp.Items[j];
+                        if (it == null) continue;
+                        int amt = (it.unitCount > 0) ? it.unitCount : 1;
+                        if (ReturnItemFromCounter(it, entry, amt, true)) movedCount++;
+                        else hitFull = true;
                     }
                 }
                 else
                 {
                     if (grp.OnCounter) continue;
+                    bool stopAll = false;
                     for (int j = 0; j < grp.Items.Count; j++)
                     {
-                        if (!MoveItemToCounter(grp.Items[j], entry)) break;
+                        GameItem it = grp.Items[j];
+                        if (it == null) continue;
+                        if (client != null && client.isMultiBuyDisabled && (movedCount > 0 || GetBuyableCounterItemCount(entry, client) > 0))
+                        {
+                            stopAll = true;
+                            break;
+                        }
+                        if (usedIds != null && !string.IsNullOrEmpty(it.identifier) && usedIds.Contains(it.identifier))
+                        {
+                            continue;
+                        }
+                        int amt = (it.unitCount > 0) ? it.unitCount : 1;
+                        if (!MoveItemToCounter(it, entry, amt, true))
+                        {
+                            hitFull = true;
+                            stopAll = true;
+                            break;
+                        }
                         movedCount++;
+                        if (usedIds != null && !string.IsNullOrEmpty(it.identifier)) usedIds.Add(it.identifier);
                     }
+                    if (stopAll) break;
                 }
             }
 
@@ -3164,6 +4028,12 @@ namespace BuyerDemandGrid
                     ? string.Format(ModEntry.L("notify_returned", "已收回 {0} 件物品"), movedCount)
                     : string.Format(ModEntry.L("notify_batch_moved", "已框選上櫃 {0} 件物品"), movedCount);
                 NotifyUser(msg);
+            }
+            else if (hitFull)
+            {
+                NotifyUser(allOnCounter
+                    ? ModEntry.L("notify_return_fail", "原容器空間不足，無法收回該物品")
+                    : ModEntry.L("notify_counter_full", "櫃台空間不足，無法放入該物品"));
             }
             _dirty = true;
         }
@@ -3270,6 +4140,14 @@ namespace BuyerDemandGrid
             }
 
             b.AddEmptyLine(4);
+            if (group.IsPinned)
+            {
+                string lockLine = group.IsProtectedPerfume
+                    ? ModEntry.L("tip_protected_perfume", "★ 功能香水自動保護（自動上貨已略過，可在設定關閉）")
+                    : ModEntry.L("tip_locked_item", "★ 已鎖定（自動上貨已略過，中鍵可解除）");
+                b.AddLine(lockLine, true, RenderHandler.ColorPalette.Yellow, false, false, false, false,
+                    RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None);
+            }
             if (group.WillBeExposed)
             {
                 b.AddLine(ModEntry.L("tip_will_expose", "⚠ 此買家會拆穿虛假標籤／瑕疵（自動上貨已略過）"), true, RenderHandler.ColorPalette.Red, true, false, false, false,
@@ -3285,9 +4163,24 @@ namespace BuyerDemandGrid
                 b.AddLine(ModEntry.L("tip_rep_risk", "⚠ 藥品過純／高風險會扣聲望或索賠（自動上貨已略過）"), true, RenderHandler.ColorPalette.Red, true, false, false, false,
                     RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None);
             }
+            if (group.MarketEventMod != 0)
+            {
+                string mktLine = (group.MarketEventMod > 0)
+                    ? string.Format(ModEntry.L("tip_market_surge", "市場事件：漲價 +{0}%"), group.MarketEventMod)
+                    : string.Format(ModEntry.L("tip_market_disc", "市場事件：降價 {0}%"), group.MarketEventMod);
+                b.AddLine(mktLine, true, (group.MarketEventMod > 0) ? RenderHandler.ColorPalette.Green : RenderHandler.ColorPalette.Cyan,
+                    false, false, false, false, RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None);
+            }
             b.AddLine(ModEntry.L("tip_source", "來源：") + group.SourceLabel, true, RenderHandler.ColorPalette.Cyan, false, false, false, false,
                 RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None);
-            b.AddLine(ModEntry.L("tip_est_price", "預估售價：") + group.EstimatedPrice + "₡", true, RenderHandler.ColorPalette.Yellow, false, false, false, false,
+
+            string priceLine = ModEntry.L("tip_est_price", "預估售價：") + group.EstimatedPrice + "₡";
+            if (group.GridCells > 1)
+            {
+                long perCell = (long)Math.Round((double)group.EstimatedPrice / group.GridCells);
+                priceLine = priceLine + string.Format(ModEntry.L("tip_density_suffix", "（{0}格 · {1}₡/格）"), group.GridCells, perCell);
+            }
+            b.AddLine(priceLine, true, RenderHandler.ColorPalette.Yellow, false, false, false, false,
                 RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None);
 
             string hint = group.OnCounter
@@ -3305,39 +4198,43 @@ namespace BuyerDemandGrid
             return extra;
         }
 
-        private bool MoveItemToCounter(GameItem item, EmporiumEntry entry)
+        private bool MoveItemToCounter(GameItem item, EmporiumEntry entry, int requestedAmount, bool suppressNotify)
         {
             if (item == null || entry == null || entry.backInvinvElement == null) return false;
             GameInventory src = item.parentInventory;
             if (src == entry.backInvinvElement) return true;
 
-            int want = (item.unitCount > 0) ? item.unitCount : 1;
+            int have = (item.unitCount > 0) ? item.unitCount : 1;
+            int want = (requestedAmount > 0 && requestedAmount < have) ? requestedAmount : have;
             int rem = GraphUtils.TryAcceptAll(entry.backInvinvElement, item, want);
-            bool moved = (rem <= 0 || item.parentInventory == entry.backInvinvElement);
-            if (moved && src != null && !_originMap.ContainsKey(item))
+            bool moved = (rem < want || item.parentInventory == entry.backInvinvElement);
+            if (moved && src != null && item.parentInventory == entry.backInvinvElement && !_originMap.ContainsKey(item))
             {
                 _originMap[item] = src;
             }
-            else if (!moved)
+            else if (!moved && !suppressNotify)
             {
                 NotifyUser(ModEntry.L("notify_counter_full", "櫃台空間不足，無法放入該物品"));
             }
             return moved;
         }
 
-        private bool ReturnItemFromCounter(GameItem item, EmporiumEntry entry)
+        private bool ReturnItemFromCounter(GameItem item, EmporiumEntry entry, int requestedAmount, bool suppressNotify)
         {
             if (item == null || entry == null) return false;
+            int have = (item.unitCount > 0) ? item.unitCount : 1;
+            int want = (requestedAmount > 0 && requestedAmount < have) ? requestedAmount : have;
+
             GameInventory target = null;
             if (_originMap.TryGetValue(item, out target))
             {
                 if (target != null && target != entry.backInvinvElement)
                 {
-                    int want = (item.unitCount > 0) ? item.unitCount : 1;
                     int rem = GraphUtils.TryAcceptAll(target, item, want);
-                    if (rem <= 0 || item.parentInventory == target)
+                    if (rem < want || item.parentInventory == target)
                     {
-                        _originMap.Remove(item);
+                        if (item.parentInventory != entry.backInvinvElement || item.unitCount <= 0)
+                            _originMap.Remove(item);
                         return true;
                     }
                 }
@@ -3345,16 +4242,19 @@ namespace BuyerDemandGrid
 
             if (entry.invElement != null)
             {
-                int want2 = (item.unitCount > 0) ? item.unitCount : 1;
-                int rem2 = GraphUtils.TryAcceptAll(entry.invElement, item, want2);
-                if (rem2 <= 0 || item.parentInventory == entry.invElement)
+                int rem2 = GraphUtils.TryAcceptAll(entry.invElement, item, want);
+                if (rem2 < want || item.parentInventory == entry.invElement)
                 {
-                    _originMap.Remove(item);
+                    if (item.parentInventory != entry.backInvinvElement || item.unitCount <= 0)
+                        _originMap.Remove(item);
                     return true;
                 }
             }
 
-            NotifyUser(ModEntry.L("notify_return_fail", "原容器空間不足，無法收回該物品"));
+            if (!suppressNotify)
+            {
+                NotifyUser(ModEntry.L("notify_return_fail", "原容器空間不足，無法收回該物品"));
+            }
             return false;
         }
 
@@ -3367,19 +4267,28 @@ namespace BuyerDemandGrid
 
             List<GameItem> onCounter = new List<GameItem>(entry.backInvinvElement.childItems);
             int returned = 0;
+            int failed = 0;
             for (int i = 0; i < onCounter.Count; i++)
             {
                 GameItem it = onCounter[i];
-                if (it == null || !GeneralHelper.IsItemOwned(it)) continue;
-                if (!_originMap.ContainsKey(it) && !IsItemCountedForBuyer(it, client)) continue;
-                if (ReturnItemFromCounter(it, entry))
+                if (!IsReturnableByCancel(it, client)) continue;
+                int amt = (it.unitCount > 0) ? it.unitCount : 1;
+                if (ReturnItemFromCounter(it, entry, amt, true))
                 {
                     returned++;
+                }
+                else
+                {
+                    failed++;
                 }
             }
             if (returned > 0)
             {
                 NotifyUser(string.Format(ModEntry.L("notify_returned", "已收回 {0} 件物品"), returned));
+            }
+            if (failed > 0)
+            {
+                NotifyUser(ModEntry.L("notify_return_fail", "原容器空間不足，無法收回該物品"));
             }
             _dirty = true;
         }
@@ -3578,7 +4487,8 @@ namespace BuyerDemandGrid
         private bool TryPlaceWithinBudget(DemandItemInfo cand, EmporiumEntry entry, StoreClient client, bool useBudget, long budgetLimit, ref long currentTotal)
         {
             GameInventory prevInv = cand.Item.parentInventory;
-            if (!MoveItemToCounter(cand.Item, entry))
+            int want = (cand.Item.unitCount > 0) ? cand.Item.unitCount : 1;
+            if (!MoveItemToCounter(cand.Item, entry, want, true))
             {
                 return false;
             }
@@ -3594,12 +4504,28 @@ namespace BuyerDemandGrid
             long newTotal = GetCounterTotalValue(entry, client);
             if (useBudget && newTotal > budgetLimit)
             {
-                if (prevInv != null)
+                bool rolledBack = false;
+                if (cand.Item != null && cand.Item.unitCount > 0 && cand.Item.parentInventory == entry.backInvinvElement)
                 {
-                    int want = (cand.Item.unitCount > 0) ? cand.Item.unitCount : 1;
-                    GraphUtils.TryAcceptAll(prevInv, cand.Item, want);
-                    _originMap.Remove(cand.Item);
+                    int rw = cand.Item.unitCount;
+                    if (prevInv != null)
+                    {
+                        int r1 = GraphUtils.TryAcceptAll(prevInv, cand.Item, rw);
+                        rolledBack = (r1 <= 0 || cand.Item.parentInventory == prevInv);
+                    }
+                    if (!rolledBack && entry.invElement != null)
+                    {
+                        int r2 = GraphUtils.TryAcceptAll(entry.invElement, cand.Item, rw);
+                        rolledBack = (r2 <= 0 || cand.Item.parentInventory == entry.invElement);
+                    }
+                    if (rolledBack) _originMap.Remove(cand.Item);
                 }
+                try
+                {
+                    if (PlayerStore.Instance != null) PlayerStore.Instance.RefreshCounterItem();
+                }
+                catch { }
+                currentTotal = GetCounterTotalValue(entry, client);
                 return false;
             }
 
@@ -3688,10 +4614,21 @@ namespace BuyerDemandGrid
             List<GameItem> allOwned = store.FindAllItem(true);
             if (allOwned == null || allOwned.Count == 0) return results;
 
-            // Precompute client-only price modifier ONCE per scan instead of per item
-            int clientExtraPct = ComputeClientExtraPct(client);
+            // Precompute client-only price modifiers & active market events ONCE per scan instead of per item
+            int clientExtraPct;
+            double clientFinalFactor;
+            bool isZeroPriceClient;
+            ComputeClientPriceModifiers(client, out clientExtraPct, out clientFinalFactor, out isZeroPriceClient);
+            double bargainFactor = ComputeBargainFinalFactor();
+            double totalFinalFactor = clientFinalFactor * bargainFactor;
+            if (totalFinalFactor <= 0.0001) isZeroPriceClient = true;
+
+            bool retailAccept = false;
+            try { retailAccept = store.IsCurrentClientAcceptMarkup(); }
+            catch { retailAccept = client.acceptRetailMarkup; }
+
+            IReadOnlyList<StoreEvent> activeEvents = GetActivePricingEvents();
             bool isSecurityClient = IsSecurityClient(client);
-            bool needGridCells = (ModEntry.CurrentSortMode == SortMode.LowDensity || (forAutoStock && ModEntry.JunkFirstAutoStock));
 
             // Per-scan GameInventory classification cache: reduces O(N * 5 BFS) down to O(unique inventories)
             Dictionary<GameInventory, InvClassification> invCache = new Dictionary<GameInventory, InvClassification>();
@@ -3701,6 +4638,7 @@ namespace BuyerDemandGrid
             {
                 GameItem item = allOwned[i];
                 if (item == null || !seen.Add(item)) continue;
+                if (item.identifier == SALES_JUG_ID) continue;
                 if (!GeneralHelper.IsItemOwned(item)) continue;
 
                 GameInventory parentInv = item.parentInventory;
@@ -3740,13 +4678,13 @@ namespace BuyerDemandGrid
                 if (!onCounter && isContraband && !ModEntry.IncludeContraband) continue;
                 if (!onCounter && isStolen && !ModEntry.IncludeStolen) continue;
 
+                int marketMod = GetMarketEventModPercent(item, activeEvents);
                 MarketFilterMode marketFlt = ModEntry.CurrentMarketFilter;
                 if (!onCounter && marketFlt != MarketFilterMode.All)
                 {
-                    int mMod = GetMarketEventModPercent(item);
-                    if (marketFlt == MarketFilterMode.SurgeOnly && mMod <= 0) continue;
-                    if (marketFlt == MarketFilterMode.HideDiscount && mMod < 0) continue;
-                    if (marketFlt == MarketFilterMode.DiscountOnly && mMod >= 0) continue;
+                    if (marketFlt == MarketFilterMode.SurgeOnly && marketMod <= 0) continue;
+                    if (marketFlt == MarketFilterMode.HideDiscount && marketMod < 0) continue;
+                    if (marketFlt == MarketFilterMode.DiscountOnly && marketMod >= 0) continue;
                 }
 
                 if (client.isRequireVariety && !onCounter && client.IsItemInVarietyList(item)) continue;
@@ -3773,8 +4711,8 @@ namespace BuyerDemandGrid
                 // Skip items that would be exposed or cause chemical/contraband reputation loss / compensation in Auto-Stock
                 if (forAutoStock && (willExpose || isRepRisk)) continue;
 
-                long estPrice = EstimateSellPrice(item, client, onCounter, clientExtraPct);
-                if (estPrice <= 0 && !onCounter) continue;
+                long estPrice = EstimateSellPrice(item, client, onCounter, retailAccept, clientExtraPct, totalFinalFactor, isZeroPriceClient);
+                if (estPrice <= 0 && !onCounter && !isZeroPriceClient) continue;
 
                 bool hasFakeLabel;
                 string labelSig = GetLabelSignature(item, out hasFakeLabel);
@@ -3786,13 +4724,15 @@ namespace BuyerDemandGrid
                 info.IsStolen = isStolen;
                 info.IsContraband = isContraband;
                 info.IsPinned = isPinned;
+                info.IsProtectedPerfume = isProtectedPerfume;
                 info.HasFakeLabel = hasFakeLabel;
                 info.WillBeExposed = willExpose;
                 info.IsRepRisk = isRepRisk;
+                info.MarketEventMod = marketMod;
                 info.LabelSignature = labelSig;
                 info.SourceLabel = invInfo.SourceLabel;
                 info.SourceOrder = invInfo.SourceOrder;
-                info.GridCells = needGridCells ? GetItemGridCells(item) : 1;
+                info.GridCells = GetItemGridCells(item);
                 results.Add(info);
             }
 
@@ -3857,17 +4797,56 @@ namespace BuyerDemandGrid
             return c;
         }
 
-        private static int GetMarketEventModPercent(GameItem item)
+        private static IReadOnlyList<StoreEvent> GetActivePricingEvents()
         {
-            if (item == null || item.itemFeatures == null || item.itemFeatures.Count == 0) return 0;
-            int total = 0;
-            for (int i = 0; i < item.itemFeatures.Count; i++)
+            try
             {
-                ItemFeature f = item.itemFeatures[i];
-                if (f == null || f.isDisabled) continue;
-                if (f.featureType == ItemFeature.FeatureType.Event || f.GetValueStage() == ItemFeature.ValueStage.Market)
+                StoreStation ss = StoreStation.Instance;
+                if (ss != null && ss.storeEventManager != null)
                 {
-                    total += f.GetCurrentValueMod();
+                    return ss.storeEventManager.GetActiveEventsForPricing();
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        private static int GetMarketEventModPercent(GameItem item, IReadOnlyList<StoreEvent> activeEvents)
+        {
+            if (item == null) return 0;
+            int total = 0;
+
+            // Match GameItem.GetCurrentValue verbatim: active pricing events live on StoreEventManager
+            // (off-counter items do NOT carry stamped FeatureType.Event ItemFeatures until placed on counter!)
+            if (activeEvents != null && activeEvents.Count > 0)
+            {
+                for (int i = 0; i < activeEvents.Count; i++)
+                {
+                    StoreEvent ev = activeEvents[i];
+                    if (ev == null || ev.negociationDatas == null) continue;
+                    for (int j = 0; j < ev.negociationDatas.Count; j++)
+                    {
+                        NegociationData nd = ev.negociationDatas[j];
+                        if (nd != null && !string.IsNullOrEmpty(nd.itemType) && item.IsTag(nd.itemType))
+                        {
+                            total += nd.value;
+                        }
+                    }
+                }
+                return total;
+            }
+
+            // Fallback: check stamped FeatureType.Event features only (never non-event ValueStage.Market features)
+            if (item.itemFeatures != null)
+            {
+                for (int i = 0; i < item.itemFeatures.Count; i++)
+                {
+                    ItemFeature f = item.itemFeatures[i];
+                    if (f == null || f.isDisabled) continue;
+                    if (f.featureType == ItemFeature.FeatureType.Event)
+                    {
+                        total += f.GetCurrentValueMod();
+                    }
                 }
             }
             return total;
@@ -3988,49 +4967,153 @@ namespace BuyerDemandGrid
             });
         }
 
-        private static int ComputeClientExtraPct(StoreClient client)
+        private static void ComputeClientPriceModifiers(StoreClient client, out int extraMarketPct, out double finalFactor, out bool isZeroPriceClient)
         {
-            int extraPct = 0;
-            if (client == null) return 0;
+            extraMarketPct = 0;
+            finalFactor = 1.0;
+            isZeroPriceClient = false;
+            if (client == null) return;
+
             try
             {
-                extraPct += client.buyPriceModifier;
-                extraPct += client.perfumeInfluence;
+                // Perfume influence is an enum code (1 = NeuroActive +15%, 2 = Pheromone +25%), NOT a raw percentage!
+                if (client.perfumeInfluence == 1)
+                {
+                    ItemFeature pf = ItemFeatureList.NeuroActivePerfumeSelling();
+                    if (pf != null) extraMarketPct += pf.GetCurrentValueMod();
+                }
+                else if (client.perfumeInfluence == 2)
+                {
+                    ItemFeature pf = ItemFeatureList.PheromonePerfumeSelling();
+                    if (pf != null) extraMarketPct += pf.GetCurrentValueMod();
+                }
 
-                // Tourists (isRequireVariety + onItemAddedToCounters) apply TouristTax (+30%) on counter placement
-                if (client.isRequireVariety && client.onItemAddedToCounters != null)
+                // Addiction sell penalty (OnAddedToWeightedArea)
+                try
+                {
+                    PlayerStore ps = PlayerStore.Instance;
+                    if (HealthData.HasAnyAddiction() && ps != null && ps.healthData != null && ps.healthData.GetTotalAddictionPenalty() != 0)
+                    {
+                        ItemFeature ap = ItemFeatureList.AddictionSellPenalty();
+                        if (ap != null) extraMarketPct += ap.GetCurrentValueMod();
+                    }
+                }
+                catch { }
+
+                // Awful Negotiator starting perk sell penalty (OnAddedToWeightedArea)
+                try
+                {
+                    if (StartingPerk.IsAwfulNegotiator())
+                    {
+                        ItemFeature an = ItemFeatureList.AwfulNegotiatorSellPenalty();
+                        if (an != null) extraMarketPct += an.GetCurrentValueMod();
+                    }
+                }
+                catch { }
+
+                // Upper Level Tips perk (Pourboire +15%)
+                try
+                {
+                    if (client.clientFaction == "FACTION_UPPER_LEVEL" && StoreReputation.IsPerkUnlocked("UL_TIPS"))
+                    {
+                        ItemFeature tip = ItemFeatureList.Pourboire();
+                        if (tip != null) extraMarketPct += tip.GetCurrentValueMod();
+                    }
+                }
+                catch { }
+
+                // TouristTax (+15%) stamped by StoreClient.SetTourist() (InitTourist adds "TOURIST" tag & FACTION_TOURIST)
+                bool isTourist = false;
+                try { isTourist = client.IsTag("TOURIST") || client.clientFaction == "FACTION_TOURIST"; } catch { }
+                if (isTourist)
                 {
                     try
                     {
                         ItemFeature tax = ItemFeatureList.TouristTax();
-                        if (tax != null) extraPct += tax.GetActualValueModifier();
+                        if (tax != null) extraMarketPct += tax.GetCurrentValueMod();
                     }
                     catch { }
                 }
 
+                // Client special buying features (stage-aware: Market adds, Final multiplies; detect zero-price donations!)
                 if (client.clientItemFeatureBuying != null && ItemFeatureList.SpecialFeature != null)
                 {
                     for (int i = 0; i < client.clientItemFeatureBuying.Count; i++)
                     {
                         string fid = client.clientItemFeatureBuying[i];
                         if (string.IsNullOrEmpty(fid)) continue;
+                        if (fid == "bribeDonation") isZeroPriceClient = true;
                         Func<ItemFeature> factory;
                         if (ItemFeatureList.SpecialFeature.TryGetValue(fid, out factory) && factory != null)
                         {
                             ItemFeature feat = factory();
                             if (feat != null)
                             {
-                                extraPct += feat.GetActualValueModifier();
+                                int mod = feat.GetCurrentValueMod();
+                                if (mod <= -999) isZeroPriceClient = true;
+                                ItemFeature.ValueStage stage = feat.GetValueStage();
+                                if (stage == ItemFeature.ValueStage.Final)
+                                {
+                                    finalFactor *= Math.Max(0.0, 1.0 + mod / 100.0);
+                                }
+                                else
+                                {
+                                    extraMarketPct += mod;
+                                }
                             }
                         }
                     }
                 }
             }
             catch { }
-            return extraPct;
         }
 
-        private static long EstimateSellPrice(GameItem item, StoreClient client, bool onCounter, int clientExtraPct)
+        private static bool HasFeatureCategory(GameItem item, string category)
+        {
+            if (item == null || item.itemFeatures == null || string.IsNullOrEmpty(category)) return false;
+            for (int i = 0; i < item.itemFeatures.Count; i++)
+            {
+                ItemFeature f = item.itemFeatures[i];
+                if (f != null && !f.isDisabled && string.Equals(f.category, category, StringComparison.Ordinal))
+                    return true;
+            }
+            return false;
+        }
+
+        private static int GetItemCounterExtraMarketMod(GameItem item)
+        {
+            if (item == null) return 0;
+            int extra = 0;
+            try
+            {
+                // ContrabandHelper.ApplyContrabandFeature stamps Market markup on counter placement
+                if (item.IsTag("CONTRABAND_ITEM_TAG") && !HasFeatureCategory(item, "contrabandMarkUp"))
+                {
+                    TagState ts = item.GetTagReadonly("CONTRABAND_LEVEL");
+                    string lvl = (ts != null) ? ts.GetString() : null;
+                    ItemFeature cf = null;
+                    if (lvl == "CONTRABAND_LEVEL_LOW") cf = ItemFeatureList.ContrabandLowMarkUp();
+                    else if (lvl == "CONTRABAND_LEVEL_MID") cf = ItemFeatureList.ContrabandMidMarkUp();
+                    else if (lvl == "CONTRABAND_LEVEL_HIGH") cf = ItemFeatureList.ContrabandHighMarkUp();
+                    else if (lvl == "CONTRABAND_LEVEL_CRITICAL") cf = ItemFeatureList.ContrabandCriticalMarkUp();
+                    if (cf != null) extra += cf.GetCurrentValueMod();
+                }
+
+                // PermitHelper.ApplyRestrictedFeature stamps Market markup on counter placement
+                if (!HasFeatureCategory(item, "restritedMarkUp"))
+                {
+                    ItemFeature rf = null;
+                    if (item.IsGameItemType("RESTRICTED_1")) rf = ItemFeatureList.RestrictedLowMarkUp();
+                    else if (item.IsGameItemType("RESTRICTED_2")) rf = ItemFeatureList.RestrictedMidMarkUp();
+                    else if (item.IsGameItemType("RESTRICTED_3")) rf = ItemFeatureList.RestrictedHighMarkUp();
+                    if (rf != null) extra += rf.GetCurrentValueMod();
+                }
+            }
+            catch { }
+            return extra;
+        }
+
+        private static long EstimateSellPrice(GameItem item, StoreClient client, bool onCounter, bool acceptRetailMarkup, int clientExtraMarketPct, double finalFactor, bool isZeroPriceClient)
         {
             if (item == null) return 0;
             try
@@ -4040,14 +5123,18 @@ namespace BuyerDemandGrid
                     return item.GetNegociatedValue();
                 }
 
-                // Pass forceMarkup = retail and extraMarketMod = clientExtraPct so GetCurrentValue applies
-                // PlayerStore.retailMarkup (+15% etc.) and client modifiers using the exact vanilla formula.
-                bool retail = (client != null && client.acceptRetailMarkup);
-                long baseVal = item.GetCurrentValue(retail, true, true, retail, clientExtraPct);
-                if (baseVal <= 0) baseVal = item.GetRefreshedValue();
-                if (baseVal <= 0) baseVal = item.GetBaseValue();
+                if (isZeroPriceClient)
+                {
+                    return 0;
+                }
 
-                return baseVal > 0 ? baseVal : 0;
+                int totalMarketMod = clientExtraMarketPct + GetItemCounterExtraMarketMod(item);
+                long val = item.GetCurrentValue(acceptRetailMarkup, true, true, acceptRetailMarkup, totalMarketMod);
+                if (Math.Abs(finalFactor - 1.0) > 0.0001)
+                {
+                    val = (long)Math.Round(val * finalFactor);
+                }
+                return val > 0 ? val : 0;
             }
             catch
             {
@@ -4058,7 +5145,9 @@ namespace BuyerDemandGrid
         private static bool IsItemCountedForBuyer(GameItem item, StoreClient client)
         {
             if (item == null || client == null) return false;
+            if (item.identifier == SALES_JUG_ID) return false;
             if (!GeneralHelper.IsItemOwned(item)) return false;
+            if (ItemPinHelper.IsPinned(item)) return false;
             if (client.noAcceptingContraband && IsActiveContraband(item)) return false;
             try
             {
@@ -4501,6 +5590,16 @@ namespace BuyerDemandGrid
         private bool _dragging;
         private Vector2 _startLocal;
 
+        private void OnDisable()
+        {
+            if (_dragging)
+            {
+                _dragging = false;
+                if (MarqueeRt != null) MarqueeRt.gameObject.SetActive(false);
+                if (Controller != null) Controller.SetMarqueeHighlight(new Rect(), false);
+            }
+        }
+
         public void OnBeginDrag(PointerEventData eventData)
         {
             if (eventData == null || eventData.button != PointerEventData.InputButton.Left) return;
@@ -4584,22 +5683,64 @@ namespace BuyerDemandGrid
         public Outline BorderOutline;
         public Image IconImage;
         public TextMeshProUGUI PriceText;
+        public TextMeshProUGUI MarketBadgeText;
         public TextMeshProUGUI CountText;
         public TextMeshProUGUI BadgeText;
         public Color DefaultBgColor;
         public Color DefaultBorderColor;
         public string LastVisualSig;
 
-        public void SetMarqueeSelected(bool selected)
+        private bool _isHovered;
+        private bool _isMarqueeSelected;
+
+        public void RefreshVisualState()
         {
             if (BgImage != null)
             {
-                BgImage.color = selected ? new Color(0.32f, 0.36f, 0.30f, 0.96f) : DefaultBgColor;
+                if (_isMarqueeSelected)
+                {
+                    BgImage.color = new Color(0.32f, 0.38f, 0.30f, 0.96f);
+                }
+                else if (_isHovered)
+                {
+                    BgImage.color = new Color(
+                        Mathf.Clamp01(DefaultBgColor.r + 0.11f),
+                        Mathf.Clamp01(DefaultBgColor.g + 0.11f),
+                        Mathf.Clamp01(DefaultBgColor.b + 0.11f),
+                        Mathf.Clamp01(DefaultBgColor.a + 0.16f));
+                }
+                else
+                {
+                    BgImage.color = DefaultBgColor;
+                }
             }
             if (BorderOutline != null)
             {
-                BorderOutline.effectColor = selected ? new Color(0.85f, 0.88f, 0.76f, 1f) : DefaultBorderColor;
+                if (_isMarqueeSelected)
+                {
+                    BorderOutline.effectColor = new Color(0.86f, 0.90f, 0.76f, 1f);
+                }
+                else if (_isHovered)
+                {
+                    BorderOutline.effectColor = new Color(0.82f, 0.84f, 0.78f, 0.98f);
+                }
+                else
+                {
+                    BorderOutline.effectColor = DefaultBorderColor;
+                }
             }
+        }
+
+        public void SetMarqueeSelected(bool selected)
+        {
+            _isMarqueeSelected = selected;
+            RefreshVisualState();
+        }
+
+        private void OnDisable()
+        {
+            _isHovered = false;
+            _isMarqueeSelected = false;
         }
 
         public void OnBeginDrag(PointerEventData eventData)
@@ -4636,6 +5777,8 @@ namespace BuyerDemandGrid
 
         public void OnPointerEnter(PointerEventData eventData)
         {
+            _isHovered = true;
+            RefreshVisualState();
             if (Controller != null)
             {
                 Controller.ShowSlotTooltip(Group, this);
@@ -4644,6 +5787,8 @@ namespace BuyerDemandGrid
 
         public void OnPointerExit(PointerEventData eventData)
         {
+            _isHovered = false;
+            RefreshVisualState();
             if (Controller != null)
             {
                 Controller.HideTooltipSafe(this);
@@ -4696,13 +5841,23 @@ namespace BuyerDemandGrid
         }
     }
 
-    internal class PanelDragHandle : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+    internal class PanelDragHandle : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
     {
         public RectTransform TargetRect;
+        public Action ClampAction;
         public Action<Vector2> OnDragFinished;
+        public Action OnDoubleClick;
 
         private Vector2 _startPointerLocal;
         private Vector2 _startAnchoredPos;
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData != null && eventData.button == PointerEventData.InputButton.Left && eventData.clickCount == 2)
+            {
+                if (OnDoubleClick != null) OnDoubleClick();
+            }
+        }
 
         public void OnBeginDrag(PointerEventData eventData)
         {
@@ -4722,11 +5877,13 @@ namespace BuyerDemandGrid
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRt, eventData.position, eventData.pressEventCamera, out curLocal))
             {
                 TargetRect.anchoredPosition = _startAnchoredPos + (curLocal - _startPointerLocal);
+                if (ClampAction != null) ClampAction();
             }
         }
 
         public void OnEndDrag(PointerEventData eventData)
         {
+            if (ClampAction != null) ClampAction();
             if (TargetRect != null && OnDragFinished != null)
             {
                 OnDragFinished(TargetRect.anchoredPosition);

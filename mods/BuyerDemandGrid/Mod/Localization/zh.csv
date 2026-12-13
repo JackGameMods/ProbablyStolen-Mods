@@ -11,7 +11,7 @@ cfg_include_stolen,包含赃物
 cfg_include_stolen_desc,是否将带有赃物热度的物品纳入列表与自动上货。
 cfg_include_contraband,包含违禁品
 cfg_include_contraband_desc,是否将违禁品纳入列表与自动上货（仍会自动排除拒收违禁品的客人）。
-cfg_sort_mode,默认排序 (0=价高 1=价低 2=来源)
+cfg_sort_mode,默认排序 (0=价高 1=价低 2=来源 3=清空间)
 cfg_sort_mode_desc,虚拟物品栏的默认排序方式。
 cfg_ui_scale,窗口缩放比例 (%)
 cfg_ui_scale_desc,虚拟物品栏窗口的缩放百分比（也可直接点击窗口左上角缩放按钮切换）。
@@ -47,7 +47,7 @@ lbl_opacity,不透明
 cfg_ui_opacity,窗口不透明度 (%)
 cfg_ui_opacity_desc,窗口与格网背景的不透明度百分比（默认 30%，呈现半透明质感）。
 btn_apply,应用
-tip_zoom_btn,窗口缩放（点击输入百分比并应用）
+tip_zoom_btn,窗口设置：缩放比例、不透明度与重置位置
 tip_auto_btn,切换窗口显示模式：自动（买家来才开）/ 固定（常驻不关）/ 手动（F6）
 tip_stock_btn,按客人剩余预算自动上货到柜台
 tip_junk_btn,切换自动上货策略：高价优先 / 清仓（先卖占空间低价垃圾）
@@ -115,3 +115,23 @@ notify_in_hidden,此物品目前就在海报暗格中
 cfg_toggle_hotkey,开关面板快捷键
 cfg_toggle_hotkey_desc,手动开启／收合买家需求虚拟物品栏的快捷键（默认 F6，选 None 可停用快捷键避免与其他模组冲突）。
 hotkey_none,无
+cfg_adaptive_height,窗口高度按商品数量自动伸缩
+cfg_adaptive_height_desc,开启后等待买家或商品行数较少时自动收短窗口高度，减少遮挡右侧店面；关闭则维持固定高度。
+cfg_panel_pos_x,窗口水平位置偏移 (X)
+cfg_panel_pos_x_desc,窗口右上角相对于画面右缘的水平偏移（可直接拖拽标题栏调整，双击标题栏重置）。
+cfg_panel_pos_y,窗口垂直位置偏移 (Y)
+cfg_panel_pos_y_desc,窗口右上角相对于画面顶端的垂直偏移（可直接拖拽标题栏调整，双击标题栏重置）。
+tip_auto_btn_fmt,切换窗口显示模式：自动（买家来才开）/ 固定（常驻不关）/ 手动（{0}）
+tip_sort_btn,切换格网排序：价高↓ / 价低↑ / 来源 / 清空间（单格低价优先）
+tip_flt_showcase,切换是否纳入展示柜商品（默认关闭避免误卖）
+tip_flt_smuggler,切换是否纳入暗格储藏区与海报密室物品
+tip_flt_stolen,切换是否纳入带有赃物热度的物品
+tip_flt_contraband,切换是否纳入违禁品（仍会自动排除拒收违禁品的客人）
+btn_reset_pos,重置窗口位置
+notify_pos_reset,已重置买家需求栏窗口位置
+lbl_no_buyer,目前无买家
+tip_protected_perfume,★ 功能香水自动保护（自动上货已略过，可在设置关闭）
+tip_locked_item,★ 已锁定（自动上货已略过，中键可解除）
+tip_market_surge,市场事件：涨价 +{0}%
+tip_market_disc,市场事件：降价 {0}%
+tip_density_suffix,（{0}格 · {1}₡/格）
