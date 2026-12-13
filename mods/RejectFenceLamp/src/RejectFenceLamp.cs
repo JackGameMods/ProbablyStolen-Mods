@@ -107,8 +107,66 @@ namespace RejectFenceLamp
             }
         }
 
+        private static TMP_FontAsset _registeredFallbackFont;
+
+        internal static void EnsureChineseFontFallback()
+        {
+            try
+            {
+                List<TMP_FontAsset> fallbacks = TMP_Settings.fallbackFontAssets;
+                if (fallbacks == null) return;
+                TMP_FontAsset zhFont = FindChineseFontAsset();
+                if (zhFont == null) return;
+                if (!fallbacks.Contains(zhFont))
+                {
+                    fallbacks.Add(zhFont);
+                    _registeredFallbackFont = zhFont;
+                }
+            }
+            catch { }
+        }
+
+        internal static void RemoveChineseFontFallback()
+        {
+            try
+            {
+                if (_registeredFallbackFont != null)
+                {
+                    List<TMP_FontAsset> fallbacks = TMP_Settings.fallbackFontAssets;
+                    if (fallbacks != null) fallbacks.Remove(_registeredFallbackFont);
+                    _registeredFallbackFont = null;
+                }
+            }
+            catch { }
+        }
+
+        private static TMP_FontAsset FindChineseFontAsset()
+        {
+            try
+            {
+                if (FontLoader.Instance != null && FontLoader.Instance.simplifiedChineseFont != null)
+                    return FontLoader.Instance.simplifiedChineseFont;
+            }
+            catch { }
+            try
+            {
+                FontLoader[] loaders = Resources.FindObjectsOfTypeAll<FontLoader>();
+                if (loaders != null)
+                {
+                    for (int i = 0; i < loaders.Length; i++)
+                    {
+                        if (loaders[i] != null && loaders[i].simplifiedChineseFont != null)
+                            return loaders[i].simplifiedChineseFont;
+                    }
+                }
+            }
+            catch { }
+            return null;
+        }
+
         public void OnEnable()
         {
+            EnsureChineseFontFallback();
             if (_harmony == null)
             {
                 _harmony = new Harmony(MOD_ID);
@@ -118,6 +176,7 @@ namespace RejectFenceLamp
 
         public void OnDisable()
         {
+            RemoveChineseFontFallback();
             if (_harmony != null)
             {
                 _harmony.UnpatchAll(MOD_ID);
@@ -675,6 +734,7 @@ namespace RejectFenceLamp
             txtRt.offsetMin = new Vector2(6f, 2f);
             txtRt.offsetMax = new Vector2(-6f, -2f);
 
+            ModEntry.EnsureChineseFontFallback();
             _tooltipText = txtObj.GetComponent<TextMeshProUGUI>();
             _tooltipText.fontSize = 13f;
             _tooltipText.enableWordWrapping = false;

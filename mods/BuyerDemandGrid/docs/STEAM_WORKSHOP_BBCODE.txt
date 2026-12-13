@@ -3,12 +3,6 @@
 [b]每次買家上門都要翻遍十幾個儲藏箱找貨？[/b]
 現在右側自動彈出[b]買家需求欄[/b]，直接把全店符合條件的庫存列成格子，[b]按一下「上貨」自動精算預算擺滿櫃台[/b]！
 
-[list]
-[*]🌐 內建 [b]繁體中文 / 簡體中文 / English[/b] 三語介面
-[*]💾 [b]不影響存檔[/b]，隨時可安心安裝或移除
-[*]🛡️ 完全通過遊戲安全掃描，無警告視窗、可與立繪／介面類模組共存
-[/list]
-
 [h2]核心特色[/h2]
 [list]
 [*][b]全店自動彙整買家需求[/b]：買家到店時於畫面右側彈出虛擬物品欄，只顯示全店符合該買家需求與限制的商品，並直接標示預估售價與堆疊數量；支援原版懸停詳情。
@@ -27,6 +21,12 @@
 
 [i]※ 截圖說明：本模組僅新增右側「買家需求欄」面板；展示圖左側的角色立繪與中間交易面板為其他工作坊模組，僅用於示範共存相容效果。[/i]
 
+[list]
+[*]🌐 內建 [b]繁體中文 / 簡體中文 / English[/b] 三語介面
+[*]💾 [b]不影響存檔[/b]，隨時可安心安裝或移除
+[*]🛡️ 完全通過遊戲安全掃描，無警告視窗、可與立繪／介面類模組共存
+[/list]
+
 📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]點此查看作者全系列實用 QoL 模組（一鍵訂閱合集）[/url]
 [url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
 如果喜歡這個模組，歡迎到 GitHub 按一顆 ⭐ Star 支持作者！
@@ -37,12 +37,6 @@
 
 [b]Tired of digging through a dozen storage bays every time a buyer walks in?[/b]
 This mod opens a sleek [b]Buyer Demand Grid[/b] on the right side of the screen listing every matching item in your shop, with [b]one-click smart auto-stocking[/b] that fills the counter right up to the buyer's budget!
-
-[list]
-[*]🌐 Built-in [b]English / 繁體中文 / 简体中文[/b] localization
-[*]💾 [b]Save-safe[/b]: safely install or remove at any time
-[*]🛡️ Passes game security checks with zero warnings and plays nicely with portrait/UI mods
-[/list]
 
 [h2]Key Features[/h2]
 [list]
@@ -61,6 +55,12 @@ This mod opens a sleek [b]Buyer Demand Grid[/b] on the right side of the screen 
 [/list]
 
 [i]Note: This mod only adds the right-side "Buyer Demand Grid" panel. The character portrait and center trade panel shown in screenshots are from other Workshop mods, included to demonstrate compatibility.[/i]
+
+[list]
+[*]🌐 Built-in [b]English / 繁體中文 / 简体中文[/b] localization
+[*]💾 [b]Save-safe[/b]: safely install or remove at any time
+[*]🛡️ Passes game security checks with zero warnings and plays nicely with portrait/UI mods
+[/list]
 
 📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]Browse all JackGameMods QoL Mods (One-Click Collection)[/url]
 [url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]

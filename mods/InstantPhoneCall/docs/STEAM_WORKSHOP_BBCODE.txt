@@ -3,12 +3,6 @@
 [b]每次打電話都要聽響鈴、等廢話，還要每天盯著批發商冷卻手動補貨？[/b]
 現在撥號[b]零延遲秒接通[/b]、直達購買頁面或選項，還能幫四大批發商開啟[b]週期自動訂購[/b]，冷卻一到自動補貨！
 
-[list]
-[*]🌐 內建 [b]繁體中文 / 簡體中文 / English[/b] 三語介面
-[*]💾 [b]獨立隨存檔保存、不影響存檔相容性[/b]，隨時可安心安裝或移除
-[*]🛡️ 完全通過遊戲安全掃描，無警告視窗
-[/list]
-
 [h2]核心特色[/h2]
 [list]
 [*][b]⚡ 秒接通、零廢話通話[/b]：
@@ -23,6 +17,12 @@
 [*][b]⚙️ 全功能皆可獨立開關[/b]：響鈴跳過、福利社直開、喬・懷爾德直開、跳過開場白、跳過結尾廢話、週期自動訂購皆可在遊戲內模組設定中自由調整。
 [/list]
 
+[list]
+[*]🌐 內建 [b]繁體中文 / 簡體中文 / English[/b] 三語介面
+[*]💾 [b]獨立隨存檔保存、不影響存檔相容性[/b]，隨時可安心安裝或移除
+[*]🛡️ 完全通過遊戲安全掃描，無警告視窗
+[/list]
+
 📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]點此查看作者全系列實用 QoL 模組（一鍵訂閱合集）[/url]
 [url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
 如果喜歡這個模組，歡迎到 GitHub 按一顆 ⭐ Star 支持作者！
@@ -33,12 +33,6 @@
 
 [b]每次打电话都要听响铃、等废话，还要天天盯着批发商冷却手动补货？[/b]
 现在拨号[b]零延迟秒接通[/b]、直达购买页面或选项，还能为四大批发商开启[b]周期自动订购[/b]，冷却一到自动补货！
-
-[list]
-[*]🌐 内置 [b]简体中文 / 繁體中文 / English[/b] 三语界面
-[*]💾 [b]独立随存档保存、不影响存档兼容性[/b]，随时可安心安装或移除
-[*]🛡️ 完全通过游戏安全扫描，无警告弹窗
-[/list]
 
 [h2]核心特色[/h2]
 [list]
@@ -54,6 +48,12 @@
 [*][b]⚙️ 全功能皆可独立开关[/b]：响铃跳过、福利社直开、乔・怀尔德直开、跳过开场白、跳过结尾废话、周期自动订购皆可在游戏内模组设置中自由调整。
 [/list]
 
+[list]
+[*]🌐 内置 [b]简体中文 / 繁體中文 / English[/b] 三语界面
+[*]💾 [b]独立随存档保存、不影响存档兼容性[/b]，随时可安心安装或移除
+[*]🛡️ 完全通过游戏安全扫描，无警告弹窗
+[/list]
+
 📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]点此查看作者全系列实用 QoL 模组（一键订阅合集）[/url]
 [url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
 如果喜欢这个模组，欢迎到 GitHub 点一颗 ⭐ Star 支持作者！
@@ -64,12 +64,6 @@
 
 [b]Tired of phone ringing delays, repetitive supplier chatter, and manually re-ordering every few days?[/b]
 Connect [b]instantly with zero delay[/b], jump straight into shop windows or choices, and enable [b]Recurring Auto-Orders[/b] for all 4 suppliers so they restock automatically on cooldown!
-
-[list]
-[*]🌐 Built-in [b]English / 繁體中文 / 简体中文[/b] localization
-[*]💾 [b]Save-safe[/b]: recurring schedules persist per save and safely allow installing or removing anytime
-[*]🛡️ Passes game security checks with zero warnings
-[/list]
 
 [h2]Key Features[/h2]
 [list]
@@ -83,6 +77,12 @@ Connect [b]instantly with zero delay[/b], jump straight into shop windows or cho
   — Supports [b]Small & Large order tiers[/b]: once the larger tier unlocks, choose it directly or call back anytime to [b]switch between Small and Large recurring tiers in one click[/b].
   — [b]Anti-duplicate guard[/b]: manual ordering is disabled while a recurring schedule is active. Speed Dial displays an [b][Auto Xd][/b] badge so you can see active schedules at a glance and call back anytime to cancel.
 [*][b]⚙️ Fully Configurable[/b]: Every feature (skip ringing, direct Commissary/Wild, skip intro, skip post-choice chatter, recurring orders) can be toggled individually in mod settings.
+[/list]
+
+[list]
+[*]🌐 Built-in [b]English / 繁體中文 / 简体中文[/b] localization
+[*]💾 [b]Save-safe[/b]: recurring schedules persist per save and safely allow installing or removing anytime
+[*]🛡️ Passes game security checks with zero warnings
 [/list]
 
 📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]Browse all JackGameMods QoL Mods (One-Click Collection)[/url]
