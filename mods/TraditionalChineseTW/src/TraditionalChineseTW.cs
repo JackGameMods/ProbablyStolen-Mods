@@ -67,6 +67,100 @@ namespace JackGameMods.TraditionalChineseTW
         internal static bool NativeZhTwHit;
         internal static bool DataLoaded;
 
+        private static string _lastStaticCacheLocale;
+        private static readonly object[] EmptyArgs = new object[0];
+
+        // Static .cctor localization mappings (all public static fields, zero reflection / caps=none)
+        private static readonly string[][] LiquidLocPairs = new string[][]
+        {
+            new string[] { Liquid.LIQUID_WATER, "liquid_water" },
+            new string[] { Liquid.LIQUID_HEAVY_METAL, "liquid_heavy_metal" },
+            new string[] { Liquid.LIQUID_ORGANIC_WASTE, "liquid_organic_waste" },
+            new string[] { Liquid.LIQUID_MICROPLASTIC, "liquid_microplastic" },
+            new string[] { Liquid.LIQUID_MICROBE, "liquid_microbes" },
+            new string[] { Liquid.LIQUID_CHEMICAL_CONTAMINANT, "liquid_chemical_contaminant" },
+            new string[] { Liquid.LIQUID_PHYSICAL_CONTAMINANT, "liquid_physical_contaminant" },
+            new string[] { Liquid.LIQUID_MINERAL, "liquid_mineral" },
+            new string[] { Liquid.LIQUID_DREAM_CAP_MUSH, "liquid_dream_cap_mush" },
+            new string[] { Liquid.LIQUID_DREAM_CAP_EXTRACT, "liquid_dream_cap_extract" },
+            new string[] { Liquid.LIQUID_PLANT_MATTER, "liquid_plant_matter" },
+            new string[] { Liquid.LIQUID_ALCOHOL, "liquid_alcohol" },
+            new string[] { Liquid.LIQUID_CAFFEINE, "liquid_caffeine" },
+            new string[] { Liquid.LIQUID_PROTEIN, "liquid_protein" },
+            new string[] { Liquid.LIQUID_FAT, "liquid_fat_oil" },
+            new string[] { Liquid.LIQUID_STARCH, "liquid_starch" },
+            new string[] { Liquid.LIQUID_SUGAR, "liquid_sugar" },
+            new string[] { Liquid.LIQUID_COFFEE_MUSH, "liquid_coffee_bean_mush" },
+            new string[] { Liquid.LIQUID_CONTRACEPTIVE, "liquid_contraceptive_hormones" },
+            new string[] { Liquid.LIQUID_ZYANIDE, "liquid_zyanide" },
+            new string[] { Liquid.LIQUID_NIGHTMARE_EXTRACT, "liquid_nightmare_extract" },
+            new string[] { Liquid.LIQUID_NIGHTMARE_CAP_MUSH, "liquid_nightmare_cap_mush" },
+            new string[] { Liquid.LIQUID_CHLORINE, "liquid_chlorine" },
+            new string[] { Liquid.LIQUID_SYNAPREST, "liquid_synaprest" },
+            new string[] { Liquid.LIQUID_FANTA, "liquid_fanta" },
+            new string[] { Liquid.LIQUID_METHYLOL, "liquid_n_methylol_base" },
+            new string[] { Liquid.LIQUID_REDUCING_AGENT, "liquid_reducing_agent" },
+            new string[] { Liquid.LIQUID_ACID, "liquid_acid" },
+            new string[] { Liquid.LIQUID_BASE, "liquid_base" },
+            new string[] { Liquid.LIQUID_STABILIZING_AGENT, "liquid_stabilizing_agent" },
+            new string[] { Liquid.LIQUID_DEBRIS, "liquid_insoluble_debris" },
+            new string[] { Liquid.LIQUID_LIPOBOND_AGENT, "liquid_lipobond_agent" },
+            new string[] { Liquid.LIQUID_LIVESTOCK_STEROID, "liquid_livestock_steroid" },
+            new string[] { Liquid.LIQUID_LIVESTOCK_IMMUNITY, "liquid_livestock_immunity" },
+            new string[] { Liquid.LIQUID_WINE_EXTRACT, "liquid_wine_extract" },
+            new string[] { Liquid.LIQUID_NOMORE, "liquid_nomore" },
+            new string[] { Liquid.LIQUID_CHAR, "liquid_char" },
+            new string[] { Liquid.LIQUID_SALTPETER, "liquid_saltpeter" },
+            new string[] { Liquid.LIQUID_CATALYTIC_CULTURE, "liquid_catalytic_culture" },
+            new string[] { Liquid.LIQUID_SULFUR, "liquid_sulfur" },
+            new string[] { Liquid.LIQUID_BLACK_POWDER, "liquid_gunpowder" }
+        };
+
+        private static readonly string[][] FeatureCategoryLocPairs = new string[][]
+        {
+            new string[] { ItemFeatureList.CATEGORY_OPEN_BOX, "item_feature_category_open_box" },
+            new string[] { ItemFeatureList.CATEGORY_RUSTED, "item_feature_category_rusted" },
+            new string[] { ItemFeatureList.CATEGORY_EXPIRED, "item_feature_category_expired" },
+            new string[] { ItemFeatureList.CATEGORY_DENTED, "item_feature_category_dented" },
+            new string[] { ItemFeatureList.CATEGORY_INGOT_PURITY, "item_feature_category_ingot_purity" },
+            new string[] { ItemFeatureList.CATEGORY_WATER_PURITY, "item_feature_category_water_purity" },
+            new string[] { ItemFeatureList.CATEGORY_FRESHNESS, "item_feature_category_freshness" },
+            new string[] { ItemFeatureList.CATEGORY_GENUINE_CIGARETTE, "item_feature_category_cigarette" },
+            new string[] { ItemFeatureList.CATEGORY_GENUINE_STAMP, "item_feature_category_stamp" },
+            new string[] { ItemFeatureList.CATEGORY_GENUINE_INJECTOR, "item_feature_category_injector" },
+            new string[] { ItemFeatureList.CATEGORY_MODULE_STUCK, "item_feature_category_module_stuck" },
+            new string[] { ItemFeatureList.CATEGORY_FREE, "item_feature_category_free" },
+            new string[] { ItemFeatureList.CATEGORY_CHEMICAL_PURITY, "item_feature_category_chemical_purity" },
+            new string[] { ItemFeatureList.CATEGORY_SHABBY, "item_feature_category_shabby" },
+            new string[] { ItemFeatureList.CATEGORY_SECOND_HAND, "mech_condition_second_hand" }
+        };
+
+        private static readonly string[][] ModuleEffectLocTriples = new string[][]
+        {
+            new string[] { ModuleEffectHelper.MODULE_EFFECT_PREMIUM, "mech_module_effect_premium_name", "mech_module_effect_premium_desc" },
+            new string[] { ModuleEffectHelper.MODULE_EFFECT_INFERIOR, "mech_module_effect_inferior_name", "mech_module_effect_inferior_desc" },
+            new string[] { ModuleEffectHelper.MODULE_EFFECT_RECEIVER, "mech_module_effect_receiver_name", "mech_module_effect_receiver_desc" },
+            new string[] { ModuleEffectHelper.MODULE_EFFECT_TOP_MOUNT, "mech_module_effect_top_mount_name", "mech_module_effect_top_mount_desc" },
+            new string[] { ModuleEffectHelper.MODULE_EFFECT_SIDE_MOUNT, "mech_module_effect_side_mount_name", "mech_module_effect_side_mount_desc" },
+            new string[] { ModuleEffectHelper.MODULE_EFFECT_OVERVOLTED, "mech_module_effect_overvolted_name", "mech_module_effect_overvolted_desc" },
+            new string[] { ModuleEffectHelper.MODULE_EFFECT_DEGRADING, "mech_module_effect_degrading_name", "mech_module_effect_degrading_desc" },
+            new string[] { ModuleEffectHelper.MODULE_EFFECT_LEARNING_ALGORITHM, "mech_module_effect_learning_algorithm_name", "mech_module_effect_learning_algorithm_desc" },
+            new string[] { ModuleEffectHelper.MODULE_EFFECT_NEGATIVE_FEEDBACK, "mech_module_effect_negative_feedback_name", "mech_module_effect_negative_feedback_desc" },
+            new string[] { ModuleEffectHelper.NODE_EFFECT_SUPPORT, "mech_module_effect_support_node_name", "mech_module_effect_support_node_desc" }
+        };
+
+        private static readonly string[][] ChemFinisherLocPairs = new string[][]
+        {
+            new string[] { "dream_dust", "item_dream_dust_name" },
+            new string[] { "nightmare_dust", "item_nightmare_dust_name" },
+            new string[] { "caffeine_pill", "item_caffeine_pill_name" },
+            new string[] { "zyanide_pill", "item_zyanide_pill_name" },
+            new string[] { "birth_control_pill", "item_birth_control_pill_name" },
+            new string[] { "fanta_pill", "item_fanta_pill_name" },
+            new string[] { "pink_alt_injector", "item_pink_alt_injector_name" },
+            new string[] { "gun_powder", "item_gun_powder_name" }
+        };
+
         public void Init(ModManifest manifest)
         {
         }
@@ -75,6 +169,7 @@ namespace JackGameMods.TraditionalChineseTW
         {
             IsEnabled = true;
             DataLoaded = false;
+            _lastStaticCacheLocale = null;
 
             try
             {
@@ -128,8 +223,10 @@ namespace JackGameMods.TraditionalChineseTW
                 }
 
                 RestoreOriginalTables();
+                RefreshStaticLocalizedCaches(true);
                 RestoreFonts();
                 _convertCache.Clear();
+                _lastStaticCacheLocale = null;
 
                 Debug.Log("[TraditionalChineseTW] Disabled and restored.");
             }
@@ -250,6 +347,16 @@ namespace JackGameMods.TraditionalChineseTW
                 HarmonyInstance.Patch(
                     saveLoadClick,
                     prefix: new HarmonyMethod(typeof(TraditionalChineseTWPatches), "SaveSlotElement_OnLoadClick_Prefix")
+                );
+            }
+
+            // 8. RecorderUIManager.RefreshUI (trim stray leading half-width space prepended to CJK dialogue log lines)
+            var recorderRefresh = AccessTools.Method(typeof(RecorderUIManager), "RefreshUI");
+            if (recorderRefresh != null)
+            {
+                HarmonyInstance.Patch(
+                    recorderRefresh,
+                    postfix: new HarmonyMethod(typeof(TraditionalChineseTWPatches), "RecorderUIManager_RefreshUI_Postfix")
                 );
             }
         }
@@ -401,6 +508,18 @@ namespace JackGameMods.TraditionalChineseTW
                    string.Equals(code, "zh-CN", StringComparison.OrdinalIgnoreCase);
         }
 
+        internal static bool ContainsCjk(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return false;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (c >= '\u4E00' && c <= '\u9FFF')
+                    return true;
+            }
+            return false;
+        }
+
         internal static bool IsActiveZh()
         {
             if (!IsEnabled) return false;
@@ -526,6 +645,11 @@ namespace JackGameMods.TraditionalChineseTW
             if (anyPatched && IsActiveZh())
             {
                 RefreshActiveLocalizers();
+                RefreshStaticLocalizedCaches(true);
+            }
+            else if (IsActiveZh())
+            {
+                RefreshStaticLocalizedCaches(false);
             }
 
             if (IsActiveZh())
@@ -533,6 +657,140 @@ namespace JackGameMods.TraditionalChineseTW
                 ScanAndTranslateSceneTexts();
             }
             RenameLocaleDropdownIfPresent();
+        }
+
+        private static string SafeLocMechanic(string key, string fallback)
+        {
+            try
+            {
+                string val = LocHelper.GetLocalizedMechanic(key, EmptyArgs);
+                if (!string.IsNullOrEmpty(val) && !string.Equals(val, key, StringComparison.Ordinal))
+                    return val;
+            }
+            catch { }
+            return fallback;
+        }
+
+        private static string SafeLocItem(string key, string fallback)
+        {
+            try
+            {
+                string val = LocHelper.GetLocalizedItem(key, EmptyArgs);
+                if (!string.IsNullOrEmpty(val) && !string.Equals(val, key, StringComparison.Ordinal))
+                    return val;
+            }
+            catch { }
+            return fallback;
+        }
+
+        // Refresh vanilla static .cctor caches that do not subscribe to SelectedLocaleChanged
+        internal static void RefreshStaticLocalizedCaches(bool force)
+        {
+            Locale loc = null;
+            try { loc = LocalizationSettings.SelectedLocale; } catch { }
+            if (loc == null) return;
+
+            string code = loc.Identifier.Code;
+            if (!force && string.Equals(_lastStaticCacheLocale, code, StringComparison.Ordinal))
+                return;
+            _lastStaticCacheLocale = code;
+
+            // 1. WaterFeatureHelper water grade display labels
+            try
+            {
+                WaterFeatureHelper.PURE_WATER_DISPLAY = SafeLocMechanic("mech_condition_pure_water", WaterFeatureHelper.PURE_WATER_DISPLAY);
+                WaterFeatureHelper.HIGH_QUALITY_WATER_DISPLAY = SafeLocMechanic("mech_condition_high_quality_water", WaterFeatureHelper.HIGH_QUALITY_WATER_DISPLAY);
+                WaterFeatureHelper.BASE_WATER_DISPLAY = SafeLocMechanic("mech_condition_basewater", WaterFeatureHelper.BASE_WATER_DISPLAY);
+                WaterFeatureHelper.GHOSTWATER_DISPLAY = SafeLocMechanic("mech_condition_ghostwater", WaterFeatureHelper.GHOSTWATER_DISPLAY);
+                WaterFeatureHelper.RUST_WATER_DISPLAY = SafeLocMechanic("mech_condition_rustwater", WaterFeatureHelper.RUST_WATER_DISPLAY);
+                WaterFeatureHelper.GUTTERFLOW_WATER_DISPLAY = SafeLocMechanic("mech_condition_gutterflow", WaterFeatureHelper.GUTTERFLOW_WATER_DISPLAY);
+                if (WaterFeatureHelper.WATER_DISPLAY != null && WaterFeatureHelper.WATER_DISPLAY.Length >= 6)
+                {
+                    WaterFeatureHelper.WATER_DISPLAY[0] = WaterFeatureHelper.PURE_WATER_DISPLAY;
+                    WaterFeatureHelper.WATER_DISPLAY[1] = WaterFeatureHelper.HIGH_QUALITY_WATER_DISPLAY;
+                    WaterFeatureHelper.WATER_DISPLAY[2] = WaterFeatureHelper.BASE_WATER_DISPLAY;
+                    WaterFeatureHelper.WATER_DISPLAY[3] = WaterFeatureHelper.GHOSTWATER_DISPLAY;
+                    WaterFeatureHelper.WATER_DISPLAY[4] = WaterFeatureHelper.RUST_WATER_DISPLAY;
+                    WaterFeatureHelper.WATER_DISPLAY[5] = WaterFeatureHelper.GUTTERFLOW_WATER_DISPLAY;
+                }
+            }
+            catch { }
+
+            // 2. Liquid.LiquidDict (in-place update keeps Liquids / IngestableLiquids references intact)
+            try
+            {
+                if (Liquid.LiquidDict != null)
+                {
+                    for (int i = 0; i < LiquidLocPairs.Length; i++)
+                    {
+                        Liquid liq;
+                        if (Liquid.LiquidDict.TryGetValue(LiquidLocPairs[i][0], out liq) && liq != null)
+                        {
+                            liq.displayName = SafeLocMechanic(LiquidLocPairs[i][1], liq.displayName);
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            // 3. ItemFeatureList.CategoryNames
+            try
+            {
+                if (ItemFeatureList.CategoryNames != null)
+                {
+                    for (int i = 0; i < FeatureCategoryLocPairs.Length; i++)
+                    {
+                        string catKey = FeatureCategoryLocPairs[i][0];
+                        string oldVal;
+                        if (ItemFeatureList.CategoryNames.TryGetValue(catKey, out oldVal))
+                        {
+                            ItemFeatureList.CategoryNames[catKey] = SafeLocMechanic(FeatureCategoryLocPairs[i][1], oldVal);
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            // 4. ModuleEffectHelper.moduleEffects
+            try
+            {
+                if (ModuleEffectHelper.moduleEffects != null)
+                {
+                    for (int i = 0; i < ModuleEffectLocTriples.Length; i++)
+                    {
+                        ModuleEffectHelper.ModuleEffect eff;
+                        if (ModuleEffectHelper.moduleEffects.TryGetValue(ModuleEffectLocTriples[i][0], out eff) && eff != null)
+                        {
+                            eff.displayName = SafeLocMechanic(ModuleEffectLocTriples[i][1], eff.displayName);
+                            eff.description = SafeLocMechanic(ModuleEffectLocTriples[i][2], eff.description);
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            // 5. ChemFinisherRecipe.chemFinisherRecipes
+            try
+            {
+                List<ChemFinisherRecipe> recipes = ChemFinisherRecipe.chemFinisherRecipes;
+                if (recipes != null)
+                {
+                    for (int i = 0; i < recipes.Count; i++)
+                    {
+                        ChemFinisherRecipe rec = recipes[i];
+                        if (rec == null || string.IsNullOrEmpty(rec.identifier)) continue;
+                        for (int j = 0; j < ChemFinisherLocPairs.Length; j++)
+                        {
+                            if (string.Equals(rec.identifier, ChemFinisherLocPairs[j][0], StringComparison.Ordinal))
+                            {
+                                rec.displayName = SafeLocItem(ChemFinisherLocPairs[j][1], rec.displayName);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
         }
 
         internal static void RenameLocaleDropdownIfPresent()
@@ -718,7 +976,12 @@ namespace JackGameMods.TraditionalChineseTW
             if (TcBodyFont == null)
             {
                 TcBodyFont = CreateOsTmpFont(
-                    new string[] { "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Source Han Sans TC" },
+                    new string[]
+                    {
+                        "Noto Sans TC", "Noto Sans CJK TC", "Source Han Sans TC",
+                        "Microsoft JhengHei", "PingFang TC", "Heiti TC",
+                        "WenQuanYi Zen Hei", "Droid Sans Fallback"
+                    },
                     44,
                     "TraditionalChineseTW_Body"
                 );
@@ -727,7 +990,12 @@ namespace JackGameMods.TraditionalChineseTW
             if (TcHandwrittenFont == null)
             {
                 TcHandwrittenFont = CreateOsTmpFont(
-                    new string[] { "DFKai-SB", "BiauKai", "Noto Serif TC", "Microsoft JhengHei" },
+                    new string[]
+                    {
+                        "DFKai-SB", "BiauKaiTC", "BiauKai",
+                        "Noto Serif TC", "Noto Serif CJK TC", "Source Han Serif TC",
+                        "Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC"
+                    },
                     44,
                     "TraditionalChineseTW_Handwritten"
                 );
@@ -736,7 +1004,12 @@ namespace JackGameMods.TraditionalChineseTW
             if (TcDisplayFont == null)
             {
                 TcDisplayFont = CreateOsTmpFont(
-                    new string[] { "Microsoft JhengHei Bold", "Noto Sans TC Bold", "Noto Sans TC", "Microsoft JhengHei" },
+                    new string[]
+                    {
+                        "Microsoft JhengHei Bold", "Noto Sans TC Bold", "Noto Sans CJK TC Bold",
+                        "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei",
+                        "PingFang TC", "Source Han Sans TC"
+                    },
                     44,
                     "TraditionalChineseTW_Display"
                 );
@@ -802,14 +1075,23 @@ namespace JackGameMods.TraditionalChineseTW
             if (TcHandwrittenFont != null)
                 loader.simplifiedChineseHandwrittenFont = TcHandwrittenFont;
 
-            // Keep original SC font as fallback on our TC font just in case of rare glyphs
-            if (_origScFont != null)
-            {
-                if (TcBodyFont.fallbackFontAssetTable == null)
-                    TcBodyFont.fallbackFontAssetTable = new List<TMP_FontAsset>();
-                if (!TcBodyFont.fallbackFontAssetTable.Contains(_origScFont))
-                    TcBodyFont.fallbackFontAssetTable.Add(_origScFont);
-            }
+            // Keep TC body & original SC fonts as fallbacks on all three custom fonts to prevent missing glyphs
+            EnsureFontFallback(TcBodyFont, _origScFont);
+            EnsureFontFallback(TcDisplayFont, TcBodyFont);
+            EnsureFontFallback(TcDisplayFont, _origScFont);
+            EnsureFontFallback(TcHandwrittenFont, TcBodyFont);
+            EnsureFontFallback(TcHandwrittenFont, _origScHandwrittenFont);
+            EnsureFontFallback(TcHandwrittenFont, _origScFont);
+        }
+
+        private static void EnsureFontFallback(TMP_FontAsset target, TMP_FontAsset fallback)
+        {
+            if (target == null || fallback == null || object.ReferenceEquals(target, fallback))
+                return;
+            if (target.fallbackFontAssetTable == null)
+                target.fallbackFontAssetTable = new List<TMP_FontAsset>();
+            if (!target.fallbackFontAssetTable.Contains(fallback))
+                target.fallbackFontAssetTable.Add(fallback);
         }
 
         private static void RestoreFonts()
@@ -847,6 +1129,11 @@ namespace JackGameMods.TraditionalChineseTW
             {
                 ApplyFontsToLoader();
                 ScanAndPatchLoadedTables();
+                RefreshStaticLocalizedCaches(true);
+            }
+            else if (newLocale != null)
+            {
+                RefreshStaticLocalizedCaches(true);
             }
         }
 
@@ -1076,6 +1363,29 @@ namespace JackGameMods.TraditionalChineseTW
                     __instance.startLocale = cur;
                 }
             }
+        }
+
+        internal static void RecorderUIManager_RefreshUI_Postfix(RecorderUIManager __instance)
+        {
+            if (!TraditionalChineseTWMod.IsActiveZh() || __instance == null || __instance.ScrollViewContent == null)
+                return;
+
+            try
+            {
+                TextMeshProUGUI[] labels = __instance.ScrollViewContent.GetComponentsInChildren<TextMeshProUGUI>(false);
+                if (labels == null) return;
+                for (int i = 0; i < labels.Length; i++)
+                {
+                    TextMeshProUGUI label = labels[i];
+                    if (label == null) continue;
+                    string s = label.text;
+                    if (!string.IsNullOrEmpty(s) && s.Length > 1 && s[0] == ' ' && TraditionalChineseTWMod.ContainsCjk(s))
+                    {
+                        label.text = s.Substring(1);
+                    }
+                }
+            }
+            catch { }
         }
     }
 }
