@@ -516,6 +516,46 @@ namespace JackGameMods.TraditionalChineseTW
             {
                 ScanAndTranslateSceneTexts();
             }
+            RenameLocaleDropdownIfPresent();
+        }
+
+        internal static void RenameLocaleDropdownIfPresent()
+        {
+            try
+            {
+                MainMenuUIController mm = MainMenuUIController.Instance;
+                if (mm != null)
+                {
+                    RenameLocaleDropdown(mm.localeDropdown);
+                }
+            }
+            catch { }
+        }
+
+        internal static void RenameLocaleDropdown(TMP_Dropdown dd)
+        {
+            if (dd == null || dd.options == null) return;
+            bool changed = false;
+            for (int i = 0; i < dd.options.Count; i++)
+            {
+                TMP_Dropdown.OptionData opt = dd.options[i];
+                if (opt != null && !string.IsNullOrEmpty(opt.text))
+                {
+                    string trimmed = opt.text.Trim();
+                    if (trimmed.IndexOf("Simplified Chinese", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        trimmed.IndexOf("简体中文", StringComparison.Ordinal) >= 0 ||
+                        trimmed.IndexOf("簡體中文", StringComparison.Ordinal) >= 0 ||
+                        string.Equals(trimmed, "中文", StringComparison.Ordinal))
+                    {
+                        opt.text = "繁體中文";
+                        changed = true;
+                    }
+                }
+            }
+            if (changed)
+            {
+                dd.RefreshShownValue();
+            }
         }
 
         internal static void ScanAndTranslateSceneTexts()
@@ -998,26 +1038,7 @@ namespace JackGameMods.TraditionalChineseTW
             if (!TraditionalChineseTWMod.IsEnabled || __instance == null) return;
             try
             {
-                TMP_Dropdown dd = __instance.localeDropdown;
-                if (dd == null || dd.options == null) return;
-
-                bool changed = false;
-                for (int i = 0; i < dd.options.Count; i++)
-                {
-                    TMP_Dropdown.OptionData opt = dd.options[i];
-                    if (opt != null && !string.IsNullOrEmpty(opt.text))
-                    {
-                        if (opt.text.IndexOf("简体中文", StringComparison.Ordinal) >= 0 ||
-                            opt.text.IndexOf("簡體中文", StringComparison.Ordinal) >= 0 ||
-                            string.Equals(opt.text.Trim(), "中文", StringComparison.Ordinal))
-                        {
-                            opt.text = "繁體中文";
-                            changed = true;
-                        }
-                    }
-                }
-                if (changed)
-                    dd.RefreshShownValue();
+                TraditionalChineseTWMod.RenameLocaleDropdown(__instance.localeDropdown);
             }
             catch { }
         }

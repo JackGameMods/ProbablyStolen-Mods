@@ -3,7 +3,7 @@
   <ID>jackgamemods.zh_tw</ID>
   <Name>繁體中文</Name>
   <Author>JackGameMods</Author>
-  <ModVersion>1.0.0</ModVersion>
+  <ModVersion>1.0.1</ModVersion>
   <Description>獨立運作的繁體中文（台灣用語）全面翻譯模組，免前置框架，啟用後在語言選單選擇「繁體中文」即可無痛替換。涵蓋遊戲本體全部 7,374 條文本、補齊桌上監控電腦英文與缺漏翻譯，並自動將其他簡體中文模組與舊存檔報告轉為繁體中文（優先讀取原生 zh-TW 翻譯），搭配清晰繁體中文字型，不改動存檔與遊戲本體。</Description>
   <GameVersions />
   <Prerequisites />
