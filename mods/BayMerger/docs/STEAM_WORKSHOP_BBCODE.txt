@@ -12,6 +12,12 @@
 [*][b]多語系支援[/b]：內建繁體中文、簡體中文與英文。
 [/list]
 
+[h2]使用提醒[/h2]
+[list]
+[*][b]大量分頁寬度提醒[/b]：遊戲原版分頁標籤為單行水平排列（不會換行或捲動）。若單一倉儲區開太多頁或自訂名稱過長，視窗可能會被撐出螢幕外；建議搭配「2合1」縮減頁數，並保持分頁名稱精簡。
+[*][b]安全防護規則[/b]：贓物與乾淨倉儲區不可互相合併（兩台皆為贓物時合併會保留較高熱度）；放置於交易櫃檯、待鑑定或上鎖中的倉儲區亦不開放合併。
+[/list]
+
 📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]點此查看作者全系列實用 QoL 模組（一鍵訂閱合集）[/url]
 [url=https://github.com/JackGameMods/ProbablyStolen-Mods]https://github.com/JackGameMods/ProbablyStolen-Mods[/url]
 如果喜歡這個模組，歡迎到 GitHub 按一顆 ⭐ Star 支持作者！
@@ -30,6 +36,12 @@ Physically merge bays of the same type by dragging one onto another, with a conf
 [*][b]2-in-1 Expanded Single Page (with Native Locked Cells)[/b]: When a supported bay has at least 2 standard tabs, a "2in1" button appears in the window title bar to merge 2 standard tabs into 1 double-size page (Storage Bay 10×10 → 20×10, Large/Gunsmith/Chemist Bay 17×10 → 17×20, Machine Bay 6×8 → 12×8, Extended Machine Bay 11×14 → 22×14). Remaining unmerged tabs fill the unused half with native locked cells so window dimensions stay uniform until paired, with full save/load persistence.
 [*][b]Unlimited Tabs[/b]: Completely removes the vanilla 5-tab cap for both bay merging and Storage Bay Expansion Kits, with full save/load persistence.
 [*][b]Localized[/b]: Supports English, Traditional Chinese, and Simplified Chinese.
+[/list]
+
+[h2]Notes[/h2]
+[list]
+[*][b]Tab Strip Width[/b]: Vanilla tabs sit in a single horizontal row without wrapping or scrolling. Adding too many tabs to one bay (especially with long custom names) may stretch the window past screen edges — use [b]2in1[/b] to consolidate pages and keep tab names concise.
+[*][b]Safety Rules[/b]: Stolen and clean bays cannot be merged together (merging two stolen bays preserves the higher heat). Bays on the trade counter, under appraisal, or locked cannot be merged.
 [/list]
 
 📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]Browse all JackGameMods QoL Mods (One-Click Collection)[/url]

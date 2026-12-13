@@ -16,6 +16,13 @@
 - **解除分頁上限**：移除原版 5 頁限制，實體合併與儲藏區擴建套件皆可無限新增分頁，存讀檔完整還原。
 - **多語系支援**：繁體中文、簡體中文、英文。
 
+## 使用提醒 | Notes
+
+- **單行分頁列寬度提醒**：遊戲原版分頁標籤採單行水平排列（不會自動換行或捲動）。若單一倉儲區新增過多分頁（特別是分頁自訂名稱較長時），視窗寬度會隨標籤列拉寬、可能超出螢幕邊緣；建議適時使用「2合1」減少分頁數並保持分頁名稱精簡。
+- **贓物／乾淨倉儲區不可混併**：為避免繞過贓物熱度機制，贓物倉儲區與乾淨倉儲區無法互相合併（兩台皆為贓物時可合併並保留較高熱度）；位於交易櫃檯、待鑑定或上鎖狀態的倉儲區亦不可合併。
+- **Window Width with Many Tabs**: Vanilla tabs are laid out in a single horizontal row without wrapping or scrolling. Adding too many tabs to a single bay (especially with long custom tab names) can stretch the window beyond screen edges — consider pairing tabs with **2in1** and keeping tab names concise.
+- **Stolen / Clean Bay Restriction**: Stolen bays and clean bays cannot be merged together (merging two stolen bays is allowed and preserves the higher heat). Bays on the trade counter, under appraisal, or locked are also protected from merging.
+
 ## 自行編譯 | Build
 
 ```powershell

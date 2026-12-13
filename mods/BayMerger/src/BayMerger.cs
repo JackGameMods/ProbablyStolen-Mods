@@ -21,7 +21,8 @@ namespace BayMerger
                 for (int i = 0; i < mods.Count; i++)
                 {
                     LoadedMod m = mods[i];
-                    if (m != null && m.IsEnabled && m.Manifest != null && m.Manifest.ID == "seacucu.zh-tw")
+                    if (m != null && m.IsEnabled && m.Manifest != null
+                        && (m.Manifest.ID == "seacucu.zh-tw" || m.Manifest.ID == "jackgamemods.zh_tw"))
                         return true;
                 }
             }
@@ -98,6 +99,7 @@ namespace BayMerger
         public void OnDisable()
         {
             BayMergeCore.RemoveAllHeaderButtons();
+            BayMergeCore.UnhookAllMachineBaySpriteCallbacks();
             if (_harmony != null)
             {
                 _harmony.UnpatchAll(MOD_ID);
@@ -112,6 +114,30 @@ namespace BayMerger
 
         private static readonly Dictionary<PixelWindow, MachineryButton> _headerButtons =
             new Dictionary<PixelWindow, MachineryButton>();
+
+        private static readonly Dictionary<GameGridInventory, Action<GameItem, GameInventory, SlotMarker>> _machineBaySpriteHooks =
+            new Dictionary<GameGridInventory, Action<GameItem, GameInventory, SlotMarker>>();
+
+        private sealed class MoveRollbackRecord
+        {
+            public GameItem Item;
+            public SlotMarker OrigSlot;
+        }
+
+        private sealed class StackRollbackRecord
+        {
+            public GameItem Source;
+            public GameItem Target;
+            public int Amount;
+            public SlotMarker OrigSlot;
+        }
+
+        private sealed class SplitRollbackRecord
+        {
+            public GameItem Source;
+            public GameItem SplitClone;
+            public SlotMarker OrigSlot;
+        }
 
         public static bool IsSupportedBay(string id)
         {
@@ -350,6 +376,61 @@ namespace BayMerger
             return sb.ToString();
         }
 
+        public static string BuildSecondHalfOnlyShape(int baseW, int baseH, int expW, int expH)
+        {
+            StringBuilder sb = new StringBuilder(expW * expH);
+            for (int y = 0; y < expH; y++)
+            {
+                for (int x = 0; x < expW; x++)
+                {
+                    if (x < baseW && y < baseH)
+                        sb.Append('1');
+                    else
+                        sb.Append('0');
+                }
+            }
+            return sb.ToString();
+        }
+
+        private static int EstimateItemPixelArea(GameItem item)
+        {
+            GameItemElement elem = item as GameItemElement;
+            if (elem == null) return 256;
+            int w = elem.widthPixels > 0 ? elem.widthPixels : 16;
+            int h = elem.heightPixels > 0 ? elem.heightPixels : 16;
+            return w * h;
+        }
+
+        private static int EstimateItemMaxSide(GameItem item)
+        {
+            GameItemElement elem = item as GameItemElement;
+            if (elem == null) return 16;
+            int w = elem.widthPixels > 0 ? elem.widthPixels : 16;
+            int h = elem.heightPixels > 0 ? elem.heightPixels : 16;
+            return (w >= h) ? w : h;
+        }
+
+        private static bool SaveAndResetWindowScale(PixelWindow win, out Vector3 savedScale)
+        {
+            savedScale = Vector3.one;
+            if (win == null || win.handler == null || win.rectTransform == null) return false;
+            Vector3 cur = win.rectTransform.localScale;
+            if (Mathf.Abs(cur.x - 1f) > 0.0001f || Mathf.Abs(cur.y - 1f) > 0.0001f || Mathf.Abs(cur.z - 1f) > 0.0001f)
+            {
+                savedScale = cur;
+                win.rectTransform.localScale = Vector3.one;
+                return true;
+            }
+            return false;
+        }
+
+        private static void RestoreWindowScale(PixelWindow win, Vector3 savedScale, bool wasScaled)
+        {
+            if (!wasScaled) return;
+            if (win == null || win.handler == null || win.rectTransform == null) return;
+            win.rectTransform.localScale = savedScale;
+        }
+
         public static void ApplyPageShapes(GameItem bay)
         {
             if (bay == null || bay.contentWindow == null) return;
@@ -403,7 +484,10 @@ namespace BayMerger
                 {
                     // 1x tab inside a bay that has at least one 2x tab:
                     // keep uniform expW x expH frame with locked cells on the unused half.
-                    g.SetShape(halfLockedShape, expW);
+                    if (!g.renderDynamicBackground || g.widthPixels != expPxW || g.heightPixels != expPxH)
+                    {
+                        g.SetShape(halfLockedShape, expW);
+                    }
                 }
             }
 
@@ -431,6 +515,14 @@ namespace BayMerger
             return grid.childItems.Count;
         }
 
+        public static bool IsDestroyed(GameItem item)
+        {
+            if (item == null || item.contentWindow == null) return true;
+            GameItemElement elem = item as GameItemElement;
+            if (elem != null && elem.IsDestroyed()) return true;
+            return false;
+        }
+
         public static bool IsInTrash(GameItem item)
         {
             if (item == null) return false;
@@ -443,16 +535,52 @@ namespace BayMerger
             return false;
         }
 
+        public static bool IsOnCounter(GameItem item)
+        {
+            if (item == null) return false;
+            EmporiumEntry entry = EmporiumEntry.Instance;
+            if (entry == null) return false;
+            if (entry.frontInvinvElement != null && GraphUtils.FindParentEquals(item, entry.frontInvinvElement))
+                return true;
+            if (entry.backInvinvElement != null && GraphUtils.FindParentEquals(item, entry.backInvinvElement))
+                return true;
+            if (entry.backInvinvElementCounter != null && GraphUtils.FindParentEquals(item, entry.backInvinvElementCounter))
+                return true;
+            return false;
+        }
+
+        public static bool IsLockedOrAppraising(GameItem item)
+        {
+            if (item == null) return false;
+            if (LockHelper.IsLockedContainer(item)) return true;
+            if (item.IsTag(LockHelper.LOCKED_CONTAINER_TAG)) return true;
+            if (item.IsTag(LockHelper.ITEM_BEHIND_LOCK_TAG)) return true;
+            if (item.IsTag(AppraisalHelper.APPRAISAL_ITEM)) return true;
+            return false;
+        }
+
+        public static bool HasStolenOrContrabandMismatch(GameItem src, GameItem dst)
+        {
+            if (src == null || dst == null) return true;
+            if (StolenHelper.IsStolenItem(src) != StolenHelper.IsStolenItem(dst)) return true;
+            if (ContrabandHelper.IsContraband(src) != ContrabandHelper.IsContraband(dst)) return true;
+            return false;
+        }
+
         public static bool CanMergeBays(GameItem src, GameItem dst)
         {
             if (src == null || dst == null || src == dst) return false;
-            if (src.contentWindow == null || dst.contentWindow == null) return false;
+            if (IsDestroyed(src) || IsDestroyed(dst)) return false;
+            if (src.parentInventory == null || dst.parentInventory == null) return false;
             if (string.IsNullOrEmpty(src.identifier) || src.identifier != dst.identifier) return false;
             if (!IsSupportedBay(src.identifier)) return false;
 
             if (GameMaster.current != null && GameMaster.current.InCombat()) return false;
             if (!GeneralHelper.IsItemOwned(src, dst)) return false;
             if (IsInTrash(src) || IsInTrash(dst)) return false;
+            if (IsOnCounter(src) || IsOnCounter(dst)) return false;
+            if (IsLockedOrAppraising(src) || IsLockedOrAppraising(dst)) return false;
+            if (HasStolenOrContrabandMismatch(src, dst)) return false;
 
             // Prevent circular nesting (e.g. merging a parent bay into a child bay or vice versa).
             if (GraphUtils.FindChildEquals(src, dst) || GraphUtils.FindChildEquals(dst, src))
@@ -469,13 +597,14 @@ namespace BayMerger
         {
             idxA = -1;
             idxB = -1;
-            if (bay == null || bay.contentWindow == null) return false;
+            if (IsDestroyed(bay)) return false;
 
             int baseW, baseH, expW, expH, offsetX, offsetY;
             if (!GetExpandedBayLayout(bay.identifier, out baseW, out baseH, out expW, out expH, out offsetX, out offsetY))
                 return false;
 
-            if (!GeneralHelper.IsItemOwned(bay) || IsInTrash(bay)) return false;
+            if (!GeneralHelper.IsItemOwned(bay) || IsInTrash(bay) || IsOnCounter(bay) || IsLockedOrAppraising(bay))
+                return false;
 
             List<GameGridInventory> grids = GetAllGrids(bay);
             if (grids.Count < 2) return false;
@@ -529,19 +658,77 @@ namespace BayMerger
             int total = CountItems(GetAllGrids(bay));
             if (total < 0) total = 0;
             if (total > 4) total = 4;
-            bay.SetSpriteAndShape("Items/items_tool2", "machine_bay" + total.ToString());
+            string desired = "machine_bay" + total.ToString();
+            if (bay.spritePath == desired && bay.spriteAtlasPath == "Items/items_tool2") return;
+            bay.SetSpriteAndShape("Items/items_tool2", desired);
+        }
+
+        private static void PruneDeadMachineBaySpriteHooks()
+        {
+            List<GameGridInventory> dead = null;
+            foreach (KeyValuePair<GameGridInventory, Action<GameItem, GameInventory, SlotMarker>> kv in _machineBaySpriteHooks)
+            {
+                if (kv.Key == null || kv.Key.handler == null)
+                {
+                    if (dead == null) dead = new List<GameGridInventory>();
+                    dead.Add(kv.Key);
+                }
+            }
+            if (dead != null)
+            {
+                for (int i = 0; i < dead.Count; i++)
+                {
+                    _machineBaySpriteHooks.Remove(dead[i]);
+                }
+            }
         }
 
         private static void HookMachineBaySpriteCallbacks(GameItem bay, GameGridInventory grid)
         {
             if (bay == null || grid == null || bay.identifier != "machine_bay") return;
+            PruneDeadMachineBaySpriteHooks();
+            if (_machineBaySpriteHooks.ContainsKey(grid)) return;
+
             GameItem capturedBay = bay;
             Action<GameItem, GameInventory, SlotMarker> refresh = delegate(GameItem it, GameInventory inv, SlotMarker slot)
             {
                 UpdateMachineBaySprite(capturedBay);
             };
-            grid.onSlotAddItemEndFunc = refresh;
-            grid.onSlotRemoveItemEndFunc = refresh;
+            _machineBaySpriteHooks[grid] = refresh;
+            grid.onSlotAddItemEndFunc += refresh;
+            grid.onSlotRemoveItemEndFunc += refresh;
+        }
+
+        private static void UnhookMachineBaySpriteCallback(GameGridInventory grid)
+        {
+            if (grid == null) return;
+            Action<GameItem, GameInventory, SlotMarker> cb;
+            if (_machineBaySpriteHooks.TryGetValue(grid, out cb))
+            {
+                if (cb != null)
+                {
+                    grid.onSlotAddItemEndFunc -= cb;
+                    grid.onSlotRemoveItemEndFunc -= cb;
+                }
+                _machineBaySpriteHooks.Remove(grid);
+            }
+        }
+
+        public static void UnhookAllMachineBaySpriteCallbacks()
+        {
+            foreach (KeyValuePair<GameGridInventory, Action<GameItem, GameInventory, SlotMarker>> kv in _machineBaySpriteHooks)
+            {
+                try
+                {
+                    if (kv.Key != null && kv.Value != null)
+                    {
+                        kv.Key.onSlotAddItemEndFunc -= kv.Value;
+                        kv.Key.onSlotRemoveItemEndFunc -= kv.Value;
+                    }
+                }
+                catch { }
+            }
+            _machineBaySpriteHooks.Clear();
         }
 
         public static void RemoveAllHeaderButtons()
@@ -645,48 +832,62 @@ namespace BayMerger
             if (bay == null || bay.contentWindow == null || count <= 0) return addedGrids;
 
             PixelWindow win = bay.contentWindow;
-            MachineryTabs tabs = GetTabs(bay);
-            if (tabs == null)
+            Vector3 savedScale;
+            bool wasScaled = SaveAndResetWindowScale(win, out savedScale);
+
+            try
             {
-                GameGridInventory first = win.childElement as GameGridInventory;
-                if (first == null) return addedGrids;
+                MachineryTabs tabs = GetTabs(bay);
+                if (tabs == null)
+                {
+                    GameGridInventory first = win.childElement as GameGridInventory;
+                    if (first == null) return addedGrids;
 
-                win.Detach(first);
-                tabs = new MachineryTabs();
-                tabs.AddTab(DefaultTabName(0), MachineHelper.WrapInIntake(first, true));
-                MachineryPanel panel = MachineHelper.Panel(
-                    LocHelper.GetLocalizedMechanic("type_storage", new object[0]),
-                    tabs,
-                    "storage",
-                    true
-                );
-                win.Attach(new MachineryPanelRow(new MachineryPanel[] { panel }));
-                HookMachineBaySpriteCallbacks(bay, first);
+                    win.Detach(first);
+                    tabs = new MachineryTabs();
+                    tabs.AddTab(DefaultTabName(0), MachineHelper.WrapInIntake(first, true));
+                    MachineryPanel panel = MachineHelper.Panel(
+                        LocHelper.GetLocalizedMechanic("type_storage", new object[0]),
+                        tabs,
+                        "storage",
+                        true
+                    );
+                    win.Attach(new MachineryPanelRow(new MachineryPanel[] { panel }));
+                    HookMachineBaySpriteCallbacks(bay, first);
+                }
+
+                GameGridInventory template = GetGridFromPage(tabs.GetPage(0));
+                if (template == null) return addedGrids;
+
+                int width;
+                int height;
+                if (!GetBayGridSize(bay.identifier, out width, out height)) return addedGrids;
+
+                for (int i = 0; i < count; i++)
+                {
+                    GameGridInventory next = new GameGridInventory(width, height).SetMachineryStyle();
+                    next.mayInventoryAddItemFunc = template.mayInventoryAddItemFunc;
+                    HookMachineBaySpriteCallbacks(bay, next);
+                    tabs.AddTab(DefaultTabName(tabs.count), MachineHelper.WrapInIntake(next, true));
+                    addedGrids.Add(next);
+                }
+
+                ApplyPageShapes(bay);
+                StorageExpansionHelper.InitTabNames(bay);
+                EnsureHeaderButton(bay);
+
+                MachineryPanelRow row = win.childElement as MachineryPanelRow;
+                if (row != null) row.Validate();
+                win.Validate();
             }
-
-            GameGridInventory template = GetGridFromPage(tabs.GetPage(0));
-            if (template == null) return addedGrids;
-
-            int width;
-            int height;
-            if (!GetBayGridSize(bay.identifier, out width, out height)) return addedGrids;
-
-            for (int i = 0; i < count; i++)
+            finally
             {
-                GameGridInventory next = new GameGridInventory(width, height).SetMachineryStyle();
-                next.mayInventoryAddItemFunc = template.mayInventoryAddItemFunc;
-                HookMachineBaySpriteCallbacks(bay, next);
-                tabs.AddTab(DefaultTabName(tabs.count), MachineHelper.WrapInIntake(next, true));
-                addedGrids.Add(next);
+                if (wasScaled)
+                {
+                    RestoreWindowScale(win, savedScale, true);
+                    win.Validate();
+                }
             }
-
-            ApplyPageShapes(bay);
-            StorageExpansionHelper.InitTabNames(bay);
-            EnsureHeaderButton(bay);
-
-            MachineryPanelRow row = win.childElement as MachineryPanelRow;
-            if (row != null) row.Validate();
-            win.Validate();
 
             return addedGrids;
         }
@@ -767,11 +968,153 @@ namespace BayMerger
             );
         }
 
+        private static void TryTransferItemForPageMerge(
+            GameItem item,
+            GameGridInventory srcGrid,
+            GameGridInventory dstGrid,
+            bool keepOrientation,
+            Dictionary<GameItem, SlotMarker> origSlots,
+            HashSet<GameItem> preExistingDst,
+            List<MoveRollbackRecord> moveRecords,
+            List<StackRollbackRecord> stackRecords,
+            List<SplitRollbackRecord> splitRecords)
+        {
+            int safety = 0;
+            while (item != null && item.parentInventory == srcGrid && item.unitCount > 0 && safety < 64)
+            {
+                safety++;
+                SlotMarker marker = dstGrid.TryFindOneValidInventorySlot(item, keepOrientation);
+                if (marker == null || !marker.IsValid()) break;
+
+                // Never overwrite marker.numTransfer (which enforces max stack capacity on targetItem!).
+                int allowed = marker.numTransfer;
+                if (allowed <= 0) break;
+                if (allowed > item.unitCount) allowed = item.unitCount;
+
+                SlotMarker origSlot;
+                origSlots.TryGetValue(item, out origSlot);
+
+                GameItem stackTarget = marker.targetItem;
+                int beforeUnits = item.unitCount;
+                int moved = marker.TryAcceptOnce(allowed);
+                if (moved <= 0) break;
+
+                if (stackTarget != null)
+                {
+                    StackRollbackRecord sr = new StackRollbackRecord();
+                    sr.Source = item;
+                    sr.Target = stackTarget;
+                    sr.Amount = moved;
+                    sr.OrigSlot = origSlot;
+                    stackRecords.Add(sr);
+                }
+                else if (moved < beforeUnits)
+                {
+                    GameItem foundClone = null;
+                    if (dstGrid.childItems != null)
+                    {
+                        for (int ci = dstGrid.childItems.Count - 1; ci >= 0; ci--)
+                        {
+                            GameItem cand = dstGrid.childItems[ci];
+                            if (cand != null && cand != item && !preExistingDst.Contains(cand))
+                            {
+                                foundClone = cand;
+                                preExistingDst.Add(cand);
+                                break;
+                            }
+                        }
+                    }
+                    if (foundClone != null)
+                    {
+                        SplitRollbackRecord sp = new SplitRollbackRecord();
+                        sp.Source = item;
+                        sp.SplitClone = foundClone;
+                        sp.OrigSlot = origSlot;
+                        splitRecords.Add(sp);
+                    }
+                }
+                else
+                {
+                    MoveRollbackRecord mr = new MoveRollbackRecord();
+                    mr.Item = item;
+                    mr.OrigSlot = origSlot;
+                    moveRecords.Add(mr);
+                    preExistingDst.Add(item);
+                }
+            }
+        }
+
+        private static void RestoreItemToOrigGrid(GameItem item, GameGridInventory origGrid, SlotMarker origSlot)
+        {
+            if (item == null || origGrid == null || item.parentInventory == origGrid) return;
+            if (item.parentInventory != null)
+            {
+                item.parentInventory.Expel(item);
+            }
+            if (origSlot != null)
+            {
+                origSlot.item = item;
+                origSlot.inventory = origGrid;
+                origSlot.targetItem = null;
+                origSlot.numTransfer = item.unitCount;
+                origSlot.AcceptUnchecked();
+            }
+            if (item.parentInventory != origGrid)
+            {
+                GraphUtils.TryAcceptAll(origGrid, item, item.unitCount);
+            }
+        }
+
+        private static void RollbackPageMergeTransfers(
+            GameGridInventory gridA,
+            GameGridInventory gridB,
+            List<MoveRollbackRecord> moveRecords,
+            List<StackRollbackRecord> stackRecords,
+            List<SplitRollbackRecord> splitRecords)
+        {
+            // Restore whole-item moves first so partially stacked + moved sources are back in gridB.
+            for (int i = moveRecords.Count - 1; i >= 0; i--)
+            {
+                MoveRollbackRecord mr = moveRecords[i];
+                if (mr == null || mr.Item == null) continue;
+                if (mr.Item.parentInventory == gridA)
+                {
+                    gridA.Expel(mr.Item);
+                }
+                RestoreItemToOrigGrid(mr.Item, gridB, mr.OrigSlot);
+            }
+
+            for (int i = splitRecords.Count - 1; i >= 0; i--)
+            {
+                SplitRollbackRecord sp = splitRecords[i];
+                if (sp == null || sp.SplitClone == null || sp.Source == null) continue;
+                int units = sp.SplitClone.unitCount;
+                if (units > 0)
+                {
+                    SlotMarker.StackItemUnchecked(sp.SplitClone, sp.Source, units);
+                }
+                if (sp.SplitClone.unitCount <= 0)
+                {
+                    sp.SplitClone.Destroy();
+                }
+                RestoreItemToOrigGrid(sp.Source, gridB, sp.OrigSlot);
+            }
+
+            for (int i = stackRecords.Count - 1; i >= 0; i--)
+            {
+                StackRollbackRecord sr = stackRecords[i];
+                if (sr == null || sr.Source == null || sr.Target == null || sr.Amount <= 0) continue;
+                SlotMarker.StackItemUnchecked(sr.Target, sr.Source, sr.Amount);
+                RestoreItemToOrigGrid(sr.Source, gridB, sr.OrigSlot);
+            }
+        }
+
         public static void ExecutePageMerge(GameItem bay, int idxA, int idxB)
         {
-            if (bay == null || bay.contentWindow == null) return;
+            if (IsDestroyed(bay) || bay.parentInventory == null) return;
             if (GameMaster.current != null && GameMaster.current.InCombat()) return;
-            if (!GeneralHelper.IsItemOwned(bay) || IsInTrash(bay)) return;
+            if (!GeneralHelper.IsItemOwned(bay) || IsInTrash(bay) || IsOnCounter(bay) || IsLockedOrAppraising(bay))
+                return;
 
             int baseW, baseH, expW, expH, offsetX, offsetY;
             if (!GetExpandedBayLayout(bay.identifier, out baseW, out baseH, out expW, out expH, out offsetX, out offsetY))
@@ -801,39 +1144,89 @@ namespace BayMerger
                     oldNames.Add(StorageExpansionHelper.GetTabName(bay, i));
                 }
 
-                // Step 1: Expand gridA to full expW x expH so items from gridB can move into the second half.
-                gridA.renderDynamicBackground = false;
-                gridA.SetShape(expW, expH);
-
-                // Step 2: Transfer all items from gridB into gridA (preferring preserved orientation).
+                // Snapshot gridB items and their exact original slots for atomic rollback safety,
+                // sorted largest-first to avoid Tetris fragmentation inside the second half.
+                List<GameItem> snapshot = new List<GameItem>();
+                Dictionary<GameItem, SlotMarker> origSlots = new Dictionary<GameItem, SlotMarker>();
                 if (gridB.childItems != null && gridB.childItems.Count > 0)
                 {
-                    List<GameItem> snapshot = new List<GameItem>(gridB.childItems);
-                    for (int j = 0; j < snapshot.Count; j++)
+                    for (int j = 0; j < gridB.childItems.Count; j++)
                     {
-                        GameItem item = snapshot[j];
-                        if (item == null || item.parentInventory != gridB) continue;
+                        GameItem it = gridB.childItems[j];
+                        if (it == null || it.parentInventory != gridB) continue;
+                        snapshot.Add(it);
+                        SlotMarker orig = gridB.GetItemInventorySlot(it);
+                        if (orig != null) origSlots[it] = orig;
+                    }
+                    snapshot.Sort(delegate(GameItem a, GameItem b)
+                    {
+                        int cmp = EstimateItemPixelArea(b).CompareTo(EstimateItemPixelArea(a));
+                        if (cmp != 0) return cmp;
+                        return EstimateItemMaxSide(b).CompareTo(EstimateItemMaxSide(a));
+                    });
+                }
 
-                        SlotMarker marker = gridA.TryFindOneValidInventorySlot(item, true);
-                        if (marker != null)
-                        {
-                            marker.item = item;
-                            marker.inventory = gridA;
-                            marker.numTransfer = item.unitCount;
-                            marker.TryAcceptOnce(-1);
-                        }
-
-                        if (item.parentInventory == gridB)
-                        {
-                            GraphUtils.TryAcceptAll(gridA, item, item.unitCount);
-                        }
+                HashSet<GameItem> preExistingGridA = new HashSet<GameItem>();
+                if (gridA.childItems != null)
+                {
+                    for (int j = 0; j < gridA.childItems.Count; j++)
+                    {
+                        if (gridA.childItems[j] != null) preExistingGridA.Add(gridA.childItems[j]);
                     }
                 }
 
-                // Step 3: Strict safety check — never drop gridB if any item failed to transfer!
+                List<MoveRollbackRecord> moveRecords = new List<MoveRollbackRecord>();
+                List<StackRollbackRecord> stackRecords = new List<StackRollbackRecord>();
+                List<SplitRollbackRecord> splitRecords = new List<SplitRollbackRecord>();
+
+                // Step 1: Temporarily lock the first half of gridA so gridB items stay cleanly separated
+                // in the second half (respecting stack caps and keeping orientation).
+                if (snapshot.Count > 0)
+                {
+                    string secondHalfOnly = BuildSecondHalfOnlyShape(baseW, baseH, expW, expH);
+                    gridA.SetShape(secondHalfOnly, expW);
+
+                    for (int j = 0; j < snapshot.Count; j++)
+                    {
+                        TryTransferItemForPageMerge(
+                            snapshot[j], gridB, gridA, true,
+                            origSlots, preExistingGridA, moveRecords, stackRecords, splitRecords
+                        );
+                    }
+                }
+
+                // Step 2: Unlock full expW x expH on gridA; retry any leftover gridB items
+                // (first preserving orientation, then allowing rotation) without ever exceeding stack caps.
+                gridA.renderDynamicBackground = false;
+                gridA.SetShape(expW, expH);
+
                 if (CountGridItems(gridB) > 0)
                 {
-                    Debug.LogError("[BayMerger] Aborted page merge because items remained in absorbed tab.");
+                    for (int j = 0; j < snapshot.Count; j++)
+                    {
+                        TryTransferItemForPageMerge(
+                            snapshot[j], gridB, gridA, true,
+                            origSlots, preExistingGridA, moveRecords, stackRecords, splitRecords
+                        );
+                    }
+                }
+                if (CountGridItems(gridB) > 0)
+                {
+                    for (int j = 0; j < snapshot.Count; j++)
+                    {
+                        TryTransferItemForPageMerge(
+                            snapshot[j], gridB, gridA, false,
+                            origSlots, preExistingGridA, moveRecords, stackRecords, splitRecords
+                        );
+                    }
+                }
+
+                // Step 3: Strict safety check — if any item remained in gridB, roll back EVERY transfer
+                // to its exact original slot in gridB BEFORE restoring gridA's shape!
+                if (CountGridItems(gridB) > 0)
+                {
+                    Debug.LogError("[BayMerger] Aborted page merge because items remained in absorbed tab; rolling back transfers.");
+                    RollbackPageMergeTransfers(gridA, gridB, moveRecords, stackRecords, splitRecords);
                     ApplyPageShapes(bay);
                     if (OverlayHandler.current != null) OverlayHandler.current.UpdateInventoryStateUI();
                     return;
@@ -845,85 +1238,152 @@ namespace BayMerger
                 List<string> survivingNames = new List<string>();
                 int newSelectedIdx = 0;
 
-                for (int i = 0; i < grids.Count; i++)
-                {
-                    if (i == idxB) continue;
+                Vector3 savedScale;
+                bool wasScaled = SaveAndResetWindowScale(win, out savedScale);
+                PixelElement oldRoot = win.childElement;
 
-                    // Detach surviving grid from its old MachineryIntake so it isn't orphaned or destroyed.
-                    PixelElement oldPage = oldTabs.GetPage(i);
-                    MachineryIntake oldIntake = oldPage as MachineryIntake;
-                    if (oldIntake != null)
+                try
+                {
+                    for (int i = 0; i < grids.Count; i++)
                     {
-                        oldIntake.Detach(grids[i]);
+                        if (i == idxB) continue;
+
+                        // Detach surviving grid from its old MachineryIntake so it isn't orphaned or destroyed.
+                        PixelElement oldPage = oldTabs.GetPage(i);
+                        MachineryIntake oldIntake = oldPage as MachineryIntake;
+                        if (oldIntake != null)
+                        {
+                            oldIntake.Detach(grids[i]);
+                        }
+
+                        if (i == idxA)
+                        {
+                            newSelectedIdx = survivingGrids.Count;
+                            survivingTiers.Add(2);
+                        }
+                        else
+                        {
+                            survivingTiers.Add(tiers[i]);
+                        }
+
+                        survivingGrids.Add(grids[i]);
+                        survivingNames.Add(oldNames[i]);
                     }
 
-                    if (i == idxA)
+                    // Step 5: Rebuild window child hierarchy cleanly.
+                    if (oldRoot != null)
                     {
-                        newSelectedIdx = survivingGrids.Count;
-                        survivingTiers.Add(2);
+                        win.Detach(oldRoot);
+                    }
+
+                    if (survivingGrids.Count == 1)
+                    {
+                        win.Attach(survivingGrids[0]);
+                        HookMachineBaySpriteCallbacks(bay, survivingGrids[0]);
                     }
                     else
                     {
-                        survivingTiers.Add(tiers[i]);
+                        MachineryTabs newTabs = new MachineryTabs();
+                        for (int k = 0; k < survivingGrids.Count; k++)
+                        {
+                            string cap = string.IsNullOrEmpty(survivingNames[k])
+                                ? DefaultTabName(k)
+                                : survivingNames[k];
+                            newTabs.AddTab(cap, MachineHelper.WrapInIntake(survivingGrids[k], true));
+                            HookMachineBaySpriteCallbacks(bay, survivingGrids[k]);
+                        }
+                        MachineryPanel panel = MachineHelper.Panel(
+                            LocHelper.GetLocalizedMechanic("type_storage", new object[0]),
+                            newTabs,
+                            "storage",
+                            true
+                        );
+                        win.Attach(new MachineryPanelRow(new MachineryPanel[] { panel }));
+                        newTabs.Select(newSelectedIdx, false);
                     }
 
-                    survivingGrids.Add(grids[i]);
-                    survivingNames.Add(oldNames[i]);
-                }
-
-                // Step 5: Rebuild window child hierarchy cleanly.
-                PixelElement oldRoot = win.childElement;
-                if (oldRoot != null)
-                {
-                    win.Detach(oldRoot);
-                }
-
-                if (survivingGrids.Count == 1)
-                {
-                    win.Attach(survivingGrids[0]);
-                    HookMachineBaySpriteCallbacks(bay, survivingGrids[0]);
-                }
-                else
-                {
-                    MachineryTabs newTabs = new MachineryTabs();
-                    for (int k = 0; k < survivingGrids.Count; k++)
+                    // Step 5b: Destroy detached UI hierarchy & absorbed gridB to prevent GameObject & MachineryTabs.all leaks.
+                    UnhookMachineBaySpriteCallback(gridB);
+                    if (oldRoot != null && oldRoot.handler != null && oldRoot.handler.gameObject != null)
                     {
-                        string cap = string.IsNullOrEmpty(survivingNames[k])
-                            ? DefaultTabName(k)
-                            : survivingNames[k];
-                        newTabs.AddTab(cap, MachineHelper.WrapInIntake(survivingGrids[k], true));
-                        HookMachineBaySpriteCallbacks(bay, survivingGrids[k]);
+                        Transform oldRootTx = oldRoot.handler.transform;
+                        bool safeToDestroy = true;
+                        for (int k = 0; k < survivingGrids.Count; k++)
+                        {
+                            if (survivingGrids[k] != null && survivingGrids[k].handler != null
+                                && survivingGrids[k].handler.transform.IsChildOf(oldRootTx))
+                            {
+                                safeToDestroy = false;
+                                break;
+                            }
+                        }
+                        if (safeToDestroy)
+                        {
+                            UnityEngine.Object.Destroy(oldRoot.handler.gameObject);
+                        }
                     }
-                    MachineryPanel panel = MachineHelper.Panel(
-                        LocHelper.GetLocalizedMechanic("type_storage", new object[0]),
-                        newTabs,
-                        "storage",
-                        true
-                    );
-                    win.Attach(new MachineryPanelRow(new MachineryPanel[] { panel }));
-                    newTabs.Select(newSelectedIdx, false);
-                }
 
-                // Step 6: Persist tiers, extra tab count, and compacted custom tab names.
-                SetPageTiers(bay, survivingTiers);
-                SetExtraTabsTag(bay, survivingGrids.Count - GetBaseTabCount(bay));
+                    // Step 6: Persist tiers, extra tab count, compacted custom tab names (including 1-tab collapse),
+                    // and remembered active tab selection.
+                    SetPageTiers(bay, survivingTiers);
+                    SetExtraTabsTag(bay, survivingGrids.Count - GetBaseTabCount(bay));
 
-                bay.ModifyTag(StorageExpansionHelper.STORAGE_TAB_NAMES_STRING, delegate(TagState state)
-                {
-                    state.Disable().SetString(string.Empty);
-                }, false);
-                for (int k = 0; k < survivingNames.Count; k++)
-                {
-                    if (!string.IsNullOrEmpty(survivingNames[k]))
+                    if (survivingGrids.Count == 1)
                     {
-                        StorageExpansionHelper.SetTabName(bay, k, survivingNames[k]);
+                        string keptName = (survivingNames.Count > 0 && !string.IsNullOrEmpty(survivingNames[0]))
+                            ? survivingNames[0].Replace('\n', ' ').Trim()
+                            : string.Empty;
+                        if (keptName.Length > StorageExpansionHelper.TAB_NAME_MAX_LENGTH)
+                        {
+                            keptName = keptName.Substring(0, StorageExpansionHelper.TAB_NAME_MAX_LENGTH);
+                        }
+                        bay.ModifyTag(StorageExpansionHelper.STORAGE_TAB_NAMES_STRING, delegate(TagState state)
+                        {
+                            if (!string.IsNullOrEmpty(keptName))
+                                state.Enable().SetString(keptName);
+                            else
+                                state.Disable().SetString(string.Empty);
+                        }, false);
+
+                        bay.ModifyTag(GameItem.CONTENT_TABS_STRING, delegate(TagState state)
+                        {
+                            state.Disable().SetString(string.Empty);
+                        }, false);
+                    }
+                    else
+                    {
+                        bay.ModifyTag(StorageExpansionHelper.STORAGE_TAB_NAMES_STRING, delegate(TagState state)
+                        {
+                            state.Disable().SetString(string.Empty);
+                        }, false);
+                        for (int k = 0; k < survivingNames.Count; k++)
+                        {
+                            if (!string.IsNullOrEmpty(survivingNames[k]))
+                            {
+                                StorageExpansionHelper.SetTabName(bay, k, survivingNames[k]);
+                            }
+                        }
+
+                        string selStr = newSelectedIdx.ToString();
+                        bay.ModifyTag(GameItem.CONTENT_TABS_STRING, delegate(TagState state)
+                        {
+                            state.Enable().SetString(selStr);
+                        }, false);
+                    }
+
+                    ApplyPageShapes(bay);
+                    StorageExpansionHelper.InitTabNames(bay);
+                    EnsureHeaderButton(bay);
+                    UpdateMachineBaySprite(bay);
+                }
+                finally
+                {
+                    if (wasScaled)
+                    {
+                        RestoreWindowScale(win, savedScale, true);
+                        win.Validate();
                     }
                 }
-
-                ApplyPageShapes(bay);
-                StorageExpansionHelper.InitTabNames(bay);
-                EnsureHeaderButton(bay);
-                UpdateMachineBaySprite(bay);
 
                 if (EmporiumAudioPlayer.Instance != null && EmporiumAudioPlayer.Instance.ratchet != null)
                 {
@@ -1031,12 +1491,16 @@ namespace BayMerger
                 int dstNewTotalTabs = GetTabCount(dst);
                 SetExtraTabsTag(dst, dstNewTotalTabs - GetBaseTabCount(dst));
 
-                // Transfer all items tab-by-tab, preserving exact grid position and rotation.
+                // Transfer all items tab-by-tab, preserving exact grid position and rotation only when geometry matches.
                 for (int k = 0; k < srcGrids.Count; k++)
                 {
                     GameGridInventory sGrid = srcGrids[k];
                     GameGridInventory dGrid = newDstGrids[k];
                     if (sGrid == null || dGrid == null || sGrid.childItems == null) continue;
+
+                    bool sameGridGeometry = (sGrid.widthPixels == dGrid.widthPixels)
+                        && (sGrid.heightPixels == dGrid.heightPixels)
+                        && (sGrid.renderDynamicBackground == dGrid.renderDynamicBackground);
 
                     List<GameItem> snapshot = new List<GameItem>(sGrid.childItems);
                     for (int j = 0; j < snapshot.Count; j++)
@@ -1044,16 +1508,20 @@ namespace BayMerger
                         GameItem item = snapshot[j];
                         if (item == null || item.parentInventory != sGrid) continue;
 
-                        SlotMarker marker = sGrid.GetItemInventorySlot(item);
-                        if (marker != null)
+                        if (sameGridGeometry)
                         {
-                            marker.item = item;
-                            marker.inventory = dGrid;
-                            marker.numTransfer = item.unitCount;
-                            marker.TryAcceptOnce(-1);
+                            SlotMarker marker = sGrid.GetItemInventorySlot(item);
+                            if (marker != null && marker.IsValid())
+                            {
+                                marker.item = item;
+                                marker.inventory = dGrid;
+                                marker.targetItem = null;
+                                marker.numTransfer = item.unitCount;
+                                marker.TryAcceptOnce(-1);
+                            }
                         }
 
-                        // Fallback to auto-placement in dGrid if exact shape failed (e.g. modded grid size mismatch).
+                        // Safe validated fallback when geometry differs (e.g. modded grid size) or exact transfer didn't move item.
                         if (item.parentInventory == sGrid)
                         {
                             GraphUtils.TryAcceptAll(dGrid, item, item.unitCount);
@@ -1084,7 +1552,16 @@ namespace BayMerger
                 StorageExpansionHelper.InitTabNames(dst);
                 EnsureHeaderButton(dst);
 
-                // Preserve combined value, update sprite, and destroy empty source bay.
+                // Preserve combined value, higher stolen heat (when both bays are stolen), update sprite, and destroy empty source bay.
+                if (StolenHelper.IsStolenItem(src) && StolenHelper.IsStolenItem(dst))
+                {
+                    int srcHeat = StolenHelper.GetFoundChance(src);
+                    int dstHeat = StolenHelper.GetFoundChance(dst);
+                    if (srcHeat > dstHeat)
+                    {
+                        StolenHelper.SetHeat(dst, srcHeat);
+                    }
+                }
                 dst.unitValue += src.unitValue;
                 UpdateMachineBaySprite(dst);
                 src.Destroy();
@@ -1209,9 +1686,11 @@ namespace BayMerger
             int added = BayMergeCore.GetKitTabs(bay);
             if (added <= 0) return false;
 
-            int newExtra = StorageExpansionHelper.GetExtraTabs(bay) + added;
+            List<GameGridInventory> addedGrids = BayMergeCore.AddTabs(bay, added);
+            if (addedGrids.Count <= 0) return false;
+
+            int newExtra = BayMergeCore.GetTabCount(bay) - BayMergeCore.GetBaseTabCount(bay);
             BayMergeCore.SetExtraTabsTag(bay, newExtra);
-            BayMergeCore.AddTabs(bay, added);
             bay.unitValue += kit.unitValue;
             kit.Destroy();
 

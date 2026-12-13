@@ -93,13 +93,13 @@ namespace BayMergerTests
             Console.WriteLine("=== 2. Supported Bays, Grid Sizes & 2-in-1 Expanded Layouts ===");
             RunBayLayoutTests(data);
 
-            Console.WriteLine("=== 3. Half-Locked Shape Generation ===");
+            Console.WriteLine("=== 3. Half-Locked & Second-Half-Only Shape Generation ===");
             RunHalfLockedShapeTests();
 
             Console.WriteLine("=== 4. TagState Enable/Disable & Legacy Save Persistence Semantics ===");
             RunTagStatePersistenceTests();
 
-            Console.WriteLine("=== 5. Save/Load Regression IL Audit (STORAGE_EXPANSION_TABS_INT & RestoreTabs) ===");
+            Console.WriteLine("=== 5. Save/Load & Safety Regression IL Audit ===");
             RunSaveLoadIlRegressionAudit(modDllPath, gameDllPath);
 
             Console.WriteLine("=== 6. Harmony Patch Target & Signature Audit ===");
@@ -216,6 +216,24 @@ namespace BayMergerTests
             AssertEqual("BuildHalfLockedShape(storage_bay_large) length", 17 * 20, sbShape.Length);
             AssertEqual("BuildHalfLockedShape(storage_bay_large) row 9 open", '0', sbShape[9 * 17 + 16]);
             AssertEqual("BuildHalfLockedShape(storage_bay_large) row 10 locked", '1', sbShape[10 * 17]);
+
+            MethodInfo mSecondHalf = core.GetMethod("BuildSecondHalfOnlyShape", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            AssertTrue("Locate BuildSecondHalfOnlyShape", mSecondHalf != null, "Not found");
+            if (mSecondHalf != null)
+            {
+                string mbSecond = (string)mSecondHalf.Invoke(null, new object[] { 6, 8, 12, 8 });
+                AssertEqual("BuildSecondHalfOnlyShape(machine_bay) length", 12 * 8, mbSecond.Length);
+                AssertEqual("BuildSecondHalfOnlyShape(machine_bay) cell (0,0) locked", '1', mbSecond[0]);
+                AssertEqual("BuildSecondHalfOnlyShape(machine_bay) cell (5,7) locked", '1', mbSecond[7 * 12 + 5]);
+                AssertEqual("BuildSecondHalfOnlyShape(machine_bay) cell (6,0) open", '0', mbSecond[6]);
+                AssertEqual("BuildSecondHalfOnlyShape(machine_bay) cell (11,7) open", '0', mbSecond[7 * 12 + 11]);
+
+                string sbSecond = (string)mSecondHalf.Invoke(null, new object[] { 17, 10, 17, 20 });
+                AssertEqual("BuildSecondHalfOnlyShape(storage_bay_large) length", 17 * 20, sbSecond.Length);
+                AssertEqual("BuildSecondHalfOnlyShape(storage_bay_large) row 9 locked", '1', sbSecond[9 * 17 + 16]);
+                AssertEqual("BuildSecondHalfOnlyShape(storage_bay_large) row 10 open", '0', sbSecond[10 * 17]);
+                AssertEqual("BuildSecondHalfOnlyShape(storage_bay_large) row 19 open", '0', sbSecond[19 * 17 + 16]);
+            }
         }
 
         private static void RunTagStatePersistenceTests()
@@ -278,6 +296,44 @@ namespace BayMergerTests
                 }
             }
             return calls;
+        }
+
+        private static List<string> CollectAllStringLiterals(MethodDefinition method)
+        {
+            List<string> lits = new List<string>();
+            if (method == null || !method.HasBody) return lits;
+            foreach (Instruction ins in method.Body.Instructions)
+            {
+                if (ins.OpCode == OpCodes.Ldstr && ins.Operand is string)
+                {
+                    lits.Add((string)ins.Operand);
+                }
+            }
+            return lits;
+        }
+
+        private static bool ContainsFieldWrite(MethodDefinition method, string fieldSubstring)
+        {
+            if (method == null || !method.HasBody) return false;
+            foreach (Instruction ins in method.Body.Instructions)
+            {
+                if ((ins.OpCode == OpCodes.Stfld || ins.OpCode == OpCodes.Stsfld) && ins.Operand != null)
+                {
+                    if (ins.Operand.ToString().IndexOf(fieldSubstring, StringComparison.Ordinal) >= 0)
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        private static MethodDefinition FindMethod(TypeDefinition t, string name)
+        {
+            if (t == null) return null;
+            foreach (MethodDefinition m in t.Methods)
+            {
+                if (m.Name == name) return m;
+            }
+            return null;
         }
 
         private static bool ContainsCall(List<string> calls, string substring)
@@ -399,6 +455,169 @@ namespace BayMergerTests
                         "Missing AddTabs or ApplyPageShapes in RestoreTabs"
                     );
                 }
+            }
+
+            // 4. Regression checks for v1.1.1 audit fixes (#1-#5, #7-#10)
+            if (coreType != null)
+            {
+                // #1: TryTransferItemForPageMerge must NEVER overwrite SlotMarker::numTransfer (prevents stack cap bypass)
+                MethodDefinition mTransferPage = FindMethod(coreType, "TryTransferItemForPageMerge");
+                AssertTrue("BayMergeCore.TryTransferItemForPageMerge exists", mTransferPage != null, "Not found");
+                if (mTransferPage != null)
+                {
+                    AssertTrue(
+                        "[REGRESSION #1] TryTransferItemForPageMerge never overwrites SlotMarker::numTransfer",
+                        !ContainsFieldWrite(mTransferPage, "SlotMarker::numTransfer"),
+                        "Overwriting SlotMarker::numTransfer bypasses max stack capacity on targetItem!"
+                    );
+                    List<string> calls = CollectAllCallTargets(mTransferPage, coreType);
+                    AssertTrue(
+                        "[REGRESSION #1] TryTransferItemForPageMerge checks SlotMarker::IsValid()",
+                        ContainsCall(calls, "SlotMarker::IsValid()"),
+                        "Missing SlotMarker::IsValid() check"
+                    );
+                }
+
+                // #2, #3, #4, #9, #10: ExecutePageMerge uses second-half separation, atomic rollback, Destroy(oldRoot),
+                // preserves 1-tab custom name & CONTENT_TABS_STRING, and preserves window scale.
+                MethodDefinition mPageMerge = FindMethod(coreType, "ExecutePageMerge");
+                AssertTrue("BayMergeCore.ExecutePageMerge exists", mPageMerge != null, "Not found");
+                if (mPageMerge != null)
+                {
+                    List<string> calls = CollectAllCallTargets(mPageMerge, coreType);
+                    AssertTrue(
+                        "[REGRESSION #2] ExecutePageMerge uses BuildSecondHalfOnlyShape + RollbackPageMergeTransfers",
+                        ContainsCall(calls, "BayMergeCore::BuildSecondHalfOnlyShape(") && ContainsCall(calls, "BayMergeCore::RollbackPageMergeTransfers("),
+                        "Missing second-half separation or atomic rollback in ExecutePageMerge"
+                    );
+                    AssertTrue(
+                        "[REGRESSION #3] ExecutePageMerge destroys detached oldRoot GameObject to prevent MachineryTabs.all leaks",
+                        ContainsCall(calls, "UnityEngine.Object::Destroy(UnityEngine.Object)"),
+                        "Missing UnityEngine.Object.Destroy on detached oldRoot"
+                    );
+                    AssertTrue(
+                        "[REGRESSION #9] ExecutePageMerge saves and restores PixelWindow localScale (ContainerWindowScale compat)",
+                        ContainsCall(calls, "BayMergeCore::SaveAndResetWindowScale(") && ContainsCall(calls, "BayMergeCore::RestoreWindowScale("),
+                        "Missing window scale save/restore in ExecutePageMerge"
+                    );
+                    List<string> pageMergeLits = CollectAllStringLiterals(mPageMerge);
+                    AssertTrue(
+                        "[REGRESSION #4] ExecutePageMerge writes STORAGE_TAB_NAMES_STRING directly on 1-tab collapse",
+                        pageMergeLits.Contains("STORAGE_TAB_NAMES_STRING"),
+                        "Missing STORAGE_TAB_NAMES_STRING persistence in ExecutePageMerge"
+                    );
+                    AssertTrue(
+                        "[REGRESSION #10] ExecutePageMerge syncs GameItem.CONTENT_TABS_STRING",
+                        pageMergeLits.Contains("CONTENT_TABS_STRING"),
+                        "Missing CONTENT_TABS_STRING sync in ExecutePageMerge"
+                    );
+                }
+
+                // #7: CanMergeBays blocks stolen/clean mix, counter bays, locked/appraising bays, and destroyed/detached bays
+                MethodDefinition mCanMerge = FindMethod(coreType, "CanMergeBays");
+                AssertTrue("BayMergeCore.CanMergeBays exists", mCanMerge != null, "Not found");
+                if (mCanMerge != null)
+                {
+                    List<string> calls = CollectAllCallTargets(mCanMerge, coreType);
+                    AssertTrue(
+                        "[REGRESSION #7] CanMergeBays checks stolen/contraband mismatch, counter, locked/appraising, and destroyed state",
+                        ContainsCall(calls, "BayMergeCore::HasStolenOrContrabandMismatch(")
+                            && ContainsCall(calls, "BayMergeCore::IsOnCounter(")
+                            && ContainsCall(calls, "BayMergeCore::IsLockedOrAppraising(")
+                            && ContainsCall(calls, "BayMergeCore::IsDestroyed("),
+                        "Missing safety guard call in CanMergeBays"
+                    );
+                }
+
+                MethodDefinition mMismatch = FindMethod(coreType, "HasStolenOrContrabandMismatch");
+                AssertTrue("BayMergeCore.HasStolenOrContrabandMismatch exists", mMismatch != null, "Not found");
+                if (mMismatch != null)
+                {
+                    List<string> calls = CollectAllCallTargets(mMismatch, coreType);
+                    AssertTrue(
+                        "[REGRESSION #7] HasStolenOrContrabandMismatch calls StolenHelper::IsStolenItem & ContrabandHelper::IsContraband",
+                        ContainsCall(calls, "StolenHelper::IsStolenItem(GameItem)") && ContainsCall(calls, "ContrabandHelper::IsContraband(GameItem)"),
+                        "Missing StolenHelper or ContrabandHelper check"
+                    );
+                }
+
+                // #9: AddTabs saves/restores window scale; HookMachineBaySpriteCallbacks preserves existing delegates via Combine
+                MethodDefinition mAddTabs = FindMethod(coreType, "AddTabs");
+                if (mAddTabs != null)
+                {
+                    List<string> calls = CollectAllCallTargets(mAddTabs, coreType);
+                    AssertTrue(
+                        "[REGRESSION #9] AddTabs saves and restores PixelWindow localScale (ContainerWindowScale compat)",
+                        ContainsCall(calls, "BayMergeCore::SaveAndResetWindowScale(") && ContainsCall(calls, "BayMergeCore::RestoreWindowScale("),
+                        "Missing window scale save/restore in AddTabs"
+                    );
+                }
+                MethodDefinition mHookSprite = FindMethod(coreType, "HookMachineBaySpriteCallbacks");
+                if (mHookSprite != null)
+                {
+                    List<string> calls = CollectAllCallTargets(mHookSprite, coreType);
+                    AssertTrue(
+                        "[REGRESSION #9] HookMachineBaySpriteCallbacks appends delegates via Delegate.Combine instead of overwriting",
+                        ContainsCall(calls, "System.Delegate::Combine("),
+                        "HookMachineBaySpriteCallbacks should append via += so other mods' callbacks are preserved"
+                    );
+                }
+
+                // #5 & #7: ExecuteMerge checks geometry compatibility before TryAcceptOnce and preserves higher stolen heat
+                MethodDefinition mExecMerge = FindMethod(coreType, "ExecuteMerge");
+                if (mExecMerge != null)
+                {
+                    List<string> calls = CollectAllCallTargets(mExecMerge, coreType);
+                    AssertTrue(
+                        "[REGRESSION #5] ExecuteMerge checks widthPixels/heightPixels/renderDynamicBackground before unchecked exact-slot transfer",
+                        ContainsCall(calls, "GameGridInventory::get_widthPixels()") && ContainsCall(calls, "GameGridInventory::get_heightPixels()"),
+                        "Missing grid geometry match check in ExecuteMerge"
+                    );
+                    AssertTrue(
+                        "[REGRESSION #7] ExecuteMerge preserves higher stolen heat when merging two stolen bays",
+                        ContainsCall(calls, "StolenHelper::GetFoundChance(GameItem)") && ContainsCall(calls, "StolenHelper::SetHeat(GameItem,System.Int32)"),
+                        "Missing stolen heat preservation in ExecuteMerge"
+                    );
+                }
+            }
+
+            // #8: ModEntry.IsTraditionalChineseModActive checks both seacucu.zh-tw and jackgamemods.zh_tw
+            TypeDefinition entryType = modAsm.MainModule.GetType("BayMerger.ModEntry");
+            MethodDefinition mTcActive = FindMethod(entryType, "IsTraditionalChineseModActive");
+            AssertTrue("ModEntry.IsTraditionalChineseModActive exists", mTcActive != null, "Not found");
+            if (mTcActive != null)
+            {
+                List<string> lits = CollectAllStringLiterals(mTcActive);
+                AssertTrue(
+                    "[REGRESSION #8] IsTraditionalChineseModActive recognizes both seacucu.zh-tw and jackgamemods.zh_tw",
+                    lits.Contains("seacucu.zh-tw") && lits.Contains("jackgamemods.zh_tw"),
+                    "Missing seacucu.zh-tw or jackgamemods.zh_tw in IsTraditionalChineseModActive"
+                );
+            }
+
+            // #10: Patch_StorageExpansionHelper_Expand calls AddTabs BEFORE SetExtraTabsTag
+            TypeDefinition expandPatch = modAsm.MainModule.GetType("BayMerger.Patch_StorageExpansionHelper_Expand");
+            MethodDefinition mExpandPrefix = FindMethod(expandPatch, "Prefix");
+            AssertTrue("Patch_StorageExpansionHelper_Expand.Prefix exists", mExpandPrefix != null, "Not found");
+            if (mExpandPrefix != null)
+            {
+                int addIdx = -1;
+                int setTagIdx = -1;
+                for (int idx = 0; idx < mExpandPrefix.Body.Instructions.Count; idx++)
+                {
+                    Instruction ins = mExpandPrefix.Body.Instructions[idx];
+                    if (ins.Operand is MethodReference)
+                    {
+                        string fn = ((MethodReference)ins.Operand).FullName;
+                        if (addIdx < 0 && fn.IndexOf("BayMergeCore::AddTabs(", StringComparison.Ordinal) >= 0) addIdx = idx;
+                        if (setTagIdx < 0 && fn.IndexOf("BayMergeCore::SetExtraTabsTag(", StringComparison.Ordinal) >= 0) setTagIdx = idx;
+                    }
+                }
+                AssertTrue(
+                    "[REGRESSION #10] Expand.Prefix calls AddTabs before persisting STORAGE_EXPANSION_TABS_INT",
+                    addIdx >= 0 && setTagIdx > addIdx,
+                    "Expected AddTabs (IL idx=" + addIdx + ") before SetExtraTabsTag (IL idx=" + setTagIdx + ")"
+                );
             }
         }
 

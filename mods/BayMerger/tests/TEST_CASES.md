@@ -25,7 +25,7 @@ powershell -ExecutionPolicy Bypass -File ".\tests\run-tests.ps1"
 ## Phase 3: Unit, Save/Load Persistence Regression & IL Audit (`BayMergerTests.cs`)
 1. **Live Guards**: `ModEntry.MOD_ID` and null-safety of `SetExtraTabsTag`, `SetPageTiers`, `GetPageTiers`, `CanMergeBays`, `ApplyPageShapes`, and `AddTabs`.
 2. **Supported Bays & 2-in-1 Layouts**: Verifies all 7 supported bays (`storage_bay`, `storage_bay_large`, `storage_bay_gun`, `storage_bay_chem`, `hypertech_bay`, `machine_bay`, `machine_bay_ext`), grid sizes, 2-in-1 expanded dimensions, and unsupported bay rejections (`smuggler_bay`, `backpack_large`).
-3. **Half-Locked Shape Generation**: Verifies `BuildHalfLockedShape` cell coordinates for horizontal (`machine_bay`: 6×8 → 12×8) and vertical (`storage_bay_large`: 17×10 → 17×20) expansions.
+3. **Half-Locked & Second-Half-Only Shape Generation**: Verifies `BuildHalfLockedShape` and `BuildSecondHalfOnlyShape` cell coordinates for horizontal (`machine_bay`: 6×8 → 12×8) and vertical (`storage_bay_large`: 17×10 → 17×20) expansions.
 4. **TagState Persistence Semantics (v1.0.0 Machine Bay Item Loss Regression)**:
    - Reproduces and documents the game's `TagState` behavior: assigning `valueInt = 1` without `Enable()` leaves `valueEnabled == false`, causing `StorageExpansionHelper.GetExtraTabs()` (which gates on `GameItem.IsTag()`) to return `0` on reload and `SaveManager.DecodeNodesInternal` to drop all child items in `Inv ID >= 2` (`Warning, child item load failure`).
    - Verifies `Enable().SetInt(1)` and `Disable().SetInt(0)` semantics.
@@ -34,4 +34,8 @@ powershell -ExecutionPolicy Bypass -File ".\tests\run-tests.ps1"
    - Asserts `BayMergeCore.SetExtraTabsTag` calls `TagState.Enable()`, `TagState.SetInt(int)`, and `TagState.Disable()`.
    - Asserts `BayMergeCore.SetPageTiers` calls `TagState.Enable()`, `TagState.SetString(string)`, and `TagState.Disable()`.
    - Asserts `Patch_StorageExpansionHelper_RestoreTabs.Prefix` includes the legacy v1.0.0 recovery fallback (`GetTagReadonly` + `GetInt()` + `SetExtraTabsTag`) and invokes `AddTabs` + `ApplyPageShapes` before child items decode.
+   - Asserts `TryTransferItemForPageMerge` never overwrites `SlotMarker.numTransfer` and checks `SlotMarker.IsValid()` (no stack-cap bypass).
+   - Asserts `ExecutePageMerge` separates second-half placement (`BuildSecondHalfOnlyShape`), performs atomic rollback (`RollbackPageMergeTransfers`), destroys detached `oldRoot` GameObjects, preserves `PixelWindow` scale, and syncs `GameItem.CONTENT_TABS_STRING`.
+   - Asserts `CanMergeBays` blocks stolen/clean mixing, counter/locked/appraising bays, and destroyed/detached bays; `ExecuteMerge` validates grid geometry before unchecked transfer and preserves higher stolen heat when merging two stolen bays.
+   - Asserts `AddTabs` preserves `PixelWindow` scale, `HookMachineBaySpriteCallbacks` appends via `Delegate.Combine`, `IsTraditionalChineseModActive` recognizes both `seacucu.zh-tw` and `jackgamemods.zh_tw`, and `Expand.Prefix` calls `AddTabs` before `SetExtraTabsTag`.
 6. **Harmony Signature Audit**: Verifies all 9 `[HarmonyPatch]` classes target valid methods in `Assembly-CSharp.dll` with exact parameter name matches.
