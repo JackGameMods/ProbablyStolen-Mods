@@ -242,6 +242,16 @@ namespace JackGameMods.TraditionalChineseTW
                     postfix: new HarmonyMethod(typeof(TraditionalChineseTWPatches), "ItemFeature_Display_Postfix")
                 );
             }
+
+            // 7. SaveSlotElement.OnLoadClick (suppress zh <-> zh-TW / zh-Hant / zh-CN locale mismatch popup)
+            var saveLoadClick = AccessTools.Method(typeof(SaveSlotElement), "OnLoadClick");
+            if (saveLoadClick != null)
+            {
+                HarmonyInstance.Patch(
+                    saveLoadClick,
+                    prefix: new HarmonyMethod(typeof(TraditionalChineseTWPatches), "SaveSlotElement_OnLoadClick_Prefix")
+                );
+            }
         }
 
         internal static bool EnsureDataLoaded()
@@ -375,6 +385,12 @@ namespace JackGameMods.TraditionalChineseTW
                 sb.Append(c);
             }
             return sb.ToString();
+        }
+
+        internal static bool IsAnyChineseLocaleCode(string code)
+        {
+            if (string.IsNullOrEmpty(code)) return false;
+            return code.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
         }
 
         internal static bool IsZhLocaleCode(string code)
@@ -1047,6 +1063,19 @@ namespace JackGameMods.TraditionalChineseTW
         {
             if (!TraditionalChineseTWMod.IsEnabled) return;
             TraditionalChineseTWMod.ApplyFontsToLoader();
+        }
+
+        internal static void SaveSlotElement_OnLoadClick_Prefix(SaveSlotElement __instance)
+        {
+            if (!TraditionalChineseTWMod.IsActiveZh() || __instance == null) return;
+            if (TraditionalChineseTWMod.IsAnyChineseLocaleCode(__instance.startLocale))
+            {
+                string cur = LocHelper.GetCurrentLocaleCode();
+                if (!string.IsNullOrEmpty(cur))
+                {
+                    __instance.startLocale = cur;
+                }
+            }
         }
     }
 }
