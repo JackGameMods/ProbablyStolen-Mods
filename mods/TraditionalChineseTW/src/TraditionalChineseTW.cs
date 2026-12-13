@@ -45,7 +45,7 @@ namespace JackGameMods.TraditionalChineseTW
                 { "Operation Progress", "行動進度" },
                 { "Investigation progress", "調查進度" },
                 { "Projected sentence", "預計刑期" },
-                { "Replicant Threat", "複製人威脅" }
+                { "Replicant Threat", "改造體威脅" }
             };
 
         // Track patched StringTables & original values for clean OnDisable restore
