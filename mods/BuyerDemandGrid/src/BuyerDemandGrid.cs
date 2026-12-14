@@ -1327,9 +1327,23 @@ namespace BuyerDemandGrid
 
             EmporiumEntry entry = EmporiumEntry.Instance;
             RenderHandler rh = RenderHandler.current;
-            PlayerStore store = PlayerStore.Instance;
 
-            if (entry == null || rh == null || rh.windowUICanvas == null || store == null)
+            // IMPORTANT: Check EmporiumEntry & RenderHandler BEFORE touching PlayerStore.Instance!
+            // PlayerStore.Instance is a lazy singleton whose ctor calls TreeNodeRender.Instantiate()
+            // -> RenderHandler.current.tempRoot. Accessing it on the main menu throws NRE every frame.
+            if (entry == null || !entry.isActiveAndEnabled || rh == null || rh.windowUICanvas == null || rh.tempRoot == null)
+            {
+                if (_rootObj != null && _rootObj.activeSelf)
+                {
+                    CloseScalePopover();
+                    _rootObj.SetActive(false);
+                    HideTooltipSafe();
+                }
+                return;
+            }
+
+            PlayerStore store = PlayerStore.Instance;
+            if (store == null)
             {
                 if (_rootObj != null && _rootObj.activeSelf)
                 {

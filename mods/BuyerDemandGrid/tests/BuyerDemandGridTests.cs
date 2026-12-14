@@ -311,6 +311,18 @@ namespace BuyerDemandGridTests
                 "Must include dedicated budget progress bar, grid scrollbar, screen clamping, adaptive height, market badge, hover highlight, and source-separated grouping."
             );
 
+            // ------------------------------------------------------------------
+            // T19: Bug Fix — Main-menu NullReferenceException spam via lazy PlayerStore.Instance
+            // ------------------------------------------------------------------
+            int updateIdx = _srcText.IndexOf("private void Update()", StringComparison.Ordinal);
+            int guardIdx = (updateIdx > 0) ? _srcText.IndexOf("rh.tempRoot == null", updateIdx, StringComparison.Ordinal) : -1;
+            int storeIdx = (updateIdx > 0) ? _srcText.IndexOf("PlayerStore store = PlayerStore.Instance;", updateIdx, StringComparison.Ordinal) : -1;
+            Assert(
+                updateIdx > 0 && guardIdx > updateIdx && storeIdx > guardIdx,
+                "T19_MainMenuGuardBeforePlayerStoreInstance",
+                "Update() must guard EmporiumEntry.Instance and RenderHandler.current/tempRoot BEFORE accessing lazy PlayerStore.Instance to prevent main-menu NRE spam."
+            );
+
             Console.WriteLine(string.Format("\nSummary: {0} passed, {1} failed.", _passed, _failed));
             return _failed == 0 ? 0 : 1;
         }
