@@ -281,9 +281,10 @@ namespace AllInOneWaterSystem
         // Cached water liquid index & client/capacity/preview caches for O(1) sales jug performance
         private static int _cachedWaterLiquidIndex = -2;
         private static StoreClient _lastProbedWaterClient;
-        private static bool _lastProbedWaterClientResult;
+        private static int _lastProbedWaterClientTierMask;
         private static bool _previewRefPartsValid;
         private static bool _previewRefPartsPreferHigh;
+        private static int _previewRefPartsClientMask = -1;
         private static int[] _cachedPreviewRefParts;
         private static int _cachedPreviewRefPurity = -1;
 
@@ -543,7 +544,9 @@ namespace AllInOneWaterSystem
             _cachedTooltipFrame = -1;
             _cachedTooltipJug = null;
             _lastProbedWaterClient = null;
+            _lastProbedWaterClientTierMask = 0;
             _previewRefPartsValid = false;
+            _previewRefPartsClientMask = -1;
             _cachedPreviewRefParts = null;
             _cachedPreviewRefPurity = -1;
             InvalidateSalesJugSyncCache();
@@ -3324,41 +3327,71 @@ namespace AllInOneWaterSystem
             return client;
         }
 
-        private static bool DoesClientBuyWater(StoreClient client)
+        private static bool IsTierAcceptedByMask(int tierIdx, int mask)
         {
-            if (client == null || !client.IsClientBuying() || client.isRegularSellDisable) return false;
+            return tierIdx >= 0 && tierIdx < 31 && (mask & (1 << tierIdx)) != 0;
+        }
+
+        private static int GetClientAcceptedWaterTierMask(StoreClient client)
+        {
+            if (client == null || !client.IsClientBuying() || client.isRegularSellDisable) return 0;
             if (client == _lastProbedWaterClient)
             {
-                return _lastProbedWaterClientResult;
+                return _lastProbedWaterClientTierMask;
             }
 
             int[] zeroParts = new int[Liquid.Liquids.Count];
             bool prevSim = _isSimulatingPrice;
             _isSimulatingPrice = true;
             GameItem probeJug = null;
-            bool buysWater = false;
+            int mask = 0;
             try
             {
                 probeJug = CreateSalesJug();
-                if (probeJug == null) return false;
+                if (probeJug == null) return 0;
 
                 // Test against all 6 water tiers so both general merchants (BUY / SELLNBUY)
                 // and tier-selective water buyers (e.g. waterStockpiler) are recognized accurately.
                 for (int attempt = 0; attempt < 6; attempt++)
                 {
                     SetRawLiquidParts(probeJug, zeroParts);
-                    if (attempt == 0) WaterHelper.AddPureWater(probeJug, 1000000);
-                    else if (attempt == 1) WaterHelper.AddHighQualityWater(probeJug, 1000000);
-                    else if (attempt == 2) WaterHelper.AddBaseWater(probeJug, 1000000);
-                    else if (attempt == 3) WaterHelper.AddGhostWater(probeJug, 1000000);
-                    else if (attempt == 4) WaterHelper.AddRustWater(probeJug, 1000000);
-                    else WaterHelper.AddGutterflow(probeJug, 1000000);
+                    int tierIdx;
+                    if (attempt == 0)
+                    {
+                        WaterHelper.AddPureWater(probeJug, 1000000);
+                        tierIdx = WaterFeatureHelper.PURE_WATER_INDEX;
+                    }
+                    else if (attempt == 1)
+                    {
+                        WaterHelper.AddHighQualityWater(probeJug, 1000000);
+                        tierIdx = WaterFeatureHelper.HIGH_QUALITY_WATER_INDEX;
+                    }
+                    else if (attempt == 2)
+                    {
+                        WaterHelper.AddBaseWater(probeJug, 1000000);
+                        tierIdx = WaterFeatureHelper.BASE_WATER_INDEX;
+                    }
+                    else if (attempt == 3)
+                    {
+                        WaterHelper.AddGhostWater(probeJug, 1000000);
+                        tierIdx = WaterFeatureHelper.GHOST_WATER_INDEX;
+                    }
+                    else if (attempt == 4)
+                    {
+                        WaterHelper.AddRustWater(probeJug, 1000000);
+                        tierIdx = WaterFeatureHelper.RUST_WATER_INDEX;
+                    }
+                    else
+                    {
+                        WaterHelper.AddGutterflow(probeJug, 1000000);
+                        tierIdx = WaterFeatureHelper.GUTTERFLOW_WATER_INDEX;
+                    }
 
                     WaterFeatureHelper.InitWaterFeature(probeJug, true);
-                    if (client.IsClientBuyingThisItem(probeJug, false))
+                    WaterHelper.UpdateContainerGoodType(probeJug);
+                    if (client.IsClientBuyingThisItem(probeJug, false) && tierIdx >= 0 && tierIdx < 31)
                     {
-                        buysWater = true;
-                        break;
+                        mask |= (1 << tierIdx);
                     }
                 }
             }
@@ -3372,8 +3405,13 @@ namespace AllInOneWaterSystem
             }
 
             _lastProbedWaterClient = client;
-            _lastProbedWaterClientResult = buysWater;
-            return buysWater;
+            _lastProbedWaterClientTierMask = mask;
+            return mask;
+        }
+
+        private static bool DoesClientBuyWater(StoreClient client)
+        {
+            return GetClientAcceptedWaterTierMask(client) != 0;
         }
 
         private static bool HasExistingSalesJugOnCounter()
@@ -3835,10 +3873,13 @@ namespace AllInOneWaterSystem
             }
         }
 
-        private static int[] FindPreviewReferenceWaterParts(GameItem excludeJug, out int outPurity)
+        private static int[] FindPreviewReferenceWaterParts(GameItem excludeJug, StoreClient client, out int outPurity)
         {
             bool preferHigh = SalesJugPreferHighestPurity;
-            if (_previewRefPartsValid && _cachedPreviewRefParts != null && _previewRefPartsPreferHigh == preferHigh)
+            int acceptedMask = (client != null) ? GetClientAcceptedWaterTierMask(client) : 0;
+            if (_previewRefPartsValid && _cachedPreviewRefParts != null
+                && _previewRefPartsPreferHigh == preferHigh
+                && _previewRefPartsClientMask == acceptedMask)
             {
                 outPurity = _cachedPreviewRefPurity;
                 return _cachedPreviewRefParts;
@@ -3863,6 +3904,7 @@ namespace AllInOneWaterSystem
                             if (it == null || it == excludeJug || !IsItemOwnedActiveAndUnlocked(it)) continue;
                             if (!it.IsTag(WaterHelper.LIQUID_CONTAINER_TAG) || it.IsTag("WINE_CONTAINER_TAG")) continue;
                             if (WaterHelper.IsEmpty(it) || HasNonWaterChemistryLiquids(it)) continue;
+                            if (acceptedMask != 0 && !IsTierAcceptedByMask(WaterFeatureHelper.GetWaterIndex(it), acceptedMask)) continue;
 
                             int p = WaterHelper.GetWaterPurity(it);
                             if (WaterTankHelper.IsTank(it))
@@ -3888,6 +3930,7 @@ namespace AllInOneWaterSystem
                             _cachedPreviewRefParts = WaterHelper.GetLiquidParts(bestTank);
                             _cachedPreviewRefPurity = bestTankPurity;
                             _previewRefPartsPreferHigh = preferHigh;
+                            _previewRefPartsClientMask = acceptedMask;
                             _previewRefPartsValid = true;
                             outPurity = bestTankPurity;
                             return _cachedPreviewRefParts;
@@ -3897,6 +3940,7 @@ namespace AllInOneWaterSystem
                             _cachedPreviewRefParts = WaterHelper.GetLiquidParts(bestAny);
                             _cachedPreviewRefPurity = bestAnyPurity;
                             _previewRefPartsPreferHigh = preferHigh;
+                            _previewRefPartsClientMask = acceptedMask;
                             _previewRefPartsValid = true;
                             outPurity = bestAnyPurity;
                             return _cachedPreviewRefParts;
@@ -3908,7 +3952,7 @@ namespace AllInOneWaterSystem
             {
             }
 
-            // Fallback when player owns no water yet: simulate 1L Base Water (~98.5% purity) so -10% / +10% still scales jug capacity dynamically
+            // Fallback when player owns no matching water yet: simulate 1L Base Water (~98.5% purity) so -10% / +10% still scales jug capacity dynamically
             List<Liquid> liquids = Liquid.Liquids;
             int[] fallback = new int[liquids.Count];
             for (int i = 0; i < liquids.Count; i++)
@@ -3919,6 +3963,7 @@ namespace AllInOneWaterSystem
             _cachedPreviewRefParts = fallback;
             _cachedPreviewRefPurity = 9850;
             _previewRefPartsPreferHigh = preferHigh;
+            _previewRefPartsClientMask = acceptedMask;
             _previewRefPartsValid = true;
             outPurity = 9850;
             return fallback;
@@ -3974,7 +4019,7 @@ namespace AllInOneWaterSystem
                 }
                 else
                 {
-                    refParts = FindPreviewReferenceWaterParts(jug, out refPurity);
+                    refParts = FindPreviewReferenceWaterParts(jug, client, out refPurity);
                 }
 
                 // O(1) signature fast-exit: ~0.002 ms when nothing changed!
@@ -4335,6 +4380,12 @@ namespace AllInOneWaterSystem
 
                 bool jugEmpty = WaterHelper.IsEmpty(jug);
                 int requiredTier = jugEmpty ? -1 : WaterFeatureHelper.GetWaterIndex(jug);
+                int acceptedTierMask = GetClientAcceptedWaterTierMask(client);
+                if (acceptedTierMask == 0 || (!jugEmpty && !IsTierAcceptedByMask(requiredTier, acceptedTierMask)))
+                {
+                    AudioHelper.UIAudioClicked();
+                    return;
+                }
 
                 List<GameItem> candidates = new List<GameItem>();
                 for (int i = 0; i < all.Count; i++)
@@ -4342,7 +4393,10 @@ namespace AllInOneWaterSystem
                     GameItem it = all[i];
                     if (it == null || it == jug || !WaterTankHelper.IsTank(it)) continue;
                     if (!IsItemOwnedActiveAndUnlocked(it) || WaterHelper.IsEmpty(it)) continue;
-                    if (!jugEmpty && WaterFeatureHelper.GetWaterIndex(it) != requiredTier) continue;
+                    if (HasNonWaterChemistryLiquids(it)) continue;
+                    int tankTier = WaterFeatureHelper.GetWaterIndex(it);
+                    if (!IsTierAcceptedByMask(tankTier, acceptedTierMask)) continue;
+                    if (!jugEmpty && tankTier != requiredTier) continue;
                     candidates.Add(it);
                 }
 
