@@ -12,7 +12,7 @@ cfg_fix_drag_overlay_desc,消除透明图层阻挡鼠标射线导致拖拽中断
 cfg_fix_stuck_audio,修复读档后卡住持续音效问题
 cfg_fix_stuck_audio_desc,读档进入店铺时自动重置并停止异常卡住的非环境音效通道（例如需手动倒水才会消失的残留音效）。
 cfg_faucet_purify_enabled,启用水龙头净水装备视窗与自动净化
-cfg_faucet_purify_enabled_desc,双击墙上水龙头可开启紫外线灯、滤水器（含水芦苇滤芯）与净水片插槽，装入装备后接水时自动依序过滤、杀菌与投片（高级滤水器过夜自动回耐久）。
+cfg_faucet_purify_enabled_desc,双击墙上水龙头可开启紫外线灯、滤水器（含水芦苇滤芯）与自动管理面板，装入装备后接水时自动依序过滤与杀菌（高级滤水器过夜自动回耐久）。
 cfg_faucet_auto_refill,倒入储水槽清空水瓶后自动从水龙头补水
 cfg_faucet_auto_refill_desc,手持水瓶或机器净水完成倒入储水槽并清空时，自动从已解锁的水龙头补满并套用水龙头净化。
 cfg_faucet_filter_cols,水龙头滤水器格子栏数（宽度）

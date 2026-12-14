@@ -1,18 +1,12 @@
 [b]Tired of manually refilling bottles, checking purifiers one by one, and calculating how much water fits a customer's budget?[/b]
 [b]All-in-One Water System[/b] connects your entire water business — from [b]faucet purification & auto-refill[/b], [b]expanded Water Tanks & 4-machine overnight logistics[/b], to a [b]budget-matched Quantitative Sales Jug[/b] — into one smooth, automated pipeline!
 
-[list]
-[*]🌐 Built-in [b]English / 繁體中文 / 简体中文[/b] localization
-[*]⚙️ [b]25 live settings across 5 categories[/b] — toggle any feature on or off anytime without restarting
-[*]🛡️ Passes game security checks with zero warnings and plays nicely with storage/UI mods
-[/list]
-
 [h2]Key Features[/h2]
 [list]
-[*][b]Wall Faucet Purification & Live Output Preview[/b]:
-  — Double-click the wall faucet to equip a [b]UV Lamp[/b], [b]Water Filters[/b] (expanded [b]6×6 grid = 12 filters[/b] by default, configurable live from 3 to 12 columns; supports Hydroreed Filters and overnight Advanced Filter durability regen), and [b]Purification Tablets[/b].
-  — Automatically purifies tap water in order: [b]Filters → UV → Tablets[/b] (never wastes tablets when UV handles microbes).
-  — Hover over the faucet to see a [b]live post-filter water quality & remaining contaminants preview[/b] without consuming durability or tablets.
+[*][b]Wall Faucet Purification, Auto-Manage & Live Output Preview[/b]:
+  — Double-click the wall faucet to equip a [b]UV Lamp[/b], [b]Water Filters[/b] (expanded [b]6×6 grid = 12 filters[/b] by default, configurable live from 3 to 12 columns; supports Hydroreed Filters and overnight Advanced Filter durability regen), plus an [b]Auto-Manage[/b] panel (auto-ejects spent expendable filters and auto-pulls fresh Hydroreed Filters).
+  — Automatically purifies tap water in order: [b]Filters → UV[/b].
+  — Hover over the faucet to see a [b]live post-filter water quality & remaining contaminants preview[/b] without consuming any durability.
   — Emptying a bottle into a Water Tank automatically refills and purifies it from your unlocked tap (overnight/batch refills play the faucet sound just once).
 [*][b]Vanilla Water Tanks: Auto-Receive & Higher Upgrade Cap[/b]:
   — Double-click any vanilla Water Tank to set [b]Auto-Receive[/b] across all 6 tiers ([b]Pure → High Quality → Base → Ghostwater → Rustwater → Gutterflow[/b]) + a [b]Collect Now[/b] button, with a clear 10-step level gauge.
@@ -23,10 +17,16 @@
 [*][b]Quantitative Sales Jug (Budget-Matched Water Selling)[/b]:
   — Automatically spawns on the counter when a water-buying customer arrives and stays put even when you click [b]Transfer All Items[/b].
   — Dynamically matches the customer's remaining budget across bargain discounts/markups (e.g. -10% / +10%).
-  — [b]Double-click[/b] to auto-fill from your Water Tanks right up to the budget cap — or return excess water if a markup pushed it over budget. Unsold water automatically returns to your tanks when the customer leaves.
+  — [b]Double-click[/b] to auto-fill from Water Tanks matching the tiers the current buyer actually accepts right up to the budget cap — or return excess water if a markup pushed it over budget. Unsold water automatically returns to your tanks when the customer leaves.
 [*][b]Direct Pour, Drag-to-Use Supplies & Optional 6-Tier Vivid Colors[/b]:
   — Drag machines directly onto tanks or the sales jug to pour without opening machine windows; drag a [b]Water Testing Kit[/b] or [b]Purification Tablet Bottle[/b] directly onto water containers to test or purify on the spot.
   — Keeps [b]official vanilla water colors by default[/b]; optionally enable [b]6-tier vivid water colors[/b] individually for bottles, tanks, sales jug, and each machine in Mod Settings.
+[/list]
+
+[list]
+[*]🌐 Built-in [b]English / 繁體中文 / 简体中文[/b] localization
+[*]⚙️ [b]27 live settings across 5 categories[/b] — toggle any feature on or off anytime without restarting
+[*]🛡️ Passes game security checks with zero warnings and plays nicely with storage/UI mods
 [/list]
 
 📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]Browse all JackGameMods QoL Mods (One-Click Collection)[/url]

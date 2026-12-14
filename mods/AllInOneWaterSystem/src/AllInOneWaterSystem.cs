@@ -510,10 +510,20 @@ namespace AllInOneWaterSystem
             RefreshAllVisuals();
         }
 
+        private static bool IsStoreSceneReady()
+        {
+            EmporiumEntry entry = EmporiumEntry.Instance;
+            RenderHandler rh = RenderHandler.current;
+            return entry != null && entry.isActiveAndEnabled && rh != null && rh.tempRoot != null;
+        }
+
         public static void ClearRuntimeCaches()
         {
             _hookedFaucets.Clear();
             _attachedFaucet = null;
+            _uvSlot = null;
+            _filterGrid = null;
+            _faucetContentWindow = null;
             _filterGridCols = 0;
             _faucetAutoEjectToggle = null;
             _faucetAutoReceiveToggle = null;
@@ -1494,6 +1504,7 @@ namespace AllInOneWaterSystem
         {
             try
             {
+                if (!IsStoreSceneReady()) return;
                 _hookedFaucets.Clear();
                 _attachedFaucet = null;
                 SetupFaucet();
@@ -1643,7 +1654,7 @@ namespace AllInOneWaterSystem
 
         public static int EjectDepletedFaucetFilters()
         {
-            if (!FaucetAutoEjectDepleted || _filterGrid == null || _filterGrid.childItems == null || _filterGrid.childItems.Count == 0)
+            if (!FaucetAutoEjectDepleted || !IsStoreSceneReady() || _filterGrid == null || _filterGrid.childItems == null || _filterGrid.childItems.Count == 0)
                 return 0;
 
             int ejected = 0;
@@ -1672,7 +1683,7 @@ namespace AllInOneWaterSystem
 
         public static int PullHydroreedFiltersFromHydroponics()
         {
-            if (!FaucetAutoReceiveHydroreed || _filterGrid == null) return 0;
+            if (!FaucetAutoReceiveHydroreed || !IsStoreSceneReady() || _filterGrid == null) return 0;
 
             int pulled = 0;
             try
@@ -1717,7 +1728,7 @@ namespace AllInOneWaterSystem
 
         public static int MaintainFaucetFilters(bool playFeedback)
         {
-            if (!FaucetPurifyEnabled) return 0;
+            if (!FaucetPurifyEnabled || !IsStoreSceneReady()) return 0;
             int ejected = EjectDepletedFaucetFilters();
             int pulled = PullHydroreedFiltersFromHydroponics();
             int total = ejected + pulled;
@@ -5327,6 +5338,7 @@ namespace AllInOneWaterSystem
         {
             try
             {
+                if (!IsStoreSceneReady()) return;
                 EmporiumEntry entry = EmporiumEntry.Instance;
                 if (entry == null || entry.backInvinvElement == null || entry.frontInvinvElement == null) return;
                 PlayerStore store = PlayerStore.Instance;
@@ -5432,9 +5444,11 @@ namespace AllInOneWaterSystem
             if (_isSimulatingPrice) return;
             try
             {
+                if (!IsStoreSceneReady()) return;
                 EmporiumEntry entry = EmporiumEntry.Instance;
+                if (entry == null || entry.backInvinvElement == null) return;
                 PlayerStore store = PlayerStore.Instance;
-                if (entry == null || entry.backInvinvElement == null || store == null) return;
+                if (store == null) return;
                 List<GameItem> items = store.FindAllItem(true);
                 if (items == null) return;
 
@@ -5889,31 +5903,33 @@ namespace AllInOneWaterSystem
         public static void Postfix(GameItem __result)
         {
             if (__result == null) return;
-            Func<GameItem, GameItem, bool> origMay = __result.mayThisTargetItemFunc;
-            Func<GameItem, GameItem, bool> origCan = __result.canThisTargetItemFunc;
-            Action<GameItem, GameItem> origOn = __result.onThisTargetItemFunc;
+            // Vanilla UVFilter registers bottle sterilization on mayItemTargetItemFunc/can/on (leaving mayThisTargetItemFunc null).
+            // Wrapping mayItemTargetItemFunc directly avoids vetoing vanilla water-bottle sterilization via GameItem.MayTarget's AND-combine.
+            Func<GameItem, GameItem, bool> origMay = __result.mayItemTargetItemFunc;
+            Func<GameItem, GameItem, bool> origCan = __result.canItemTargetItemFunc;
+            Action<GameItem, GameItem> origOn = __result.onItemTargetItemFunc;
 
-            __result.mayThisTargetItemFunc = delegate (GameItem uv, GameItem target)
+            __result.mayItemTargetItemFunc = delegate (GameItem uv, GameItem target)
             {
-                if (ModEntry.FaucetPurifyEnabled && target != null && target.identifier == "faucet" && !ModEntry.IsUvInSlot())
+                if (uv == __result && ModEntry.FaucetPurifyEnabled && target != null && target.identifier == "faucet" && !ModEntry.IsUvInSlot())
                 {
                     return true;
                 }
                 return origMay != null && origMay(uv, target);
             };
 
-            __result.canThisTargetItemFunc = delegate (GameItem uv, GameItem target)
+            __result.canItemTargetItemFunc = delegate (GameItem uv, GameItem target)
             {
-                if (ModEntry.FaucetPurifyEnabled && target != null && target.identifier == "faucet" && !ModEntry.IsUvInSlot())
+                if (uv == __result && ModEntry.FaucetPurifyEnabled && target != null && target.identifier == "faucet" && !ModEntry.IsUvInSlot())
                 {
                     return true;
                 }
                 return origCan != null && origCan(uv, target);
             };
 
-            __result.onThisTargetItemFunc = delegate (GameItem uv, GameItem target)
+            __result.onItemTargetItemFunc = delegate (GameItem uv, GameItem target)
             {
-                if (ModEntry.FaucetPurifyEnabled && target != null && target.identifier == "faucet" && !ModEntry.IsUvInSlot())
+                if (uv == __result && ModEntry.FaucetPurifyEnabled && target != null && target.identifier == "faucet" && !ModEntry.IsUvInSlot())
                 {
                     if (ModEntry.TryQuickInsertIntoFaucet(uv)) return;
                 }

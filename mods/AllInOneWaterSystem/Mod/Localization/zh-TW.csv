@@ -12,7 +12,7 @@ cfg_fix_drag_overlay_desc,消除透明圖層阻擋滑鼠射線導致拖曳中斷
 cfg_fix_stuck_audio,修復讀檔後卡住持續音效問題
 cfg_fix_stuck_audio_desc,讀檔進入店鋪時自動重置並停止異常卡住的非環境音效通道（例如需手動倒水才會消失的殘留音效）。
 cfg_faucet_purify_enabled,啟用水龍頭淨水裝備視窗與自動淨化
-cfg_faucet_purify_enabled_desc,雙擊牆上水龍頭可開啟紫外線燈、濾水器（含水蘆葦濾芯）與淨水片插槽，裝入裝備後接水時自動依序過濾、殺菌與投片（高級濾水器過夜自動回耐久）。
+cfg_faucet_purify_enabled_desc,雙擊牆上水龍頭可開啟紫外線燈、濾水器（含水蘆葦濾芯）與自動管理面板，裝入裝備後接水時自動依序過濾與殺菌（高級濾水器過夜自動回耐久）。
 cfg_faucet_auto_refill,倒入儲水槽清空水瓶後自動從水龍頭補水
 cfg_faucet_auto_refill_desc,手持水瓶或機器淨水完成倒入儲水槽並清空時，自動從已解鎖的水龍頭補滿並套用水龍頭淨化。
 cfg_faucet_filter_cols,水龍頭濾水器格子欄數（寬度）

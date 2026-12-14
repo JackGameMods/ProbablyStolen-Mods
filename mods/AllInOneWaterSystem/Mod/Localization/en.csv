@@ -12,7 +12,7 @@ cfg_fix_drag_overlay_desc,"Eliminates transparent overlay raycast blocks and flo
 cfg_fix_stuck_audio,Fix Stuck Continuous Audio After Loading Save
 cfg_fix_stuck_audio_desc,Automatically resets and stops stuck non-ambient SFX channels right after loading a save.
 cfg_faucet_purify_enabled,Enable Faucet Purification Window & Auto-Purify
-cfg_faucet_purify_enabled_desc,"Double-click the wall faucet to equip a UV Filter, Water Filters (including Hydroreed Filters), and Purification Tablets that automatically purify tap water (Advanced Filters regenerate durability overnight)."
+cfg_faucet_purify_enabled_desc,"Double-click the wall faucet to equip a UV Filter and Water Filters (including Hydroreed Filters) with an Auto-Manage panel to automatically purify tap water (Advanced Filters regenerate durability overnight)."
 cfg_faucet_auto_refill,Auto-Refill Emptied Bottles from Faucet After Tank Pour
 cfg_faucet_auto_refill_desc,Pouring and emptying a hand container or machine bottle into a Water Tank automatically refills it from your unlocked tap and purifies it.
 cfg_faucet_filter_cols,Faucet Water Filter Grid Columns (Width)
