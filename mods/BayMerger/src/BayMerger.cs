@@ -540,11 +540,10 @@ namespace BayMerger
             if (item == null) return false;
             EmporiumEntry entry = EmporiumEntry.Instance;
             if (entry == null) return false;
+            // Only block customer-side trade/offer counter (frontInvinvElement).
+            // The player's own desk/counter (backInvinvElement / backInvinvElementCounter) is
+            // allowed for organizing, merging, and 2-in-1 (all items still require IS_OWNED_TAG).
             if (entry.frontInvinvElement != null && GraphUtils.FindParentEquals(item, entry.frontInvinvElement))
-                return true;
-            if (entry.backInvinvElement != null && GraphUtils.FindParentEquals(item, entry.backInvinvElement))
-                return true;
-            if (entry.backInvinvElementCounter != null && GraphUtils.FindParentEquals(item, entry.backInvinvElementCounter))
                 return true;
             return false;
         }
@@ -1565,6 +1564,14 @@ namespace BayMerger
                 dst.unitValue += src.unitValue;
                 UpdateMachineBaySprite(dst);
                 src.Destroy();
+
+                EmporiumEntry counterEntry = EmporiumEntry.Instance;
+                if (counterEntry != null && counterEntry.backInvinvElement != null
+                    && GraphUtils.FindParentEquals(dst, counterEntry.backInvinvElement)
+                    && PlayerStore.Instance != null)
+                {
+                    PlayerStore.Instance.OnWeightedAreaChanged();
+                }
 
                 if (EmporiumAudioPlayer.Instance != null && EmporiumAudioPlayer.Instance.ratchet != null)
                 {
