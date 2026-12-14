@@ -513,6 +513,14 @@ namespace BuyerDemandGrid
             }
         }
 
+        public static void RequestPassiveRefresh()
+        {
+            if (_controller != null)
+            {
+                _controller.MarkPassiveDirty();
+            }
+        }
+
         public static void NotifyBargainApplied(Func<ItemFeature> creator, string featureId)
         {
             if (_controller != null)
@@ -622,7 +630,7 @@ namespace BuyerDemandGrid
 
         public static void Postfix(int __result, int __state)
         {
-            if (__state > 0 && __result < __state) ModEntry.RequestRefresh();
+            if (__state > 0 && __result < __state) ModEntry.RequestPassiveRefresh();
         }
     }
 
@@ -631,7 +639,7 @@ namespace BuyerDemandGrid
     {
         public static void Postfix(int __result)
         {
-            if (__result > 0) ModEntry.RequestRefresh();
+            if (__result > 0) ModEntry.RequestPassiveRefresh();
         }
     }
 
@@ -999,8 +1007,11 @@ namespace BuyerDemandGrid
         private int _lastClientTagCount = -1;
         private int _lastClientIdCount = -1;
         private bool _lastClientIntroduced;
-        private string _lastBargainSig = "";
-        private string _lastConfigSig = "";
+        private int _bargainVersion;
+        private int _lastBargainVersion = -1;
+        private float _nextBargainSyncTime;
+        private int _lastConfigMask = int.MinValue;
+        private KeyCode _lastHotkeyApplied = (KeyCode)(-1);
         private int _lastScaleApplied = -1;
         private int _lastOpacityApplied = -1;
         private int _lastPosXApplied = int.MinValue;
@@ -1016,7 +1027,9 @@ namespace BuyerDemandGrid
         private Button _holoNextBtn;
         private TextMeshProUGUI _holoPageText;
         private float _nextHoloProbeTime;
+        private float _nextOfferPagerCheckTime;
         private float _nextAllowedRefreshTime;
+        private bool _pendingPassiveOnly;
         private float _lastPanelHeight = -1f;
 
         private static Sprite _solidSprite;
@@ -1034,6 +1047,12 @@ namespace BuyerDemandGrid
         private int _suppressSlotClickFrame = -1;
         private static bool _isPointerOverPanel;
         private static bool _isInternalTooltipHide;
+        private static int _cachedPointerOverFrame = -1;
+        private static Vector2 _cachedPointerOverPos;
+        private static bool _cachedPointerOverResult;
+        private static EventSystem _sharedPointerEventSystem;
+        private static PointerEventData _sharedPointerData;
+        private static readonly List<RaycastResult> _sharedRaycastResults = new List<RaycastResult>(16);
 
         private Camera GetCanvasCamera()
         {
@@ -1048,30 +1067,97 @@ namespace BuyerDemandGrid
             return null;
         }
 
+        public static void InvalidatePointerCache()
+        {
+            _cachedPointerOverFrame = -1;
+        }
+
         public static bool IsPointerOverPanel()
         {
-            if (_isPointerOverPanel) return true;
             BuyerDemandGridController inst = _activeInstance;
             if (inst == null || inst._rootObj == null || !inst._rootObj.activeInHierarchy) return false;
 
             Camera cam = inst.GetCanvasCamera();
             Vector2 mp = Input.mousePosition;
-            if (inst._panelObj != null && inst._panelObj.activeInHierarchy && inst._panelRt != null)
+
+            // Fast 2D bounding-box reject before doing any UI raycast
+            bool inRect = false;
+            if (inst._panelObj != null && inst._panelObj.activeInHierarchy && inst._panelRt != null
+                && RectTransformUtility.RectangleContainsScreenPoint(inst._panelRt, mp, cam))
             {
-                if (RectTransformUtility.RectangleContainsScreenPoint(inst._panelRt, mp, cam))
-                    return true;
+                inRect = true;
             }
-            if (inst._scalePopoverObj != null && inst._scalePopoverObj.activeInHierarchy && inst._popoverRt != null)
+            else if (inst._scalePopoverObj != null && inst._scalePopoverObj.activeInHierarchy && inst._popoverRt != null
+                && RectTransformUtility.RectangleContainsScreenPoint(inst._popoverRt, mp, cam))
             {
-                if (RectTransformUtility.RectangleContainsScreenPoint(inst._popoverRt, mp, cam))
-                    return true;
+                inRect = true;
             }
-            if (inst._dockBtnObj != null && inst._dockBtnObj.activeInHierarchy && inst._dockRt != null)
+            else if (inst._dockBtnObj != null && inst._dockBtnObj.activeInHierarchy && inst._dockRt != null
+                && RectTransformUtility.RectangleContainsScreenPoint(inst._dockRt, mp, cam))
             {
-                if (RectTransformUtility.RectangleContainsScreenPoint(inst._dockRt, mp, cam))
-                    return true;
+                inRect = true;
             }
-            return false;
+
+            if (!inRect) return false;
+
+            // Per-frame cache so multiple Harmony patches in the same frame share one RaycastAll
+            int frame = Time.frameCount;
+            if (_cachedPointerOverFrame == frame && _cachedPointerOverPos == mp)
+            {
+                return _cachedPointerOverResult;
+            }
+
+            // Z-order occlusion check: if a higher-layer window (e.g. movable Storage Bay / PixelWindow
+            // on UIFamilyLayer) is rendered ABOVE BuyerDemandGrid at the cursor, do NOT block it!
+            bool result = false;
+            EventSystem es = EventSystem.current;
+            if (es != null)
+            {
+                if (_sharedPointerData == null || _sharedPointerEventSystem != es)
+                {
+                    _sharedPointerData = new PointerEventData(es);
+                    _sharedPointerEventSystem = es;
+                }
+                _sharedPointerData.position = mp;
+                _sharedRaycastResults.Clear();
+                es.RaycastAll(_sharedPointerData, _sharedRaycastResults);
+
+                RenderHandler rh = RenderHandler.current;
+                Transform overlayTf = (rh != null && rh.overlayRootObject != null) ? rh.overlayRootObject.transform : null;
+                Transform rootTf = inst._rootObj.transform;
+
+                for (int i = 0; i < _sharedRaycastResults.Count; i++)
+                {
+                    GameObject hitGo = _sharedRaycastResults[i].gameObject;
+                    if (hitGo == null) continue;
+                    Transform hitTf = hitGo.transform;
+
+                    if (hitTf == rootTf || hitTf.IsChildOf(rootTf))
+                    {
+                        result = true;
+                        break;
+                    }
+
+                    // Skip passive non-TreeNodeRender overlays inside overlayRootObject (e.g. tooltips)
+                    if (overlayTf != null && hitTf.IsChildOf(overlayTf) && hitGo.GetComponent<TreeNodeRender>() == null)
+                    {
+                        continue;
+                    }
+
+                    // Another interactive UI/window is in front of BuyerDemandGrid at this position
+                    result = false;
+                    break;
+                }
+            }
+            else
+            {
+                result = _isPointerOverPanel;
+            }
+
+            _cachedPointerOverFrame = frame;
+            _cachedPointerOverPos = mp;
+            _cachedPointerOverResult = result;
+            return result;
         }
 
         public static bool ShouldSuppressWorldItemTooltip()
@@ -1093,12 +1179,14 @@ namespace BuyerDemandGrid
         {
             _dismissedForCurrentClient = false;
             _appliedBargainMods.Clear();
+            _bargainVersion++;
             CloseScalePopover();
             if (!arrived)
             {
                 _manualOpen = false;
                 _originMap.Clear();
             }
+            _pendingPassiveOnly = false;
             _dirty = true;
         }
 
@@ -1110,7 +1198,14 @@ namespace BuyerDemandGrid
                 ItemFeature feat = (creator != null) ? creator() : null;
                 if (feat != null)
                 {
-                    _appliedBargainMods[featureId] = feat.GetCurrentValueMod();
+                    int mod = feat.GetCurrentValueMod();
+                    int prev;
+                    if (!_appliedBargainMods.TryGetValue(featureId, out prev) || prev != mod)
+                    {
+                        _appliedBargainMods[featureId] = mod;
+                        _bargainVersion++;
+                    }
+                    _pendingPassiveOnly = false;
                     _dirty = true;
                 }
             }
@@ -1137,13 +1232,27 @@ namespace BuyerDemandGrid
 
         public void MarkDirty()
         {
+            _pendingPassiveOnly = false;
             _dirty = true;
+        }
+
+        public void MarkPassiveDirty()
+        {
+            // Ignore passive machine/storage transfers when panel is hidden or waiting for a buyer
+            if (_lastClient == null || _panelObj == null || !_panelObj.activeInHierarchy)
+                return;
+            if (!_dirty)
+            {
+                _pendingPassiveOnly = true;
+                _dirty = true;
+            }
         }
 
         public void CleanupUI()
         {
             HideTooltipSafe();
             _isPointerOverPanel = false;
+            InvalidatePointerCache();
             if (_activeInstance == this) _activeInstance = null;
             if (_rootObj != null)
             {
@@ -1172,6 +1281,7 @@ namespace BuyerDemandGrid
         {
             if (_activeInstance == this) _activeInstance = null;
             _isPointerOverPanel = false;
+            InvalidatePointerCache();
         }
 
         private static bool EvaluateSceneVisibility(PlayerStore store, EmporiumEntry entry, RenderHandler rh)
@@ -1212,9 +1322,15 @@ namespace BuyerDemandGrid
             try
             {
                 BargainUIManager bu = BargainUIManager.Instance;
-                if (bu != null && bu.DiscountOffered && bu.DiscountPercent > 0 && !_appliedBargainMods.ContainsKey("bargainDiscount"))
+                if (bu != null && bu.DiscountOffered && bu.DiscountPercent > 0)
                 {
-                    _appliedBargainMods["bargainDiscount"] = -Math.Abs(bu.DiscountPercent);
+                    int disc = -Math.Abs(bu.DiscountPercent);
+                    int prev;
+                    if (!_appliedBargainMods.TryGetValue("bargainDiscount", out prev) || prev != disc)
+                    {
+                        _appliedBargainMods["bargainDiscount"] = disc;
+                        _bargainVersion++;
+                    }
                 }
             }
             catch { }
@@ -1236,25 +1352,19 @@ namespace BuyerDemandGrid
                             string id = f.identifier;
                             if (id == "bargainMarkup" || id == "bargainDiscount" || id == "blackmailMarkup" || id == "threatenMarkup")
                             {
-                                _appliedBargainMods[id] = f.GetCurrentValueMod();
+                                int mod = f.GetCurrentValueMod();
+                                int prev;
+                                if (!_appliedBargainMods.TryGetValue(id, out prev) || prev != mod)
+                                {
+                                    _appliedBargainMods[id] = mod;
+                                    _bargainVersion++;
+                                }
                             }
                         }
                     }
                 }
             }
             catch { }
-        }
-
-        private string GetBargainSignature()
-        {
-            if (_appliedBargainMods.Count == 0) return "";
-            List<string> parts = new List<string>(_appliedBargainMods.Count);
-            foreach (KeyValuePair<string, int> kv in _appliedBargainMods)
-            {
-                parts.Add(kv.Key + "=" + kv.Value);
-            }
-            parts.Sort(StringComparer.Ordinal);
-            return string.Join(";", parts.ToArray());
         }
 
         private double ComputeBargainFinalFactor()
@@ -1279,6 +1389,7 @@ namespace BuyerDemandGrid
                 _lastScaleApplied = sc;
                 _lastOpacityApplied = op;
                 ApplyScale();
+                _pendingPassiveOnly = false;
                 _dirty = true;
             }
 
@@ -1293,21 +1404,24 @@ namespace BuyerDemandGrid
                 }
             }
 
-            string cfgSig = (ModEntry.IncludeShowcase ? "1" : "0")
-                + (ModEntry.IncludeSmuggler ? "1" : "0")
-                + (ModEntry.IncludeStolen ? "1" : "0")
-                + (ModEntry.IncludeContraband ? "1" : "0")
-                + (ModEntry.JunkFirstAutoStock ? "1" : "0")
-                + (ModEntry.ProtectDeskPerfumes ? "1" : "0")
-                + (ModEntry.AdaptiveHeight ? "1" : "0")
-                + "|" + (int)ModEntry.CurrentSortMode
-                + "|" + (int)ModEntry.CurrentMarketFilter
-                + "|" + (int)ModEntry.DisplayMode
-                + "|" + ModEntry.ToggleHotkeyDisplayName;
-            if (cfgSig != _lastConfigSig)
+            // Zero-allocation bitmask check (was allocating 12+ strings every frame)
+            int cfgMask = (ModEntry.IncludeShowcase ? 1 : 0)
+                | (ModEntry.IncludeSmuggler ? (1 << 1) : 0)
+                | (ModEntry.IncludeStolen ? (1 << 2) : 0)
+                | (ModEntry.IncludeContraband ? (1 << 3) : 0)
+                | (ModEntry.JunkFirstAutoStock ? (1 << 4) : 0)
+                | (ModEntry.ProtectDeskPerfumes ? (1 << 5) : 0)
+                | (ModEntry.AdaptiveHeight ? (1 << 6) : 0)
+                | (((int)ModEntry.CurrentSortMode & 0x7) << 8)
+                | (((int)ModEntry.CurrentMarketFilter & 0x7) << 12)
+                | (((int)ModEntry.DisplayMode & 0x7) << 16);
+            KeyCode curHotkey = ModEntry.ToggleHotkey;
+            if (cfgMask != _lastConfigMask || curHotkey != _lastHotkeyApplied)
             {
-                _lastConfigSig = cfgSig;
+                _lastConfigMask = cfgMask;
+                _lastHotkeyApplied = curHotkey;
                 UpdateToggleVisuals();
+                _pendingPassiveOnly = false;
                 _dirty = true;
             }
         }
@@ -1412,8 +1526,10 @@ namespace BuyerDemandGrid
                 _lastClientTagCount = -1;
                 _lastClientIdCount = -1;
                 _lastClientIntroduced = false;
-                _lastBargainSig = "";
+                _lastBargainVersion = -1;
                 _appliedBargainMods.Clear();
+                _bargainVersion++;
+                _nextBargainSyncTime = 0f;
                 CloseScalePopover();
                 _emptyRetryRemaining = 2;
                 _nextEmptyRetryTime = 0f;
@@ -1423,6 +1539,7 @@ namespace BuyerDemandGrid
                     _manualOpen = false;
                 }
                 _originMap.Clear();
+                _pendingPassiveOnly = false;
                 _dirty = true;
                 // Stagger initial scan by 0.25s so it doesn't stack on top of customer arrival animations / portrait loading
                 _nextAllowedRefreshTime = Time.unscaledTime + 0.25f;
@@ -1477,27 +1594,37 @@ namespace BuyerDemandGrid
 
             if (shouldShowPanel)
             {
+                float now = Time.unscaledTime;
                 if (!hasBuyer)
                 {
                     if (_dirty)
                     {
                         _dirty = false;
+                        _pendingPassiveOnly = false;
                         RefreshEmptyWaitingState();
                     }
-                    UpdateClientOfferPager(store);
+                    if (now >= _nextOfferPagerCheckTime)
+                    {
+                        _nextOfferPagerCheckTime = now + 0.25f;
+                        UpdateClientOfferPager(store);
+                    }
                     return;
                 }
 
-                SyncBargainState(entry);
-
                 int curBackCount = (entry.backInvinvElement != null && entry.backInvinvElement.childItems != null)
                     ? entry.backInvinvElement.childItems.Count : 0;
+
+                if (curBackCount != _lastBackCounterCount || now >= _nextBargainSyncTime)
+                {
+                    _nextBargainSyncTime = now + 0.4f;
+                    SyncBargainState(entry);
+                }
+
                 int curBudget = activeBuyer.useClientBudget ? activeBuyer.GetBudget() : -1;
                 int curPerfume = activeBuyer.perfumeInfluence;
                 int curTagCount = (activeBuyer.clientBuyingTagList != null) ? activeBuyer.clientBuyingTagList.Count : 0;
                 int curIdCount = (activeBuyer.clientBuyingIdList != null) ? activeBuyer.clientBuyingIdList.Count : 0;
                 bool curIntroduced = activeBuyer.isIntroduced;
-                string curBargainSig = GetBargainSignature();
 
                 if (curBackCount != _lastBackCounterCount
                     || curBudget != _lastBudget
@@ -1505,7 +1632,7 @@ namespace BuyerDemandGrid
                     || curTagCount != _lastClientTagCount
                     || curIdCount != _lastClientIdCount
                     || curIntroduced != _lastClientIntroduced
-                    || curBargainSig != _lastBargainSig)
+                    || _bargainVersion != _lastBargainVersion)
                 {
                     _lastBackCounterCount = curBackCount;
                     _lastBudget = curBudget;
@@ -1513,27 +1640,33 @@ namespace BuyerDemandGrid
                     _lastClientTagCount = curTagCount;
                     _lastClientIdCount = curIdCount;
                     _lastClientIntroduced = curIntroduced;
-                    _lastBargainSig = curBargainSig;
+                    _lastBargainVersion = _bargainVersion;
+                    _pendingPassiveOnly = false;
                     _dirty = true;
                 }
 
                 // One-shot bounded retry if initial scan returned 0 (e.g. client tags or save items finished loading a few frames later)
-                if (!_dirty && _emptyRetryRemaining > 0 && _nextEmptyRetryTime > 0f && Time.unscaledTime >= _nextEmptyRetryTime)
+                if (!_dirty && _emptyRetryRemaining > 0 && _nextEmptyRetryTime > 0f && now >= _nextEmptyRetryTime)
                 {
                     _emptyRetryRemaining--;
                     _nextEmptyRetryTime = 0f;
+                    _pendingPassiveOnly = false;
                     _dirty = true;
                 }
 
-                // Event-driven refresh with 0.12s debounce (zero idle polling lag!)
-                if (_dirty && Time.unscaledTime >= _nextAllowedRefreshTime)
+                // Event-driven refresh with 0.12s debounce for user actions, 0.35s coalesce for passive background transfers
+                float minRefreshTime = _pendingPassiveOnly ? (_nextAllowedRefreshTime + 0.23f) : _nextAllowedRefreshTime;
+                if (_dirty && now >= minRefreshTime)
                 {
                     _dirty = false;
-                    _nextAllowedRefreshTime = Time.unscaledTime + 0.12f;
+                    _pendingPassiveOnly = false;
+                    _nextAllowedRefreshTime = now + 0.12f;
+                    _nextOfferPagerCheckTime = now + 0.25f;
                     RefreshPanel(store, entry, activeBuyer);
                 }
-                else
+                else if (now >= _nextOfferPagerCheckTime)
                 {
+                    _nextOfferPagerCheckTime = now + 0.25f;
                     UpdateClientOfferPager(store);
                 }
             }
@@ -2924,7 +3057,7 @@ namespace BuyerDemandGrid
                 return;
             if (Time.unscaledTime < _nextHoloProbeTime)
                 return;
-            _nextHoloProbeTime = Time.unscaledTime + 0.5f;
+            _nextHoloProbeTime = Time.unscaledTime + 2.0f;
 
             try
             {
@@ -3059,13 +3192,14 @@ namespace BuyerDemandGrid
             string customLabel = "";
             try
             {
+                bool hasAnyClient = (store != null && store.IsClientPresent() && store.isClientArrived && store.currentClientInstance != null);
                 string holoLabel;
-                if (IsHologramPagerActive(out holoLabel))
+                if (hasAnyClient && IsHologramPagerActive(out holoLabel))
                 {
                     show = true;
                     customLabel = holoLabel;
                 }
-                else if (store != null && store.IsClientPresent() && store.currentClientInstance != null)
+                else if (hasAnyClient)
                 {
                     StoreClient c = store.currentClientInstance.GetClientBlueprint();
                     if (c != null && c.isIntroduced && c.barterOffer != null && c.barterOffer.UseOfferSets())
@@ -3360,7 +3494,7 @@ namespace BuyerDemandGrid
 
             for (int i = 0; i < _cellPool.Count; i++)
             {
-                if (_cellPool[i] != null) _cellPool[i].SetActive(false);
+                if (_cellPool[i] != null && _cellPool[i].activeSelf) _cellPool[i].SetActive(false);
             }
             if (_statusText != null)
             {
@@ -3440,12 +3574,12 @@ namespace BuyerDemandGrid
                 if (cell == null) continue;
                 if (i < groups.Count)
                 {
-                    cell.SetActive(true);
+                    if (!cell.activeSelf) cell.SetActive(true);
                     try { BindCell(cell, groups[i], remaining); } catch { }
                 }
                 else
                 {
-                    cell.SetActive(false);
+                    if (cell.activeSelf) cell.SetActive(false);
                 }
             }
 
@@ -3602,7 +3736,7 @@ namespace BuyerDemandGrid
             priceBgImg.color = new Color(0.06f, 0.065f, 0.08f, 0.56f);
             priceBgImg.raycastTarget = false;
 
-            // Compact auto-sizing price text at bottom-right with crisp drop shadow
+            // Compact auto-sizing price text at bottom-right
             TextMeshProUGUI priceTxt = CreateTMP(cell.transform, "Price", "", 8.5f, new Color(0.90f, 0.88f, 0.76f, 0.98f), TextAlignmentOptions.BottomRight);
             priceTxt.enableAutoSizing = true;
             priceTxt.fontSizeMin = 6.5f;
@@ -3612,9 +3746,6 @@ namespace BuyerDemandGrid
             prt.anchorMax = new Vector2(1f, 0.32f);
             prt.offsetMin = new Vector2(1f, 1.5f);
             prt.offsetMax = new Vector2(-2.5f, 0f);
-            Shadow pSh = priceTxt.gameObject.AddComponent<Shadow>();
-            pSh.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            pSh.effectDistance = new Vector2(1f, -1f);
 
             // Market surge/discount badge (bottom-left: ↑ / ↓)
             TextMeshProUGUI mktTxt = CreateTMP(cell.transform, "MarketBadge", "", 8.5f, new Color(0.32f, 0.92f, 0.45f, 1f), TextAlignmentOptions.BottomLeft);
@@ -3623,20 +3754,14 @@ namespace BuyerDemandGrid
             mrt.anchorMax = new Vector2(0.30f, 0.34f);
             mrt.offsetMin = new Vector2(2f, 1.5f);
             mrt.offsetMax = Vector2.zero;
-            Shadow mSh = mktTxt.gameObject.AddComponent<Shadow>();
-            mSh.effectColor = new Color(0f, 0f, 0f, 0.90f);
-            mSh.effectDistance = new Vector2(1f, -1f);
 
-            // Stack count (top-right) with crisp drop shadow
+            // Stack count (top-right)
             TextMeshProUGUI countTxt = CreateTMP(cell.transform, "Count", "", 8.5f, new Color(0.95f, 0.95f, 0.92f, 1f), TextAlignmentOptions.TopRight);
             RectTransform crt = countTxt.GetComponent<RectTransform>();
             crt.anchorMin = new Vector2(0.45f, 0.65f);
             crt.anchorMax = new Vector2(1f, 1f);
             crt.offsetMin = Vector2.zero;
             crt.offsetMax = new Vector2(-2.5f, -2f);
-            Shadow cSh = countTxt.gameObject.AddComponent<Shadow>();
-            cSh.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            cSh.effectDistance = new Vector2(1f, -1f);
 
             // Subtle counter/pin/risk badge (top-left)
             TextMeshProUGUI badgeTxt = CreateTMP(cell.transform, "Badge", "", 8.5f, new Color(0.48f, 0.86f, 0.60f, 1f), TextAlignmentOptions.TopLeft);
@@ -3648,9 +3773,6 @@ namespace BuyerDemandGrid
             brt.anchorMax = new Vector2(0.62f, 1f);
             brt.offsetMin = new Vector2(2.5f, 0f);
             brt.offsetMax = new Vector2(0f, -2f);
-            Shadow bSh = badgeTxt.gameObject.AddComponent<Shadow>();
-            bSh.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            bSh.effectDistance = new Vector2(1f, -1f);
 
             VirtualSlotHandler handler = cell.AddComponent<VirtualSlotHandler>();
             handler.Controller = this;
