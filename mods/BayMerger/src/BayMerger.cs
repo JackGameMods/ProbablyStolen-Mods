@@ -251,6 +251,23 @@ namespace BayMerger
             return null;
         }
 
+        public static bool IsSpecialModTab(GameGridInventory grid)
+        {
+            return grid != null && grid.identifier == "vge_chip_page";
+        }
+
+        public static GameGridInventory GetSpecialModTabGrid(GameItem bay)
+        {
+            MachineryTabs tabs = GetTabs(bay);
+            if (tabs == null) return null;
+            for (int i = tabs.count - 1; i >= 0; i--)
+            {
+                GameGridInventory g = GetGridFromPage(tabs.GetPage(i));
+                if (IsSpecialModTab(g)) return g;
+            }
+            return null;
+        }
+
         public static List<GameGridInventory> GetAllGrids(GameItem bay)
         {
             List<GameGridInventory> result = new List<GameGridInventory>();
@@ -263,13 +280,13 @@ namespace BayMerger
                 for (int i = 0; i < count; i++)
                 {
                     GameGridInventory g = GetGridFromPage(tabs.GetPage(i));
-                    if (g != null) result.Add(g);
+                    if (g != null && !IsSpecialModTab(g)) result.Add(g);
                 }
                 return result;
             }
 
             GameGridInventory single = bay.contentWindow.childElement as GameGridInventory;
-            if (single != null)
+            if (single != null && !IsSpecialModTab(single))
             {
                 result.Add(single);
             }
@@ -279,7 +296,16 @@ namespace BayMerger
         public static int GetTabCount(GameItem bay)
         {
             MachineryTabs tabs = GetTabs(bay);
-            if (tabs != null) return tabs.count;
+            if (tabs != null)
+            {
+                int normalCount = 0;
+                for (int i = 0; i < tabs.count; i++)
+                {
+                    GameGridInventory g = GetGridFromPage(tabs.GetPage(i));
+                    if (g != null && !IsSpecialModTab(g)) normalCount++;
+                }
+                return normalCount;
+            }
             if (bay != null && bay.contentWindow != null && bay.contentWindow.childElement is GameGridInventory)
                 return 1;
             return GetBaseTabCount(bay);
@@ -855,12 +881,39 @@ namespace BayMerger
                     HookMachineBaySpriteCallbacks(bay, first);
                 }
 
+                // Preserve trailing special mod tabs (e.g. VanillaGunExpansion's vge_chip_page) at the very end.
+                List<PixelElement> liftedSpecialPages = null;
+                while (tabs.count > 0)
+                {
+                    PixelElement lastPage = tabs.GetPage(tabs.count - 1);
+                    if (!IsSpecialModTab(GetGridFromPage(lastPage))) break;
+                    if (liftedSpecialPages == null) liftedSpecialPages = new List<PixelElement>();
+                    tabs.Detach(lastPage);
+                    liftedSpecialPages.Add(lastPage);
+                }
+
                 GameGridInventory template = GetGridFromPage(tabs.GetPage(0));
-                if (template == null) return addedGrids;
+                if (template == null)
+                {
+                    if (liftedSpecialPages != null)
+                    {
+                        for (int r = liftedSpecialPages.Count - 1; r >= 0; r--)
+                            tabs.AddTab(null, liftedSpecialPages[r]);
+                    }
+                    return addedGrids;
+                }
 
                 int width;
                 int height;
-                if (!GetBayGridSize(bay.identifier, out width, out height)) return addedGrids;
+                if (!GetBayGridSize(bay.identifier, out width, out height))
+                {
+                    if (liftedSpecialPages != null)
+                    {
+                        for (int r = liftedSpecialPages.Count - 1; r >= 0; r--)
+                            tabs.AddTab(null, liftedSpecialPages[r]);
+                    }
+                    return addedGrids;
+                }
 
                 for (int i = 0; i < count; i++)
                 {
@@ -869,6 +922,14 @@ namespace BayMerger
                     HookMachineBaySpriteCallbacks(bay, next);
                     tabs.AddTab(DefaultTabName(tabs.count), MachineHelper.WrapInIntake(next, true));
                     addedGrids.Add(next);
+                }
+
+                if (liftedSpecialPages != null)
+                {
+                    for (int r = liftedSpecialPages.Count - 1; r >= 0; r--)
+                    {
+                        tabs.AddTab(null, liftedSpecialPages[r]);
+                    }
                 }
 
                 ApplyPageShapes(bay);
@@ -1241,8 +1302,20 @@ namespace BayMerger
                 bool wasScaled = SaveAndResetWindowScale(win, out savedScale);
                 PixelElement oldRoot = win.childElement;
 
+                List<PixelElement> liftedSpecialPages = null;
+
                 try
                 {
+                    // Lift trailing special mod tabs (e.g. VanillaGunExpansion's vge_chip_page) before detaching oldRoot.
+                    while (oldTabs.count > 0)
+                    {
+                        PixelElement lastPage = oldTabs.GetPage(oldTabs.count - 1);
+                        if (!IsSpecialModTab(GetGridFromPage(lastPage))) break;
+                        if (liftedSpecialPages == null) liftedSpecialPages = new List<PixelElement>();
+                        oldTabs.Detach(lastPage);
+                        liftedSpecialPages.Add(lastPage);
+                    }
+
                     for (int i = 0; i < grids.Count; i++)
                     {
                         if (i == idxB) continue;
@@ -1275,7 +1348,8 @@ namespace BayMerger
                         win.Detach(oldRoot);
                     }
 
-                    if (survivingGrids.Count == 1)
+                    bool hasSpecialPages = liftedSpecialPages != null && liftedSpecialPages.Count > 0;
+                    if (survivingGrids.Count == 1 && !hasSpecialPages)
                     {
                         win.Attach(survivingGrids[0]);
                         HookMachineBaySpriteCallbacks(bay, survivingGrids[0]);
@@ -1290,6 +1364,13 @@ namespace BayMerger
                                 : survivingNames[k];
                             newTabs.AddTab(cap, MachineHelper.WrapInIntake(survivingGrids[k], true));
                             HookMachineBaySpriteCallbacks(bay, survivingGrids[k]);
+                        }
+                        if (hasSpecialPages)
+                        {
+                            for (int r = liftedSpecialPages.Count - 1; r >= 0; r--)
+                            {
+                                newTabs.AddTab(null, liftedSpecialPages[r]);
+                            }
                         }
                         MachineryPanel panel = MachineHelper.Panel(
                             LocHelper.GetLocalizedMechanic("type_storage", new object[0]),
@@ -1314,6 +1395,18 @@ namespace BayMerger
                             {
                                 safeToDestroy = false;
                                 break;
+                            }
+                        }
+                        if (safeToDestroy && hasSpecialPages)
+                        {
+                            for (int r = 0; r < liftedSpecialPages.Count; r++)
+                            {
+                                if (liftedSpecialPages[r] != null && liftedSpecialPages[r].handler != null
+                                    && liftedSpecialPages[r].handler.transform.IsChildOf(oldRootTx))
+                                {
+                                    safeToDestroy = false;
+                                    break;
+                                }
                             }
                         }
                         if (safeToDestroy)
@@ -1528,8 +1621,47 @@ namespace BayMerger
                     }
                 }
 
+                // Transfer any items from special mod tabs (e.g. VanillaGunExpansion's vge_chip_page)
+                // and preserve the higher chip-page upgrade level before destroying src.
+                GameGridInventory srcSpecial = GetSpecialModTabGrid(src);
+                GameGridInventory dstSpecial = GetSpecialModTabGrid(dst);
+                if (srcSpecial != null && dstSpecial != null)
+                {
+                    TagState srcChipTag = src.GetTagReadonly("VGE_CHIP_PAGE_INT");
+                    TagState dstChipTag = dst.GetTagReadonly("VGE_CHIP_PAGE_INT");
+                    int srcChipLv = (srcChipTag != null && srcChipTag.valueEnabled) ? srcChipTag.GetInt() : 0;
+                    int dstChipLv = (dstChipTag != null && dstChipTag.valueEnabled) ? dstChipTag.GetInt() : 0;
+                    if (srcChipLv > dstChipLv)
+                    {
+                        int targetLv = srcChipLv;
+                        dst.ModifyTag("VGE_CHIP_PAGE_INT", delegate(TagState st)
+                        {
+                            st.Enable().SetInt(targetLv);
+                        }, false);
+                        dstSpecial.SetShape(17, 2 + targetLv);
+                    }
+
+                    if (srcSpecial.childItems != null && srcSpecial.childItems.Count > 0)
+                    {
+                        List<GameItem> chipSnap = new List<GameItem>(srcSpecial.childItems);
+                        for (int j = 0; j < chipSnap.Count; j++)
+                        {
+                            GameItem chip = chipSnap[j];
+                            if (chip == null || chip.parentInventory != srcSpecial) continue;
+                            GraphUtils.TryAcceptAll(dstSpecial, chip, chip.unitCount);
+                            if (chip.parentInventory == srcSpecial && EmporiumEntry.Instance != null)
+                            {
+                                if (EmporiumEntry.Instance.invElement != null)
+                                    GraphUtils.TryAcceptAll(EmporiumEntry.Instance.invElement, chip, chip.unitCount);
+                                if (chip.parentInventory == srcSpecial && EmporiumEntry.Instance.backInvinvElement != null)
+                                    GraphUtils.TryAcceptAll(EmporiumEntry.Instance.backInvinvElement, chip, chip.unitCount);
+                            }
+                        }
+                    }
+                }
+
                 // Strict safety verification: NEVER destroy src if any item remains inside it!
-                int remaining = CountItems(srcGrids);
+                int remaining = CountItems(srcGrids) + CountGridItems(srcSpecial);
                 if (remaining > 0)
                 {
                     Debug.LogError("[BayMerger] Aborted destroying source bay because " + remaining + " item(s) could not be transferred.");
@@ -1677,7 +1809,8 @@ namespace BayMerger
                 return false;
             }
 
-            __result = bay.contentWindow != null && bay.contentWindow.childElement is GameGridInventory;
+            __result = bay.contentWindow != null
+                && (BayMergeCore.GetTabs(bay) != null || bay.contentWindow.childElement is GameGridInventory);
             return false;
         }
     }
