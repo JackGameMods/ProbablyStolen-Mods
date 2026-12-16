@@ -41,6 +41,14 @@ namespace AllInOneWaterSystem
         public const string KEY_FILTER_ITEMS = "faucet_filter_items_v3";
         public const string KEY_TABLET_ITEMS = "faucet_tablet_items_v3";
 
+        // Third-party faucet mod integration IDs (zero reflection, caps=none)
+        public const string MOD_ID_FAUCET_FILTER = "faucet_filter";
+        public const string MOD_ID_DIRECT_WATER_SUPPLY = "direct_water_supply";
+        public const string DWS_UPGRADE_GHOST = "direct_water_supply.base";
+        public const string DWS_UPGRADE_BASE = "direct_water_supply.quality";
+        public const string DWS_UPGRADE_QUALITY = "direct_water_supply.pure";
+        public const string DWS_DATA_SELECTED_WATER = "selected_water";
+
         // Persistent receive-tier tags on vanilla water_tank (compatible with AutoWaterCollector tags for modes 1..3)
         public const string TAG_COLLECTOR_BASE = "AUTO_WATER_COLLECTOR_BASE";
         public const string TAG_COLLECTOR_HQ = "AUTO_WATER_COLLECTOR_HQ";
@@ -70,7 +78,7 @@ namespace AllInOneWaterSystem
         private static Harmony _harmony;
 
         // =====================================================================
-        // ModConfig Entries (22 Granular Toggles across 5 Localized Sections)
+        // ModConfig Entries (27 Granular Settings across 5 Localized Sections)
         // =====================================================================
         private static ConfigEntry<bool> _cfgEnabled;
         private static ConfigEntry<bool> _cfgFixDragOverlay;
@@ -181,9 +189,13 @@ namespace AllInOneWaterSystem
         // =====================================================================
         private static bool _isApplyingPurify;
         private static bool _faucetDispensingPending;
+        private static bool _isRefillingFromFaucet;
         private static bool _isSimulatingPrice;
         private static bool _isInternalTransfer;
         private static bool _isLoadingGame;
+        private static bool _isLoadingFaucet;
+        private static bool _faucetContentsLoaded;
+        private static bool _handledCurrentLoadCycle;
         private static bool _isSyncingSalesJug;
         private static int _transferAllToInvDepth;
         private static int _batchWaterAudioDepth;
@@ -193,6 +205,7 @@ namespace AllInOneWaterSystem
         public static bool IsInternalTransfer { get { return _isInternalTransfer; } }
         public static bool IsLoadingGame { get { return _isLoadingGame; } }
         public static void SetLoadingGame(bool loading) { _isLoadingGame = loading; }
+        public static void ResetLoadCycleFlag() { _handledCurrentLoadCycle = false; }
         public static void EnterTransferAllToInv() { _transferAllToInvDepth++; }
         public static void ExitTransferAllToInv() { if (_transferAllToInvDepth > 0) _transferAllToInvDepth--; }
         public static void BeginBatchWaterAudio()
@@ -215,6 +228,122 @@ namespace AllInOneWaterSystem
         {
             return !inBatch || !alreadyPlayedInBatch;
         }
+        public static bool ShouldAllowBatchFaucetAudio(int batchDepth, bool alreadyPlayedInBatch)
+        {
+            return batchDepth <= 0 || !alreadyPlayedInBatch;
+        }
+        public static bool ConsumeBatchFaucetAudioPermit()
+        {
+            if (!ShouldAllowBatchFaucetAudio(_batchWaterAudioDepth, _batchFaucetAudioPlayed))
+            {
+                return false;
+            }
+            if (_batchWaterAudioDepth > 0)
+            {
+                _batchFaucetAudioPlayed = true;
+            }
+            return true;
+        }
+        public static bool IsFaucetFilterModActive()
+        {
+            return IsModActive(MOD_ID_FAUCET_FILTER);
+        }
+        public static bool IsDirectWaterSupplyModActive()
+        {
+            return IsModActive(MOD_ID_DIRECT_WATER_SUPPLY);
+        }
+        public static bool ShouldManageFaucetWindowEval(bool faucetPurifyEnabled, bool faucetFilterModActive)
+        {
+            return faucetPurifyEnabled && !faucetFilterModActive;
+        }
+        public static bool ShouldManageFaucetWindow()
+        {
+            return ShouldManageFaucetWindowEval(FaucetPurifyEnabled, IsFaucetFilterModActive());
+        }
+        public static bool IsOwnFaucetWindow(PixelWindow win)
+        {
+            return win != null && win == _faucetContentWindow;
+        }
+        public static bool ShouldBlockFaucetOpenAction(bool manageFaucetWindow, bool isOwnFaucetWindow)
+        {
+            return !manageFaucetWindow && isOwnFaucetWindow;
+        }
+        public static bool ShouldAttachFaucetForFactoryResult(bool manageFaucetWindow, bool storeReady, bool currentStoreFaucetIsNull, bool isSameAsStoreFaucet)
+        {
+            return manageFaucetWindow && storeReady && (currentStoreFaucetIsNull || isSameAsStoreFaucet);
+        }
+        public static int ComputeDirectWaterSupplyPurity(int todayRustwaterPurity, int minPurity, int maxPurity)
+        {
+            int clamped = todayRustwaterPurity;
+            if (clamped < 9000) clamped = 9000;
+            if (clamped > 9150) clamped = 9150;
+            return minPurity + ((clamped - 9000) * (maxPurity - minPurity)) / 150;
+        }
+        public static bool ShouldMigrateLiveFaucetItemsOnRebuild(bool hasPrevWindow, bool prevWindowHandlerAlive)
+        {
+            return hasPrevWindow && prevWindowHandlerAlive;
+        }
+        public static bool DidItemMoveIntoTargetInventory(
+            int remainingUnaccepted,
+            int currentUnitCount,
+            bool parentEqualsTarget,
+            bool hadPrevParent,
+            bool parentChangedFromPrev)
+        {
+            return remainingUnaccepted <= 0
+                || currentUnitCount <= 0
+                || parentEqualsTarget
+                || (hadPrevParent && parentChangedFromPrev);
+        }
+        public static int ResolveFaucetTapGrade(string dwsKey)
+        {
+            if (dwsKey == "ultrapure" || dwsKey == "pure") return 0;
+            if (dwsKey == "base") return 2;
+            if (dwsKey == "ghost") return 3;
+            return 1;
+        }
+        public static bool UsesBaseWaterContaminantDistribution(int tapGrade)
+        {
+            return tapGrade == 2;
+        }
+        public static int ComputeAddWaterPartsFromPurity(int sampleTotal, int rawPurity)
+        {
+            if (sampleTotal <= 0 || rawPurity <= 0) return 0;
+            int waterParts = (int)(((long)sampleTotal * (long)rawPurity + 9999L) / 10000L);
+            if (waterParts < 0) waterParts = 0;
+            if (waterParts > sampleTotal) waterParts = sampleTotal;
+            return waterParts;
+        }
+        public static string ResolveDirectWaterSupplyKey(
+            bool rustUnlocked,
+            bool ghostUpgradeUnlocked,
+            bool baseUpgradeUnlocked,
+            bool qualityUpgradeUnlocked,
+            bool allowPureWater,
+            string savedSelectedKey)
+        {
+            if (!rustUnlocked) return null;
+            if (qualityUpgradeUnlocked)
+            {
+                if (!string.IsNullOrEmpty(savedSelectedKey))
+                {
+                    if (savedSelectedKey == "gutterflow" || savedSelectedKey == "rust"
+                        || savedSelectedKey == "ghost" || savedSelectedKey == "base"
+                        || savedSelectedKey == "quality")
+                    {
+                        return savedSelectedKey;
+                    }
+                    if (allowPureWater && (savedSelectedKey == "pure" || savedSelectedKey == "ultrapure"))
+                    {
+                        return savedSelectedKey;
+                    }
+                }
+                return "quality";
+            }
+            if (baseUpgradeUnlocked) return "base";
+            if (ghostUpgradeUnlocked) return "ghost";
+            return null;
+        }
         public static bool ShouldBlockTransferAllItemId(string identifier, bool inTransferAll)
         {
             return inTransferAll && identifier == SALES_JUG_ID;
@@ -234,7 +363,12 @@ namespace AllInOneWaterSystem
         private static GameGridInventory _filterGrid;
         private static MachineryRadioButton _faucetAutoEjectToggle;
         private static MachineryRadioButton _faucetAutoReceiveToggle;
+        private static MachineryRadioList _faucetDirectSupplyRadio;
+        private static bool _faucetHasDirectSupplyPanel;
+        private static bool _faucetDirectSupplyAllowPure;
         private static PixelWindow _faucetContentWindow;
+        private static PixelWindow _dwsStandbyWindow;
+        private static ConfigEntry<bool> _hookedDwsAllowPureCfg;
         private static GameItem _attachedFaucet;
         private static int _filterGridCols;
         private static readonly HashSet<GameItem> _hookedFaucets = new HashSet<GameItem>();
@@ -447,7 +581,21 @@ namespace AllInOneWaterSystem
             ModHook.OnModItemDirectoryInit += OnRegisterItems;
             ModHook.OnGoingSleepLate += OnGoingSleepLate;
             ModHook.OnGameLoadedLate += OnGameLoadedLate;
+            ModHook.OnNewGameStarted += OnNewGameStarted;
+            ModHook.OnLeavingStoreEarly += OnLeavingStoreEarly;
+            ModHook.OnReturningStoreLate += OnReturningStoreLate;
+            ModHook.OnNetworkUpgradeUnlocked += OnNetworkUpgradeUnlocked;
             ModHook.OnCreateTooltipLate += OnCreateTooltipLate;
+            if (_cfgEnabled != null)
+            {
+                _cfgEnabled.OnChanged -= OnMasterEnabledChanged;
+                _cfgEnabled.OnChanged += OnMasterEnabledChanged;
+            }
+            if (_cfgFaucetPurifyEnabled != null)
+            {
+                _cfgFaucetPurifyEnabled.OnChanged -= OnFaucetPurifyEnabledChanged;
+                _cfgFaucetPurifyEnabled.OnChanged += OnFaucetPurifyEnabledChanged;
+            }
             if (_cfgFaucetFilterGridCols != null)
             {
                 _cfgFaucetFilterGridCols.OnChanged -= OnFaucetFilterGridColsChanged;
@@ -463,10 +611,79 @@ namespace AllInOneWaterSystem
                 _cfgFaucetAutoReceiveHydroreed.OnChanged -= OnFaucetAutoToggleConfigChanged;
                 _cfgFaucetAutoReceiveHydroreed.OnChanged += OnFaucetAutoToggleConfigChanged;
             }
+            SyncDirectWaterSupplyConfigHook(true);
 
             SetupFaucet();
             AttachAllExistingItems();
             RefreshAllVisuals();
+        }
+
+        private static void OnMasterEnabledChanged(bool newVal)
+        {
+            OnFaucetPurifyEnabledChanged(newVal);
+            RefreshAllVisuals();
+        }
+
+        private static void SyncDirectWaterSupplyConfigHook(bool subscribe)
+        {
+            try
+            {
+                if (_hookedDwsAllowPureCfg != null)
+                {
+                    _hookedDwsAllowPureCfg.OnChanged -= OnDirectWaterSupplyPureAllowedChanged;
+                    _hookedDwsAllowPureCfg = null;
+                }
+                if (!subscribe || !IsDirectWaterSupplyModActive()) return;
+                ModConfig cfg = ModConfig.Find(MOD_ID_DIRECT_WATER_SUPPLY);
+                if (cfg == null) return;
+                ConfigEntry<bool> pureCfg = cfg.Get("allow_pure_water") as ConfigEntry<bool>;
+                if (pureCfg != null)
+                {
+                    pureCfg.OnChanged -= OnDirectWaterSupplyPureAllowedChanged;
+                    pureCfg.OnChanged += OnDirectWaterSupplyPureAllowedChanged;
+                    _hookedDwsAllowPureCfg = pureCfg;
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static void OnDirectWaterSupplyPureAllowedChanged(bool allowPure)
+        {
+            if (!IsStoreSceneReady()) return;
+            EmporiumEntry entry = EmporiumEntry.Instance;
+            if (entry == null || entry.faucet == null) return;
+            if (ShouldManageFaucetWindow())
+            {
+                SetupFaucet();
+            }
+            else if (_dwsStandbyWindow != null && entry.faucet.contentWindow == _dwsStandbyWindow)
+            {
+                DestroyDwsStandbyWindow(entry.faucet);
+                AttachDwsStandbyWindowIfNeeded(entry.faucet);
+            }
+            RefreshItemVisual(entry.faucet);
+        }
+
+        private static void OnFaucetPurifyEnabledChanged(bool newVal)
+        {
+            if (!IsStoreSceneReady()) return;
+            EmporiumEntry entry = EmporiumEntry.Instance;
+            if (entry == null || entry.faucet == null) return;
+            if (!ShouldManageFaucetWindow())
+            {
+                DetachFaucetWindowAndReturnItems(entry.faucet, true);
+            }
+            else
+            {
+                SetupFaucet();
+                if (!_faucetContentsLoaded)
+                {
+                    LoadFaucetContents();
+                }
+            }
+            RefreshItemVisual(entry.faucet);
         }
 
         private static void OnFaucetFilterGridColsChanged(int newCols)
@@ -480,12 +697,100 @@ namespace AllInOneWaterSystem
             if (newVal) MaintainFaucetFilters(false);
         }
 
+        public static void HandleNewGameStarted()
+        {
+            _faucetContentsLoaded = true;
+            SyncDirectWaterSupplyConfigHook(true);
+            SetupFaucet();
+            RefreshAllVisuals();
+        }
+
+        private static void OnNewGameStarted(string arg)
+        {
+            HandleNewGameStarted();
+        }
+
+        private static void OnLeavingStoreEarly()
+        {
+            try
+            {
+                if (!IsStoreSceneReady()) return;
+                if (_isLoadingGame || _isLoadingFaucet) return;
+                if (ShouldManageFaucetWindow() && _uvSlot != null && _filterGrid != null)
+                {
+                    SaveFaucetContents();
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static void OnReturningStoreLate()
+        {
+            try
+            {
+                if (!IsStoreSceneReady()) return;
+                if (!ShouldManageFaucetWindow()) return;
+
+                EmporiumEntry entry = EmporiumEntry.Instance;
+                if (entry == null || entry.faucet == null) return;
+
+                EnsureFaucetWindow(entry.faucet);
+
+                // Safety net: if an external mod somehow wiped live faucet items while outside, restore from our ModData backup
+                int liveUv = (_uvSlot != null && _uvSlot.childItems != null) ? _uvSlot.childItems.Count : 0;
+                int liveFilters = (_filterGrid != null && _filterGrid.childItems != null) ? _filterGrid.childItems.Count : 0;
+                if (liveUv == 0 && liveFilters == 0)
+                {
+                    int savedUv = ModHelper.GetModDataInt(MOD_ID, KEY_UV_ITEMS + "_count", 0);
+                    int savedFilters = ModHelper.GetModDataInt(MOD_ID, KEY_FILTER_ITEMS + "_count", 0);
+                    if (savedUv > 0 || savedFilters > 0)
+                    {
+                        Debug.LogWarning("[AllInOneWaterSystem] Faucet items were empty upon returning to store; restoring from ModData backup (UV=" + savedUv + ", Filters=" + savedFilters + ").");
+                        LoadFaucetContents();
+                    }
+                }
+                RefreshItemVisual(entry.faucet);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[AllInOneWaterSystem] OnReturningStoreLate error: " + ex.Message);
+            }
+        }
+
+        private static void OnNetworkUpgradeUnlocked(string upgradeId)
+        {
+            if (string.IsNullOrEmpty(upgradeId)) return;
+            if (upgradeId == DWS_UPGRADE_QUALITY || upgradeId == DWS_UPGRADE_BASE || upgradeId == DWS_UPGRADE_GHOST || upgradeId == "RUSTWATER_TAP" || upgradeId == "GUTTERFLOW_TAP")
+            {
+                SetupFaucet();
+            }
+        }
+
         public void OnDisable()
         {
+            if (IsStoreSceneReady() && !_isLoadingGame && !_isLoadingFaucet && ShouldManageFaucetWindow())
+            {
+                SaveFaucetContents();
+            }
+
             ModHook.OnModItemDirectoryInit -= OnRegisterItems;
             ModHook.OnGoingSleepLate -= OnGoingSleepLate;
             ModHook.OnGameLoadedLate -= OnGameLoadedLate;
+            ModHook.OnNewGameStarted -= OnNewGameStarted;
+            ModHook.OnLeavingStoreEarly -= OnLeavingStoreEarly;
+            ModHook.OnReturningStoreLate -= OnReturningStoreLate;
+            ModHook.OnNetworkUpgradeUnlocked -= OnNetworkUpgradeUnlocked;
             ModHook.OnCreateTooltipLate -= OnCreateTooltipLate;
+            if (_cfgEnabled != null)
+            {
+                _cfgEnabled.OnChanged -= OnMasterEnabledChanged;
+            }
+            if (_cfgFaucetPurifyEnabled != null)
+            {
+                _cfgFaucetPurifyEnabled.OnChanged -= OnFaucetPurifyEnabledChanged;
+            }
             if (_cfgFaucetFilterGridCols != null)
             {
                 _cfgFaucetFilterGridCols.OnChanged -= OnFaucetFilterGridColsChanged;
@@ -498,6 +803,7 @@ namespace AllInOneWaterSystem
             {
                 _cfgFaucetAutoReceiveHydroreed.OnChanged -= OnFaucetAutoToggleConfigChanged;
             }
+            SyncDirectWaterSupplyConfigHook(false);
 
             if (_harmony != null)
             {
@@ -510,6 +816,13 @@ namespace AllInOneWaterSystem
             RefreshAllVisuals();
         }
 
+        private static bool IsLiveGameItem(GameItem it)
+        {
+            if (it == null || it.unitCount <= 0) return false;
+            GameItemElement elem = it as GameItemElement;
+            return elem == null || elem.handler != null;
+        }
+
         private static bool IsStoreSceneReady()
         {
             EmporiumEntry entry = EmporiumEntry.Instance;
@@ -519,14 +832,36 @@ namespace AllInOneWaterSystem
 
         public static void ClearRuntimeCaches()
         {
+            if (_faucetContentWindow != null)
+            {
+                try
+                {
+                    if (_attachedFaucet != null && _attachedFaucet.contentWindow == _faucetContentWindow)
+                    {
+                        _attachedFaucet.SetContentWindow(null);
+                    }
+                }
+                catch
+                {
+                }
+                try { _faucetContentWindow.Destroy(); } catch { }
+            }
+            DestroyDwsStandbyWindow(_attachedFaucet);
             _hookedFaucets.Clear();
             _attachedFaucet = null;
             _uvSlot = null;
             _filterGrid = null;
             _faucetContentWindow = null;
+            _dwsStandbyWindow = null;
             _filterGridCols = 0;
             _faucetAutoEjectToggle = null;
             _faucetAutoReceiveToggle = null;
+            _faucetDirectSupplyRadio = null;
+            _faucetHasDirectSupplyPanel = false;
+            _faucetDirectSupplyAllowPure = false;
+            _faucetContentsLoaded = false;
+            _isLoadingFaucet = false;
+            _isRefillingFromFaucet = false;
             _attachedPurifiers.Clear();
             _attachedMoistureFarms.Clear();
             _attachedEvaporators.Clear();
@@ -1105,6 +1440,552 @@ namespace AllInOneWaterSystem
             return _cachedUvSprite;
         }
 
+        private static bool IsDirectWaterSupplyPureAllowed()
+        {
+            try
+            {
+                ModConfig cfg = ModConfig.Find(MOD_ID_DIRECT_WATER_SUPPLY);
+                if (cfg == null) return false;
+                ConfigEntry entry = cfg.Get("allow_pure_water");
+                if (entry == null) return false;
+                object boxed = entry.BoxedValue;
+                if (boxed is bool) return (bool)boxed;
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
+        private static bool IsDirectWaterSupplySwitchable()
+        {
+            if (!IsDirectWaterSupplyModActive()) return false;
+            try
+            {
+                return NetworkUpgrade.IsUnlocked("RUSTWATER_TAP") && NetworkUpgrade.IsUnlocked(DWS_UPGRADE_QUALITY);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static string[] GetDirectWaterSupplySourceKeys(bool allowPure)
+        {
+            if (allowPure)
+            {
+                return new string[] { "gutterflow", "rust", "ghost", "base", "quality", "pure", "ultrapure" };
+            }
+            return new string[] { "gutterflow", "rust", "ghost", "base", "quality" };
+        }
+
+        private static string[] GetDirectWaterSupplySourceLabels(bool allowPure)
+        {
+            if (allowPure)
+            {
+                return new string[]
+                {
+                    L("tier_gutter", "溝渠水"),
+                    L("tier_rust", "鐵鏽水"),
+                    L("tier_ghost", "幽靈水"),
+                    L("tier_base", "基礎水"),
+                    L("tier_hq", "優質水"),
+                    L("tier_pure", "純水"),
+                    L("tier_ultrapure", "超純水 (100%)")
+                };
+            }
+            return new string[]
+            {
+                L("tier_gutter", "溝渠水"),
+                L("tier_rust", "鐵鏽水"),
+                L("tier_ghost", "幽靈水"),
+                L("tier_base", "基礎水"),
+                L("tier_hq", "優質水")
+            };
+        }
+
+        private static int GetDirectWaterSupplySelectedIndex(bool allowPure)
+        {
+            string[] keys = GetDirectWaterSupplySourceKeys(allowPure);
+            string saved = ModHelper.GetModData(MOD_ID_DIRECT_WATER_SUPPLY, DWS_DATA_SELECTED_WATER, "");
+            string resolved = ResolveDirectWaterSupplyKey(true, true, true, true, allowPure, saved);
+            if (string.IsNullOrEmpty(resolved)) resolved = "quality";
+            for (int i = 0; i < keys.Length; i++)
+            {
+                if (keys[i] == resolved) return i;
+            }
+            return 4;
+        }
+
+        private static void SyncDirectWaterSupplyRadioUI()
+        {
+            try
+            {
+                if (_faucetDirectSupplyRadio != null && _faucetHasDirectSupplyPanel)
+                {
+                    int idx = GetDirectWaterSupplySelectedIndex(_faucetDirectSupplyAllowPure);
+                    _faucetDirectSupplyRadio.Select(idx, false);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static void EnsureItemDurabilityFeatureSynced(GameItem item, bool forceSyncDisplay)
+        {
+            if (item == null || !item.IsTag("DURABILITY_TAG")) return;
+            try
+            {
+                bool added = false;
+                if (item.FindItemFeatureByID("DURABILITY_TAG") == null)
+                {
+                    item.AddItemFeature(DurabilityHelper.FeatureDurability());
+                    added = true;
+                }
+                if (added || forceSyncDisplay)
+                {
+                    int real = DurabilityHelper.GetRealDurability(item);
+                    int fake = DurabilityHelper.GetFakeDurability(item);
+                    int max = DurabilityHelper.GetMaxDurability(item);
+                    int def = DurabilityHelper.GetDefDurability(item);
+                    if (max <= 0) max = (def > 0) ? def : (real > 0 ? real : 1);
+                    if (def <= 0) def = max;
+                    DurabilityHelper.SetDurability(item, real, fake, max, def);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static void DestroyDwsStandbyWindow(GameItem faucet)
+        {
+            if (_dwsStandbyWindow == null) return;
+            try
+            {
+                if (faucet != null && faucet.contentWindow == _dwsStandbyWindow)
+                {
+                    faucet.SetContentWindow(null);
+                }
+                EmporiumEntry entry = EmporiumEntry.Instance;
+                if (entry != null && entry.faucet != null && entry.faucet.contentWindow == _dwsStandbyWindow)
+                {
+                    entry.faucet.SetContentWindow(null);
+                }
+            }
+            catch
+            {
+            }
+            try { _dwsStandbyWindow.Hide(); } catch { }
+            try { _dwsStandbyWindow.Destroy(); } catch { }
+            _dwsStandbyWindow = null;
+        }
+
+        private static void AttachDwsStandbyWindowIfNeeded(GameItem faucet)
+        {
+            if (faucet == null) return;
+            if (ShouldManageFaucetWindow() || IsFaucetFilterModActive() || !IsDirectWaterSupplySwitchable())
+            {
+                DestroyDwsStandbyWindow(faucet);
+                return;
+            }
+            // Respect DirectWaterSupply's own native PixelWindow if it is already attached
+            if (faucet.contentWindow != null && faucet.contentWindow != _dwsStandbyWindow)
+            {
+                return;
+            }
+            try
+            {
+                if (_dwsStandbyWindow != null && _dwsStandbyWindow.handler != null)
+                {
+                    if (faucet.contentWindow != _dwsStandbyWindow)
+                    {
+                        faucet.SetContentWindow(_dwsStandbyWindow);
+                        faucet.DisableTag("IS_TOOLTIP_DISABLED_TAG", true);
+                    }
+                    return;
+                }
+
+                DestroyDwsStandbyWindow(faucet);
+                bool standbyAllowPure = IsDirectWaterSupplyPureAllowed();
+                string[] sourceKeys = GetDirectWaterSupplySourceKeys(standbyAllowPure);
+                string[] sourceLabels = GetDirectWaterSupplySourceLabels(standbyAllowPure);
+                int selectedIdx = GetDirectWaterSupplySelectedIndex(standbyAllowPure);
+                MachineryRadioList standbyRadio = new MachineryRadioList(sourceLabels, selectedIdx, delegate (int idx)
+                {
+                    if (idx >= 0 && idx < sourceKeys.Length)
+                    {
+                        ModHelper.SetModData(MOD_ID_DIRECT_WATER_SUPPLY, DWS_DATA_SELECTED_WATER, sourceKeys[idx]);
+                        RefreshItemVisual(faucet);
+                    }
+                });
+                MachineryPanel srcPanel = MachineHelper.Panel(L("panel_water_source", "供水水源"), standbyRadio, "water_source", true);
+                _dwsStandbyWindow = MachineHelper.CreateMachineryWindow(true, new MachineryPanel[] { srcPanel });
+                _dwsStandbyWindow.openCallback = delegate
+                {
+                    if (!IsDirectWaterSupplySwitchable() || IsFaucetFilterModActive() || ShouldManageFaucetWindow())
+                    {
+                        SetupFaucet();
+                        return;
+                    }
+                    bool curPure = IsDirectWaterSupplyPureAllowed();
+                    if (curPure != standbyAllowPure)
+                    {
+                        DestroyDwsStandbyWindow(faucet);
+                        AttachDwsStandbyWindowIfNeeded(faucet);
+                        if (_dwsStandbyWindow != null)
+                        {
+                            try { _dwsStandbyWindow.Show(); } catch { }
+                        }
+                        return;
+                    }
+                    try { standbyRadio.Select(GetDirectWaterSupplySelectedIndex(standbyAllowPure), false); } catch { }
+                };
+                faucet.SetContentWindow(_dwsStandbyWindow);
+                faucet.DisableTag("IS_TOOLTIP_DISABLED_TAG", true);
+            }
+            catch
+            {
+            }
+        }
+
+        private static void ClearSavedFaucetModData(string targetModId)
+        {
+            try
+            {
+                ClearSavedKeyGroup(targetModId, KEY_UV_ITEMS);
+                ClearSavedKeyGroup(targetModId, KEY_FILTER_ITEMS);
+                ModHelper.RemoveModData(targetModId, KEY_UV_SLOT_V2);
+                ModHelper.RemoveModData(targetModId, KEY_FILTER_GRID_V2);
+                if (ModHelper.HasModData(targetModId, KEY_LEGACY_MOUNTED))
+                {
+                    ModHelper.SetModDataBool(targetModId, KEY_LEGACY_MOUNTED, false);
+                    ModHelper.RemoveModData(targetModId, KEY_LEGACY_MOUNTED);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static void ClearAllSavedFaucetModData()
+        {
+            ClearSavedFaucetModData(MOD_ID);
+            ClearSavedFaucetModData(LEGACY_UV_MOD_ID);
+        }
+
+        private static bool HasSavedFaucetModDataForId(string targetModId)
+        {
+            if (ModHelper.GetModDataInt(targetModId, KEY_UV_ITEMS + "_count", 0) > 0) return true;
+            if (ModHelper.GetModDataInt(targetModId, KEY_FILTER_ITEMS + "_count", 0) > 0) return true;
+            if (!string.IsNullOrEmpty(ModHelper.GetModData(targetModId, KEY_UV_SLOT_V2, ""))) return true;
+            if (!string.IsNullOrEmpty(ModHelper.GetModData(targetModId, KEY_FILTER_GRID_V2, ""))) return true;
+            if (ModHelper.GetModDataBool(targetModId, KEY_LEGACY_MOUNTED, false)) return true;
+            return false;
+        }
+
+        private static bool HasAnySavedFaucetModData()
+        {
+            return HasSavedFaucetModDataForId(MOD_ID) || HasSavedFaucetModDataForId(LEGACY_UV_MOD_ID);
+        }
+
+        private static void ClearSavedKeyGroup(string targetModId, string keyPrefix)
+        {
+            if (!ModHelper.HasModData(targetModId, keyPrefix + "_count")) return;
+            int oldCount = ModHelper.GetModDataInt(targetModId, keyPrefix + "_count", 0);
+            for (int i = 0; i < oldCount; i++)
+            {
+                ModHelper.RemoveModData(targetModId, keyPrefix + "_" + i);
+            }
+            ModHelper.SetModDataInt(targetModId, keyPrefix + "_count", 0);
+        }
+
+        private static int RescueSavedItemsToPlayer(string sourceModId, string keyPrefix)
+        {
+            int rescued = 0;
+            try
+            {
+                if (!ModHelper.HasModData(sourceModId, keyPrefix + "_count")) return 0;
+                int count = ModHelper.GetModDataInt(sourceModId, keyPrefix + "_count", 0);
+                List<string> unplacedJsons = new List<string>();
+                for (int i = 0; i < count; i++)
+                {
+                    string json = ModHelper.GetModData(sourceModId, keyPrefix + "_" + i, "");
+                    if (string.IsNullOrEmpty(json)) continue;
+                    try
+                    {
+                        SaveState state = JsonUtility.FromJson<SaveState>(json);
+                        if (state != null && state.saveItems != null && state.saveItems.Count > 0)
+                        {
+                            GameItem restored = SaveManager.DecodeNodes(state.saveItems);
+                            if (restored != null)
+                            {
+                                ModHelper.SetItemOwnerShip(restored, true);
+                                EnsureItemDurabilityFeatureSynced(restored, true);
+                                if (MoveItemToPlayerInventoryOrCounter(restored))
+                                {
+                                    rescued++;
+                                }
+                                else
+                                {
+                                    unplacedJsons.Add(json);
+                                    try { restored.Destroy(); } catch { }
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        unplacedJsons.Add(json);
+                        Debug.LogWarning("[AllInOneWaterSystem] Failed to rescue saved faucet item " + keyPrefix + "_" + i + ": " + ex.Message);
+                    }
+                }
+                for (int i = 0; i < unplacedJsons.Count; i++)
+                {
+                    ModHelper.SetModData(sourceModId, keyPrefix + "_" + i, unplacedJsons[i]);
+                }
+                for (int i = unplacedJsons.Count; i < count; i++)
+                {
+                    ModHelper.RemoveModData(sourceModId, keyPrefix + "_" + i);
+                }
+                ModHelper.SetModDataInt(sourceModId, keyPrefix + "_count", unplacedJsons.Count);
+            }
+            catch
+            {
+            }
+            return rescued;
+        }
+
+        private static int RescueLegacyFaucetV2ItemsToPlayer(PlayerStore store, string sourceModId)
+        {
+            int rescued = 0;
+            if (store == null) return 0;
+            try
+            {
+                EmporiumEntry entry = EmporiumEntry.Instance;
+                GameInventory target = (entry != null && entry.invElement != null)
+                    ? (GameInventory)entry.invElement
+                    : (entry != null ? (GameInventory)entry.backInvinvElement : null);
+
+                string uvV2 = ModHelper.GetModData(sourceModId, KEY_UV_SLOT_V2, "");
+                if (!string.IsNullOrEmpty(uvV2) && target != null)
+                {
+                    int before = (target.childItems != null) ? target.childItems.Count : 0;
+                    store.DecodeSaveItem(uvV2, target);
+                    int after = (target.childItems != null) ? target.childItems.Count : 0;
+                    if (after > before)
+                    {
+                        rescued += (after - before);
+                        ModHelper.RemoveModData(sourceModId, KEY_UV_SLOT_V2);
+                    }
+                }
+                if (ModHelper.GetModDataBool(sourceModId, KEY_LEGACY_MOUNTED, false))
+                {
+                    GameItem uv = ModHelper.SpawnItem("uv_filter");
+                    if (uv != null)
+                    {
+                        ModHelper.SetItemOwnerShip(uv, true);
+                        if (MoveItemToPlayerInventoryOrCounter(uv))
+                        {
+                            rescued++;
+                            ModHelper.SetModDataBool(sourceModId, KEY_LEGACY_MOUNTED, false);
+                            ModHelper.RemoveModData(sourceModId, KEY_LEGACY_MOUNTED);
+                        }
+                        else
+                        {
+                            try { uv.Destroy(); } catch { }
+                        }
+                    }
+                }
+                string filterV2 = ModHelper.GetModData(sourceModId, KEY_FILTER_GRID_V2, "");
+                if (!string.IsNullOrEmpty(filterV2) && target != null)
+                {
+                    int before = (target.childItems != null) ? target.childItems.Count : 0;
+                    store.DecodeSaveItem(filterV2, target);
+                    int after = (target.childItems != null) ? target.childItems.Count : 0;
+                    if (after > before)
+                    {
+                        for (int i = before; i < after; i++)
+                        {
+                            EnsureItemDurabilityFeatureSynced(target.childItems[i], true);
+                        }
+                        rescued += (after - before);
+                        ModHelper.RemoveModData(sourceModId, KEY_FILTER_GRID_V2);
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return rescued;
+        }
+
+        private static void DetachFaucetWindowAndReturnItems(GameItem faucet, bool rescueSavedIfNoLiveWindow)
+        {
+            bool prevLoading = _isLoadingFaucet;
+            _isLoadingFaucet = true;
+            try
+            {
+                bool hadLiveWindow = (_faucetContentWindow != null || _uvSlot != null || _filterGrid != null);
+                bool wasLoadedBeforeDetach = _faucetContentsLoaded;
+                int returnedLive = 0;
+
+                if (_uvSlot != null && _uvSlot.childItems != null && _uvSlot.childItems.Count > 0)
+                {
+                    List<GameItem> liveUv = new List<GameItem>(_uvSlot.childItems);
+                    for (int i = 0; i < liveUv.Count; i++)
+                    {
+                        EnsureItemDurabilityFeatureSynced(liveUv[i], true);
+                        if (MoveItemToPlayerInventoryOrCounter(liveUv[i])) returnedLive++;
+                    }
+                }
+                if (_filterGrid != null && _filterGrid.childItems != null && _filterGrid.childItems.Count > 0)
+                {
+                    List<GameItem> liveFilters = new List<GameItem>(_filterGrid.childItems);
+                    for (int i = 0; i < liveFilters.Count; i++)
+                    {
+                        EnsureItemDurabilityFeatureSynced(liveFilters[i], true);
+                        if (MoveItemToPlayerInventoryOrCounter(liveFilters[i])) returnedLive++;
+                    }
+                }
+
+                int remainingUv = (_uvSlot != null && _uvSlot.childItems != null) ? _uvSlot.childItems.Count : 0;
+                int remainingFilters = (_filterGrid != null && _filterGrid.childItems != null) ? _filterGrid.childItems.Count : 0;
+                int remainingLive = remainingUv + remainingFilters;
+
+                if (IsStoreSceneReady() && hadLiveWindow)
+                {
+                    if (remainingLive > 0)
+                    {
+                        PlayerStore store = PlayerStore.Instance;
+                        if (store != null)
+                        {
+                            SaveInventoryItems(store, KEY_UV_ITEMS, _uvSlot);
+                            SaveInventoryItems(store, KEY_FILTER_ITEMS, _filterGrid);
+                            ClearSavedFaucetModData(LEGACY_UV_MOD_ID);
+                        }
+                        Debug.LogWarning("[AllInOneWaterSystem] Player inventories full while detaching faucet window; preserved " + remainingLive + " remaining faucet item(s) in ModData.");
+                    }
+                    else if (returnedLive > 0 || wasLoadedBeforeDetach)
+                    {
+                        // All live items were returned to player inventory; clear saved ModData (both current and legacy) to prevent duplication on reload
+                        ClearAllSavedFaucetModData();
+                        if (returnedLive > 0)
+                        {
+                            Debug.Log("[AllInOneWaterSystem] Returned " + returnedLive + " faucet item(s) to player inventory.");
+                        }
+                    }
+                }
+
+                if (faucet != null && _faucetContentWindow != null && faucet.contentWindow == _faucetContentWindow)
+                {
+                    try { faucet.SetContentWindow(null); } catch { }
+                }
+                if (_attachedFaucet != null && _attachedFaucet != faucet && _faucetContentWindow != null && _attachedFaucet.contentWindow == _faucetContentWindow)
+                {
+                    try { _attachedFaucet.SetContentWindow(null); } catch { }
+                }
+                if (_faucetContentWindow != null)
+                {
+                    try { _faucetContentWindow.Hide(); } catch { }
+                    try { _faucetContentWindow.Destroy(); } catch { }
+                }
+
+                _faucetContentWindow = null;
+                _uvSlot = null;
+                _filterGrid = null;
+                _attachedFaucet = null;
+                _filterGridCols = 0;
+                _faucetAutoEjectToggle = null;
+                _faucetAutoReceiveToggle = null;
+                _faucetDirectSupplyRadio = null;
+                _faucetHasDirectSupplyPanel = false;
+                _faucetDirectSupplyAllowPure = false;
+                if (hadLiveWindow)
+                {
+                    _faucetContentsLoaded = false;
+                }
+
+                if (IsStoreSceneReady())
+                {
+                    if (!hadLiveWindow && rescueSavedIfNoLiveWindow)
+                    {
+                        int rescued = 0;
+                        rescued += RescueSavedItemsToPlayer(MOD_ID, KEY_UV_ITEMS);
+                        rescued += RescueSavedItemsToPlayer(MOD_ID, KEY_FILTER_ITEMS);
+                        rescued += RescueSavedItemsToPlayer(LEGACY_UV_MOD_ID, KEY_UV_ITEMS);
+                        rescued += RescueSavedItemsToPlayer(LEGACY_UV_MOD_ID, KEY_FILTER_ITEMS);
+                        PlayerStore store = PlayerStore.Instance;
+                        if (store != null)
+                        {
+                            rescued += RescueLegacyFaucetV2ItemsToPlayer(store, MOD_ID);
+                            rescued += RescueLegacyFaucetV2ItemsToPlayer(store, LEGACY_UV_MOD_ID);
+                            MigrateLegacyTabletItemsToPlayer(store, MOD_ID);
+                            MigrateLegacyTabletItemsToPlayer(store, LEGACY_UV_MOD_ID);
+                        }
+                        if (rescued > 0)
+                        {
+                            Debug.Log("[AllInOneWaterSystem] Yielded faucet window (faucet_filter active or disabled) and returned " + rescued + " saved faucet item(s) to player inventory.");
+                        }
+                    }
+
+                    if (!ShouldManageFaucetWindow())
+                    {
+                        AttachDwsStandbyWindowIfNeeded(faucet);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[AllInOneWaterSystem] DetachFaucetWindowAndReturnItems error: " + ex.Message);
+            }
+            finally
+            {
+                _isLoadingFaucet = prevLoading;
+            }
+        }
+
+        private static void TrySyncFaucetModData()
+        {
+            if (_isLoadingGame || _isLoadingFaucet || !ShouldManageFaucetWindow()) return;
+            if (!IsStoreSceneReady()) return;
+            if (_uvSlot == null || _filterGrid == null) return;
+            SaveFaucetContents();
+        }
+
+        private static void EnsureFaucetSpriteModifierHooked(GameItem faucet)
+        {
+            if (faucet == null || _hookedFaucets.Contains(faucet)) return;
+            _hookedFaucets.Add(faucet);
+            Func<GameItem, List<ItemSpriteModifier>> origSpriteMod = faucet.getItemSpriteModifierForItemFunc;
+            faucet.getItemSpriteModifierForItemFunc = delegate (GameItem item)
+            {
+                List<ItemSpriteModifier> list = origSpriteMod != null
+                    ? origSpriteMod(item)
+                    : new List<ItemSpriteModifier>();
+                if (list == null) list = new List<ItemSpriteModifier>();
+
+                if (ShouldManageFaucetWindow() && IsUvInSlot())
+                {
+                    Sprite uvSprite = GetUvSprite();
+                    if (uvSprite != null)
+                    {
+                        list.Add(new ItemSpriteModifier(
+                            uvSprite,
+                            new Vector2(34f, -5f),
+                            0,
+                            false,
+                            10,
+                            false,
+                            new Color(0.85f, 0.72f, 1f, 1f)
+                        ));
+                    }
+                }
+                return list;
+            };
+        }
+
         public static void SetupFaucet()
         {
             try
@@ -1131,6 +2012,7 @@ namespace AllInOneWaterSystem
                 {
                     _faucetAutoReceiveToggle.SetOn(_cfgFaucetAutoReceiveHydroreed == null || _cfgFaucetAutoReceiveHydroreed.Value, false);
                 }
+                SyncDirectWaterSupplyRadioUI();
             }
             catch
             {
@@ -1140,34 +2022,112 @@ namespace AllInOneWaterSystem
         public static void EnsureFaucetWindow(GameItem faucet)
         {
             if (faucet == null) return;
-            int desiredCols = FaucetFilterGridCols;
-            if (_attachedFaucet == faucet && _faucetContentWindow != null && _uvSlot != null && _filterGrid != null && _filterGridCols == desiredCols)
+
+            // Never allow stray / icon-probe / third-party clone faucets to hijack the real store wall faucet
+            EmporiumEntry entry = EmporiumEntry.Instance;
+            if (entry != null && entry.faucet != null && entry.faucet != faucet)
             {
+                return;
+            }
+
+            // Yield faucet window cleanly when disabled or when FaucetFilter (更好的水龙头) is installed
+            if (!ShouldManageFaucetWindow())
+            {
+                if (_faucetContentWindow != null || _uvSlot != null || _filterGrid != null)
+                {
+                    DetachFaucetWindowAndReturnItems(faucet, false);
+                }
+                else if (IsStoreSceneReady())
+                {
+                    AttachDwsStandbyWindowIfNeeded(faucet);
+                }
+                return;
+            }
+
+            DestroyDwsStandbyWindow(faucet);
+
+            int desiredCols = FaucetFilterGridCols;
+            bool wantDws = IsDirectWaterSupplySwitchable();
+            bool wantDwsPure = wantDws && IsDirectWaterSupplyPureAllowed();
+
+            // Fast-path REUSE: even if the faucet GameItem reference changed or contentWindow was detached,
+            // re-attach the existing live _faucetContentWindow so zero UV lamps / filters are ever lost!
+            if (_faucetContentWindow != null
+                && _faucetContentWindow.handler != null
+                && _uvSlot != null
+                && _filterGrid != null
+                && _filterGridCols == desiredCols
+                && _faucetHasDirectSupplyPanel == wantDws
+                && _faucetDirectSupplyAllowPure == wantDwsPure)
+            {
+                _attachedFaucet = faucet;
+                if (faucet.contentWindow != _faucetContentWindow)
+                {
+                    if (faucet.contentWindow != null)
+                    {
+                        PixelWindow foreign = faucet.contentWindow;
+                        try { foreign.Hide(); } catch { }
+                        try { foreign.Destroy(); } catch { }
+                    }
+                    faucet.SetContentWindow(_faucetContentWindow);
+                    faucet.DisableTag("IS_TOOLTIP_DISABLED_TAG", true);
+                }
+                EnsureFaucetSpriteModifierHooked(faucet);
                 SyncFaucetAutoTogglesUI();
                 return;
             }
 
+            bool prevLoading = _isLoadingFaucet;
+            _isLoadingFaucet = true;
             try
             {
-                // Preserve existing items if rebuilding due to live filter grid resize
+                // Preserve existing live items across active in-scene rebuilds (resize, DirectWaterSupply panel toggle, or faucet instance swap),
+                // while rejecting dead items from an unloaded previous scene (prevWindow.handler == null) to prevent cross-save New Game contamination.
                 List<GameItem> prevUvItems = null;
                 List<GameItem> prevFilterItems = null;
-                PixelWindow prevWindow = null;
-                if (_attachedFaucet == faucet && _faucetContentWindow != null)
+                PixelWindow prevWindow = _faucetContentWindow;
+                bool canMigratePrevLive = ShouldMigrateLiveFaucetItemsOnRebuild(prevWindow != null, prevWindow != null && prevWindow.handler != null);
+                bool prevWasVisible = false;
+                Vector2 prevAnchoredPos = Vector2.zero;
+                if (canMigratePrevLive)
                 {
-                    prevWindow = _faucetContentWindow;
+                    try
+                    {
+                        prevWasVisible = prevWindow.IsVisible();
+                        if (prevWindow.rectTransform != null)
+                        {
+                            prevAnchoredPos = prevWindow.rectTransform.anchoredPosition;
+                        }
+                    }
+                    catch
+                    {
+                        prevWasVisible = false;
+                    }
                     if (_uvSlot != null && _uvSlot.childItems != null && _uvSlot.childItems.Count > 0)
                     {
-                        prevUvItems = new List<GameItem>(_uvSlot.childItems);
+                        prevUvItems = new List<GameItem>();
+                        for (int i = 0; i < _uvSlot.childItems.Count; i++)
+                        {
+                            GameItem it = _uvSlot.childItems[i];
+                            if (IsLiveGameItem(it)) prevUvItems.Add(it);
+                        }
                     }
                     if (_filterGrid != null && _filterGrid.childItems != null && _filterGrid.childItems.Count > 0)
                     {
-                        prevFilterItems = new List<GameItem>(_filterGrid.childItems);
+                        prevFilterItems = new List<GameItem>();
+                        for (int i = 0; i < _filterGrid.childItems.Count; i++)
+                        {
+                            GameItem it = _filterGrid.childItems[i];
+                            if (IsLiveGameItem(it)) prevFilterItems.Add(it);
+                        }
                     }
                 }
 
                 _attachedFaucet = faucet;
                 _filterGridCols = desiredCols;
+                _faucetHasDirectSupplyPanel = wantDws;
+                _faucetDirectSupplyAllowPure = wantDwsPure;
+                _faucetDirectSupplyRadio = null;
 
                 _uvSlot = new GameSlotInventory();
                 _uvSlot.mayInventoryAddItemFunc = delegate (GameItem item, GameInventory inv)
@@ -1178,16 +2138,27 @@ namespace AllInOneWaterSystem
                 {
                     RefreshFaucetVisual();
                     PurifyAllOwnedContainers();
+                    TrySyncFaucetModData();
                 };
                 _uvSlot.onSlotRemoveItemEndFunc = delegate (GameItem item, GameInventory inv, SlotMarker slot)
                 {
                     RefreshFaucetVisual();
+                    TrySyncFaucetModData();
                 };
 
                 _filterGrid = new GameGridInventory(desiredCols, FILTER_GRID_ROWS);
                 _filterGrid.mayInventoryAddItemFunc = delegate (GameItem item, GameInventory inv)
                 {
                     return item != null && item.IsTag("WATER_FILTER") && item.identifier != "uv_filter";
+                };
+                _filterGrid.onSlotAddItemEndFunc = delegate (GameItem item, GameInventory inv, SlotMarker slot)
+                {
+                    EnsureItemDurabilityFeatureSynced(item, false);
+                    TrySyncFaucetModData();
+                };
+                _filterGrid.onSlotRemoveItemEndFunc = delegate (GameItem item, GameInventory inv, SlotMarker slot)
+                {
+                    TrySyncFaucetModData();
                 };
 
                 _faucetAutoEjectToggle = new MachineryRadioButton(
@@ -1227,58 +2198,90 @@ namespace AllInOneWaterSystem
                     syncBtn
                 }).SetAlign(MachineryStack.Align.Start);
 
-                MachineryPanel[] panels = new MachineryPanel[]
+                List<MachineryPanel> panelList = new List<MachineryPanel>();
+                panelList.Add(MachineHelper.Panel(L("panel_uv", "紫外線燈"), _uvSlot, "uv_slot", true));
+                panelList.Add(MachineHelper.Panel(L("panel_filters", "濾水器"), _filterGrid, "filter_grid", true));
+                panelList.Add(MachineHelper.Panel(L("panel_faucet_auto", "自動管理"), autoStack, "faucet_auto", false));
+
+                if (wantDws)
                 {
-                    MachineHelper.Panel(L("panel_uv", "紫外線燈"), _uvSlot, "uv_slot", true),
-                    MachineHelper.Panel(L("panel_filters", "濾水器"), _filterGrid, "filter_grid", true),
-                    MachineHelper.Panel(L("panel_faucet_auto", "自動管理"), autoStack, "faucet_auto", false)
+                    bool pureAllowedSnapshot = wantDwsPure;
+                    string[] sourceKeys = GetDirectWaterSupplySourceKeys(pureAllowedSnapshot);
+                    string[] sourceLabels = GetDirectWaterSupplySourceLabels(pureAllowedSnapshot);
+                    int selectedIdx = GetDirectWaterSupplySelectedIndex(pureAllowedSnapshot);
+                    _faucetDirectSupplyRadio = new MachineryRadioList(sourceLabels, selectedIdx, delegate (int idx)
+                    {
+                        if (idx >= 0 && idx < sourceKeys.Length)
+                        {
+                            ModHelper.SetModData(MOD_ID_DIRECT_WATER_SUPPLY, DWS_DATA_SELECTED_WATER, sourceKeys[idx]);
+                            RefreshFaucetVisual();
+                        }
+                    });
+                    MachineryPanel srcPanel = MachineHelper.Panel(L("panel_water_source", "供水水源"), _faucetDirectSupplyRadio, "water_source", true);
+                    panelList.Add(srcPanel);
+                }
+
+                _faucetContentWindow = MachineHelper.CreateMachineryWindow(true, panelList.ToArray());
+                _faucetContentWindow.openCallback = delegate
+                {
+                    bool curDws = IsDirectWaterSupplySwitchable();
+                    bool curPure = curDws && IsDirectWaterSupplyPureAllowed();
+                    if (curDws != _faucetHasDirectSupplyPanel || curPure != _faucetDirectSupplyAllowPure)
+                    {
+                        SetupFaucet();
+                        return;
+                    }
+                    SyncFaucetAutoTogglesUI();
                 };
 
-                _faucetContentWindow = MachineHelper.CreateMachineryWindow(true, panels);
+                if (faucet.contentWindow != null && faucet.contentWindow != _faucetContentWindow && faucet.contentWindow != prevWindow)
+                {
+                    PixelWindow foreign = faucet.contentWindow;
+                    try { foreign.Hide(); } catch { }
+                    try { foreign.Destroy(); } catch { }
+                }
                 faucet.SetContentWindow(_faucetContentWindow);
                 faucet.DisableTag("IS_TOOLTIP_DISABLED_TAG", true);
 
-                if (prevWindow != null)
+                if (prevUvItems != null && prevUvItems.Count > 0)
                 {
-                    try { prevWindow.Hide(); } catch { }
                     MigrateInventoryItems(prevUvItems, _uvSlot);
+                }
+                if (prevFilterItems != null && prevFilterItems.Count > 0)
+                {
                     MigrateInventoryItems(prevFilterItems, _filterGrid);
                 }
-
-                if (!_hookedFaucets.Contains(faucet))
+                if (prevWindow != null && prevWindow != _faucetContentWindow)
                 {
-                    _hookedFaucets.Add(faucet);
-                    Func<GameItem, List<ItemSpriteModifier>> origSpriteMod = faucet.getItemSpriteModifierForItemFunc;
-                    faucet.getItemSpriteModifierForItemFunc = delegate (GameItem item)
-                    {
-                        List<ItemSpriteModifier> list = origSpriteMod != null
-                            ? origSpriteMod(item)
-                            : new List<ItemSpriteModifier>();
-                        if (list == null) list = new List<ItemSpriteModifier>();
-
-                        if (IsUvInSlot())
-                        {
-                            Sprite uvSprite = GetUvSprite();
-                            if (uvSprite != null)
-                            {
-                                list.Add(new ItemSpriteModifier(
-                                    uvSprite,
-                                    new Vector2(34f, -5f),
-                                    0,
-                                    false,
-                                    10,
-                                    false,
-                                    new Color(0.85f, 0.72f, 1f, 1f)
-                                ));
-                            }
-                        }
-                        return list;
-                    };
+                    try { prevWindow.Hide(); } catch { }
+                    try { prevWindow.Destroy(); } catch { }
                 }
+
+                if (prevWasVisible && _faucetContentWindow != null)
+                {
+                    try
+                    {
+                        _faucetContentWindow.Show();
+                        if (_faucetContentWindow.rectTransform != null)
+                        {
+                            _faucetContentWindow.rectTransform.anchoredPosition = prevAnchoredPos;
+                            _faucetContentWindow.FixBounds();
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                EnsureFaucetSpriteModifierHooked(faucet);
             }
             catch (Exception ex)
             {
                 Debug.LogWarning("[AllInOneWaterSystem] EnsureFaucetWindow error: " + ex.Message);
+            }
+            finally
+            {
+                _isLoadingFaucet = prevLoading;
             }
         }
 
@@ -1298,7 +2301,7 @@ namespace AllInOneWaterSystem
 
         public static bool TryQuickInsertIntoFaucet(GameItem item)
         {
-            if (!FaucetPurifyEnabled || item == null) return false;
+            if (!ShouldManageFaucetWindow() || item == null) return false;
             try
             {
                 SetupFaucet();
@@ -1310,6 +2313,7 @@ namespace AllInOneWaterSystem
                     {
                         RefreshFaucetVisual();
                         PurifyAllOwnedContainers();
+                        TrySyncFaucetModData();
                         return true;
                     }
                 }
@@ -1318,6 +2322,27 @@ namespace AllInOneWaterSystem
             {
             }
             return false;
+        }
+
+        private static string EncodeSingleItemSafely(PlayerStore store, GameItem item)
+        {
+            if (store == null || item == null) return null;
+            if (store.savedItemFeatureList == null)
+            {
+                store.savedItemFeatureList = new List<ItemFeature>();
+            }
+            int featCountBefore = store.savedItemFeatureList.Count;
+            try
+            {
+                return store.EncodeItem(item);
+            }
+            finally
+            {
+                if (store.savedItemFeatureList != null && store.savedItemFeatureList.Count > featCountBefore)
+                {
+                    store.savedItemFeatureList.RemoveRange(featCountBefore, store.savedItemFeatureList.Count - featCountBefore);
+                }
+            }
         }
 
         private static void SaveInventoryItems(PlayerStore store, string keyPrefix, GameInventory inv)
@@ -1330,7 +2355,8 @@ namespace AllInOneWaterSystem
             {
                 GameItem child = inv.childItems[i];
                 if (child == null) continue;
-                string json = store.EncodeItem(child);
+                EnsureItemDurabilityFeatureSynced(child, false);
+                string json = EncodeSingleItemSafely(store, child);
                 if (!string.IsNullOrEmpty(json))
                 {
                     ModHelper.SetModData(MOD_ID, keyPrefix + "_" + saved, json);
@@ -1362,16 +2388,21 @@ namespace AllInOneWaterSystem
                         if (restored != null)
                         {
                             ModHelper.SetItemOwnerShip(restored, true);
+                            EnsureItemDurabilityFeatureSynced(restored, true);
                             int rem = GraphUtils.TryAcceptAll(inv, restored, -1);
                             if (rem > 0 && restored.unitCount > 0 && restored.parentInventory != inv)
                             {
-                                ModHelper.MoveItemToBackCounter(restored);
+                                if (!MoveItemToPlayerInventoryOrCounter(restored))
+                                {
+                                    Debug.LogWarning("[AllInOneWaterSystem] Player inventories full while overflowing faucet item " + sourceModId + ":" + keyPrefix + "_" + i);
+                                }
                             }
                         }
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    Debug.LogWarning("[AllInOneWaterSystem] Failed to restore faucet item " + sourceModId + ":" + keyPrefix + "_" + i + ": " + ex.Message);
                 }
             }
             return true;
@@ -1379,6 +2410,9 @@ namespace AllInOneWaterSystem
 
         public static void SaveFaucetContents()
         {
+            if (_isLoadingGame || _isLoadingFaucet) return;
+            if (!ShouldManageFaucetWindow()) return;
+            if (_uvSlot == null || _filterGrid == null) return;
             try
             {
                 PlayerStore store = PlayerStore.Instance;
@@ -1386,9 +2420,23 @@ namespace AllInOneWaterSystem
                 SaveInventoryItems(store, KEY_UV_ITEMS, _uvSlot);
                 SaveInventoryItems(store, KEY_FILTER_ITEMS, _filterGrid);
             }
-            catch
+            catch (Exception ex)
             {
+                Debug.LogWarning("[AllInOneWaterSystem] SaveFaucetContents error: " + ex.Message);
             }
+        }
+
+        private static bool TryMoveItemToInventory(GameItem item, GameInventory targetInv)
+        {
+            if (item == null || item.unitCount <= 0 || targetInv == null) return false;
+            GameInventory prevInv = item.parentInventory;
+            int rem = GraphUtils.TryAcceptAll(targetInv, item, -1);
+            return DidItemMoveIntoTargetInventory(
+                rem,
+                item.unitCount,
+                item.parentInventory == targetInv,
+                prevInv != null,
+                item.parentInventory != prevInv);
         }
 
         private static bool MoveItemToPlayerInventoryOrCounter(GameItem item)
@@ -1397,17 +2445,11 @@ namespace AllInOneWaterSystem
             try
             {
                 EmporiumEntry entry = EmporiumEntry.Instance;
-                if (entry != null && entry.invElement != null)
-                {
-                    GameInventory prevInv = item.parentInventory;
-                    int rem = GraphUtils.TryAcceptAll(entry.invElement, item, -1);
-                    if (rem <= 0 || item.unitCount <= 0 || item.parentInventory != prevInv)
-                    {
-                        return true;
-                    }
-                }
-                ModHelper.MoveItemToBackCounter(item);
-                return true;
+                if (entry == null) return false;
+                if (TryMoveItemToInventory(item, entry.invElement)) return true;
+                if (TryMoveItemToInventory(item, entry.backInvinvElement)) return true;
+                if (TryMoveItemToInventory(item, entry.showcaseElement)) return true;
+                return false;
             }
             catch
             {
@@ -1475,10 +2517,9 @@ namespace AllInOneWaterSystem
                 if (item == null || item.unitCount <= 0) continue;
                 try
                 {
-                    int rem = GraphUtils.TryAcceptAll(targetInv, item, -1);
-                    if (rem > 0 && item.unitCount > 0 && item.parentInventory != targetInv)
+                    if (!TryMoveItemToInventory(item, targetInv))
                     {
-                        ModHelper.MoveItemToBackCounter(item);
+                        MoveItemToPlayerInventoryOrCounter(item);
                     }
                 }
                 catch
@@ -1502,11 +2543,21 @@ namespace AllInOneWaterSystem
 
         public static void LoadFaucetContents()
         {
+            bool prevLoading = _isLoadingFaucet;
+            _isLoadingFaucet = true;
             try
             {
                 if (!IsStoreSceneReady()) return;
+
+                EmporiumEntry entry = EmporiumEntry.Instance;
+                if (!ShouldManageFaucetWindow())
+                {
+                    DetachFaucetWindowAndReturnItems(entry != null ? entry.faucet : null, true);
+                    _faucetContentsLoaded = !HasAnySavedFaucetModData();
+                    return;
+                }
+
                 _hookedFaucets.Clear();
-                _attachedFaucet = null;
                 SetupFaucet();
                 PlayerStore store = PlayerStore.Instance;
                 if (store == null) return;
@@ -1546,6 +2597,13 @@ namespace AllInOneWaterSystem
                         if (!string.IsNullOrEmpty(filterJson) && _filterGrid != null)
                         {
                             store.DecodeSaveItem(filterJson, _filterGrid);
+                            if (_filterGrid.childItems != null)
+                            {
+                                for (int i = 0; i < _filterGrid.childItems.Count; i++)
+                                {
+                                    EnsureItemDurabilityFeatureSynced(_filterGrid.childItems[i], true);
+                                }
+                            }
                         }
                     }
                 }
@@ -1554,17 +2612,22 @@ namespace AllInOneWaterSystem
                 MigrateLegacyTabletItemsToPlayer(store, MOD_ID);
                 MigrateLegacyTabletItemsToPlayer(store, LEGACY_UV_MOD_ID);
 
+                _faucetContentsLoaded = true;
                 RefreshFaucetVisual();
             }
             catch (Exception ex)
             {
                 Debug.LogWarning("[AllInOneWaterSystem] LoadFaucetContents error: " + ex.Message);
             }
+            finally
+            {
+                _isLoadingFaucet = prevLoading;
+            }
         }
 
         public static bool CanAutoUV()
         {
-            return FaucetPurifyEnabled && IsUvInSlot();
+            return ShouldManageFaucetWindow() && IsUvInSlot();
         }
 
         public static bool IsRegeneratingFilter(GameItem filter)
@@ -1605,6 +2668,7 @@ namespace AllInOneWaterSystem
                 GameItem f = _filterGrid.childItems[i];
                 if (f == null || !f.IsTag("WATER_FILTER") || f.identifier == "uv_filter")
                     continue;
+                EnsureItemDurabilityFeatureSynced(f, false);
                 if (DurabilityHelper.GetRealDurability(f) <= 0)
                     continue;
                 candidates.Add(f);
@@ -1728,10 +2792,14 @@ namespace AllInOneWaterSystem
 
         public static int MaintainFaucetFilters(bool playFeedback)
         {
-            if (!FaucetPurifyEnabled || !IsStoreSceneReady()) return 0;
+            if (!ShouldManageFaucetWindow() || !IsStoreSceneReady()) return 0;
             int ejected = EjectDepletedFaucetFilters();
             int pulled = PullHydroreedFiltersFromHydroponics();
             int total = ejected + pulled;
+            if (total > 0)
+            {
+                TrySyncFaucetModData();
+            }
             if (playFeedback)
             {
                 AudioHelper.UIAudioClicked();
@@ -1744,7 +2812,7 @@ namespace AllInOneWaterSystem
             if (_isApplyingPurify || _isSimulatingPrice || item == null) return;
             try
             {
-                if (!FaucetPurifyEnabled) return;
+                if (!ShouldManageFaucetWindow()) return;
                 // Ignore detached simulation clones (e.g. ItemDetails.WaterAdvice probes where parentInventory == null)
                 if (item.parentInventory == null) return;
                 if (!GeneralHelper.IsItemOwned(item) || IsInTrash(item)) return;
@@ -1812,7 +2880,8 @@ namespace AllInOneWaterSystem
 
         public static void TryRefillSourceFromFaucet(GameItem source, GameItem target)
         {
-            if (_isApplyingPurify || _isSimulatingPrice || _isInternalTransfer || source == null || target == null) return;
+            if (_isApplyingPurify || _isSimulatingPrice || _isInternalTransfer || _isRefillingFromFaucet || source == null || target == null) return;
+            _isRefillingFromFaucet = true;
             try
             {
                 if (!FaucetAutoRefill) return;
@@ -1826,18 +2895,38 @@ namespace AllInOneWaterSystem
                 if (!source.IsTag(WaterHelper.LIQUID_CONTAINER_TAG) || source.IsTag("WINE_CONTAINER_TAG")) return;
                 if (!WaterHelper.IsEmpty(source)) return;
 
+                NetworkUpgrade rustTap = NetworkUpgrade.GetUpgradeById("RUSTWATER_TAP");
+                NetworkUpgrade gutterTap = NetworkUpgrade.GetUpgradeById("GUTTERFLOW_TAP");
+                bool rustUnlocked = rustTap != null && rustTap.IsUnlocked();
+                bool gutterUnlocked = gutterTap != null && gutterTap.IsUnlocked();
+                if (!rustUnlocked && !gutterUnlocked) return;
+
+                // Primary path: delegate directly to source.Target(faucet) so vanilla Gutterflow toggle
+                // and third-party faucet mods (DirectWaterSupply / Water Faucet Upgrade, FaucetFilter, etc.)
+                // automatically apply their own water source grade, purity, and filtration hooks.
+                EmporiumEntry entry = EmporiumEntry.Instance;
+                GameItem faucet = entry != null ? entry.faucet : null;
+                if (faucet != null)
+                {
+                    source.Target(faucet);
+                    if (!WaterHelper.IsEmpty(source))
+                    {
+                        WaterHelper.UpdateWaterBottleSound(source);
+                        SpriteHelper.UpdateWaterContainerSprite(source);
+                        return;
+                    }
+                }
+
+                // Fallback path if faucet item was unavailable or Target did not fill
                 StoreStation station = StoreStation.Instance;
                 if (station == null) return;
 
                 int purity = -1;
-                NetworkUpgrade rustTap = NetworkUpgrade.GetUpgradeById("RUSTWATER_TAP");
-                NetworkUpgrade gutterTap = NetworkUpgrade.GetUpgradeById("GUTTERFLOW_TAP");
-
-                if (rustTap != null && rustTap.IsUnlocked())
+                if (!WaterHelper.IsFaucetOnGutterflow() && rustUnlocked)
                 {
                     purity = station.todayRustwaterPurity;
                 }
-                else if (gutterTap != null && gutterTap.IsUnlocked())
+                else if (gutterUnlocked)
                 {
                     purity = station.todayGutterflowPurity;
                 }
@@ -1846,23 +2935,19 @@ namespace AllInOneWaterSystem
                     return;
                 }
 
-                if (ShouldPlayFaucetAudio(_batchWaterAudioDepth > 0, _batchFaucetAudioPlayed))
-                {
-                    if (_batchWaterAudioDepth > 0) _batchFaucetAudioPlayed = true;
-                    AudioHelper.UseFaucet();
-                }
-                else
-                {
-                    // Still mark dispensing so faucet filter/UV/tablet purification runs normally without replaying SFX
-                    MarkFaucetDispensing();
-                }
+                AudioHelper.UseFaucet();
                 WaterHelper.AddWater(source, 1, 9999999, true, purity, purity, true);
                 WaterHelper.UpdateWaterBottleSound(source);
                 SpriteHelper.UpdateWaterContainerSprite(source);
             }
-            catch
+            catch (Exception ex)
             {
                 _faucetDispensingPending = false;
+                Debug.LogWarning("[AllInOneWaterSystem] TryRefillSourceFromFaucet error: " + ex.Message);
+            }
+            finally
+            {
+                _isRefillingFromFaucet = false;
             }
         }
 
@@ -1889,7 +2974,7 @@ namespace AllInOneWaterSystem
 
         public static void RunFaucetCycleEnd()
         {
-            if (!FaucetPurifyEnabled) return;
+            if (!ShouldManageFaucetWindow()) return;
             try
             {
                 if (_filterGrid == null || _filterGrid.childItems == null) return;
@@ -1898,6 +2983,7 @@ namespace AllInOneWaterSystem
                 {
                     GameItem item = items[i];
                     if (item == null) continue;
+                    EnsureItemDurabilityFeatureSynced(item, false);
                     if (item.onCycleEndSlotItemFunc != null)
                     {
                         item.onCycleEndSlotItemFunc(item, _filterGrid, null);
@@ -5354,6 +6440,10 @@ namespace AllInOneWaterSystem
                     if (item == null) continue;
                     try
                     {
+                        if (item.IsTag("DURABILITY_TAG"))
+                        {
+                            EnsureItemDurabilityFeatureSynced(item, false);
+                        }
                         MigrateLegacyTankIfNeeded(item);
 
                         if (item.identifier == "water_purifier")
@@ -5393,6 +6483,10 @@ namespace AllInOneWaterSystem
                         }
                         else if (item.IsTag(WaterHelper.LIQUID_CONTAINER_TAG))
                         {
+                            if (!WaterHelper.IsEmpty(item) && item.IsTag("WATER") && !item.IsTag("WINE_CONTAINER_TAG") && WaterFeatureHelper.GetWaterFeature(item) == null)
+                            {
+                                WaterFeatureHelper.InitWaterFeature(item, false);
+                            }
                             bool isDrop;
                             int page;
                             if (ResolveVanillaTransparentContainerSpec(item, out isDrop, out page))
@@ -5526,14 +6620,27 @@ namespace AllInOneWaterSystem
             }
         }
 
-        private static void OnGameLoadedLate()
+        public static void HandleGameLoadedOnce()
         {
+            if (_handledCurrentLoadCycle) return;
+            _handledCurrentLoadCycle = true;
             ClearRuntimeCaches();
+            SyncDirectWaterSupplyConfigHook(true);
             LoadFaucetContents();
             AttachAllExistingItems();
             PurifyAllOwnedContainers();
             RefreshAllVisuals();
             SchedulePostLoadMaintenance();
+        }
+
+        private static void OnGameLoadedLate()
+        {
+            // During normal PlayerStore.LoadGame, Patch_PlayerStore_LoadGame.Postfix runs HandleGameLoadedOnce()
+            // immediately after FireOnGameLoadedLate() returns, avoiding double-loading and letting other mods finish first.
+            if (!_isLoadingGame)
+            {
+                HandleGameLoadedOnce();
+            }
         }
 
         public static int SimulateSingleFilterPass(
@@ -5567,7 +6674,7 @@ namespace AllInOneWaterSystem
 
         private static bool TryAppendFaucetFilteredPreview(RichTextBuilder builder)
         {
-            if (!FaucetPurifyEnabled || builder == null) return false;
+            if (!ShouldManageFaucetWindow() || builder == null) return false;
 
             // Collect active purification equipment without mutating any state
             List<GameItem> filters = new List<GameItem>();
@@ -5588,33 +6695,103 @@ namespace AllInOneWaterSystem
             if (station == null) return false;
 
             int rawPurity = -1;
-            Dictionary<string, float> dist = null;
+            string activeTapKey = null;
             NetworkUpgrade rustTap = NetworkUpgrade.GetUpgradeById("RUSTWATER_TAP");
             NetworkUpgrade gutterTap = NetworkUpgrade.GetUpgradeById("GUTTERFLOW_TAP");
+            bool rustUnlocked = rustTap != null && rustTap.IsUnlocked();
+            bool gutterUnlocked = gutterTap != null && gutterTap.IsUnlocked();
 
-            if (rustTap != null && rustTap.IsUnlocked())
+            if (IsDirectWaterSupplyModActive() && rustUnlocked)
             {
-                rawPurity = station.todayRustwaterPurity;
-                dist = WaterPremadeHelper.rustWaterContaminantDistribution;
+                string dwsKey = ResolveDirectWaterSupplyKey(
+                    rustUnlocked,
+                    NetworkUpgrade.IsUnlocked(DWS_UPGRADE_GHOST),
+                    NetworkUpgrade.IsUnlocked(DWS_UPGRADE_BASE),
+                    NetworkUpgrade.IsUnlocked(DWS_UPGRADE_QUALITY),
+                    IsDirectWaterSupplyPureAllowed(),
+                    ModHelper.GetModData(MOD_ID_DIRECT_WATER_SUPPLY, DWS_DATA_SELECTED_WATER, ""));
+                if (dwsKey == "ultrapure")
+                {
+                    rawPurity = 10000;
+                    activeTapKey = dwsKey;
+                }
+                else if (dwsKey == "pure")
+                {
+                    rawPurity = ComputeDirectWaterSupplyPurity(station.todayRustwaterPurity, 9990, 9999);
+                    activeTapKey = dwsKey;
+                }
+                else if (dwsKey == "quality")
+                {
+                    rawPurity = ComputeDirectWaterSupplyPurity(station.todayRustwaterPurity, 9900, 9980);
+                    activeTapKey = dwsKey;
+                }
+                else if (dwsKey == "base")
+                {
+                    rawPurity = ComputeDirectWaterSupplyPurity(station.todayRustwaterPurity, 9800, 9890);
+                    activeTapKey = dwsKey;
+                }
+                else if (dwsKey == "ghost")
+                {
+                    rawPurity = ComputeDirectWaterSupplyPurity(station.todayRustwaterPurity, 9600, 9790);
+                    activeTapKey = dwsKey;
+                }
+                else if (dwsKey == "rust")
+                {
+                    rawPurity = station.todayRustwaterPurity;
+                    activeTapKey = dwsKey;
+                }
+                else if (dwsKey == "gutterflow")
+                {
+                    rawPurity = station.todayGutterflowPurity;
+                    activeTapKey = dwsKey;
+                }
             }
-            else if (gutterTap != null && gutterTap.IsUnlocked())
+
+            if (rawPurity < 0)
             {
-                rawPurity = station.todayGutterflowPurity;
-                dist = WaterPremadeHelper.gutterflowContaminantDistribution;
+                if (!WaterHelper.IsFaucetOnGutterflow() && rustUnlocked)
+                {
+                    rawPurity = station.todayRustwaterPurity;
+                    activeTapKey = "rust";
+                }
+                else if (gutterUnlocked)
+                {
+                    rawPurity = station.todayGutterflowPurity;
+                    activeTapKey = "gutterflow";
+                }
+                else
+                {
+                    return false;
+                }
             }
-            else
-            {
-                return false;
-            }
+
+            int tapGrade = ResolveFaucetTapGrade(activeTapKey);
+            Dictionary<string, float> dist = UsesBaseWaterContaminantDistribution(tapGrade)
+                ? WaterPremadeHelper.baseWaterContaminantDistribution
+                : WaterPremadeHelper.waterContaminantDistribution;
 
             if (rawPurity < 0 || dist == null) return false;
 
-            // Simulate a 1L (1,000,000 parts) tap water sample matching WaterHelper.AddWater
+            // Simulate a 1L (1,000,000 parts) tap water sample matching WaterHelper.AddWater IL exactly
             const int sampleTotal = 1000000;
-            int waterParts = (int)Math.Round(sampleTotal * (rawPurity / 10000.0));
-            if (waterParts < 0) waterParts = 0;
-            if (waterParts > sampleTotal) waterParts = sampleTotal;
+            int waterParts = ComputeAddWaterPartsFromPurity(sampleTotal, rawPurity);
             int contamBudget = sampleTotal - waterParts;
+
+            Dictionary<string, int> contamByPartTag = new Dictionary<string, int>();
+            int contamSum = 0;
+            string firstDistKey = null;
+            foreach (KeyValuePair<string, float> kv in dist)
+            {
+                if (firstDistKey == null) firstDistKey = kv.Key;
+                int amt = (int)((float)contamBudget * kv.Value);
+                contamByPartTag[kv.Key] = amt;
+                contamSum += amt;
+            }
+            int remainder = contamBudget - contamSum;
+            if (remainder > 0 && !string.IsNullOrEmpty(firstDistKey))
+            {
+                contamByPartTag[firstDistKey] = contamByPartTag[firstDistKey] + remainder;
+            }
 
             Dictionary<string, int> parts = new Dictionary<string, int>();
             parts["water"] = waterParts;
@@ -5626,11 +6803,10 @@ namespace AllInOneWaterSystem
             {
                 Liquid liq = liquids[i];
                 if (liq == null || string.IsNullOrEmpty(liq.identifier) || liq.identifier == "water") continue;
-                float weight;
-                if (!string.IsNullOrEmpty(liq.currentPart) && dist.TryGetValue(liq.currentPart, out weight) && weight > 0f)
+                int amt;
+                if (!string.IsNullOrEmpty(liq.currentPart) && contamByPartTag.TryGetValue(liq.currentPart, out amt) && amt > 0)
                 {
-                    int amt = (int)Math.Round(contamBudget * weight);
-                    if (amt > 0) parts[liq.identifier] = amt;
+                    parts[liq.identifier] = amt;
                 }
             }
 
@@ -5911,7 +7087,7 @@ namespace AllInOneWaterSystem
 
             __result.mayItemTargetItemFunc = delegate (GameItem uv, GameItem target)
             {
-                if (uv == __result && ModEntry.FaucetPurifyEnabled && target != null && target.identifier == "faucet" && !ModEntry.IsUvInSlot())
+                if (uv == __result && ModEntry.ShouldManageFaucetWindow() && target != null && target.identifier == "faucet" && !ModEntry.IsUvInSlot())
                 {
                     return true;
                 }
@@ -5920,7 +7096,7 @@ namespace AllInOneWaterSystem
 
             __result.canItemTargetItemFunc = delegate (GameItem uv, GameItem target)
             {
-                if (uv == __result && ModEntry.FaucetPurifyEnabled && target != null && target.identifier == "faucet" && !ModEntry.IsUvInSlot())
+                if (uv == __result && ModEntry.ShouldManageFaucetWindow() && target != null && target.identifier == "faucet" && !ModEntry.IsUvInSlot())
                 {
                     return true;
                 }
@@ -5929,7 +7105,7 @@ namespace AllInOneWaterSystem
 
             __result.onItemTargetItemFunc = delegate (GameItem uv, GameItem target)
             {
-                if (uv == __result && ModEntry.FaucetPurifyEnabled && target != null && target.identifier == "faucet" && !ModEntry.IsUvInSlot())
+                if (uv == __result && ModEntry.ShouldManageFaucetWindow() && target != null && target.identifier == "faucet" && !ModEntry.IsUvInSlot())
                 {
                     if (ModEntry.TryQuickInsertIntoFaucet(uv)) return;
                 }
@@ -5943,7 +7119,15 @@ namespace AllInOneWaterSystem
     {
         public static void Postfix(GameItem __result)
         {
-            ModEntry.EnsureFaucetWindow(__result);
+            if (__result == null) return;
+            EmporiumEntry entry = EmporiumEntry.Instance;
+            bool storeReady = entry != null && entry.isActiveAndEnabled;
+            bool currentNull = entry != null && entry.faucet == null;
+            bool sameAsStore = entry != null && entry.faucet == __result;
+            if (ModEntry.ShouldAttachFaucetForFactoryResult(ModEntry.ShouldManageFaucetWindow(), storeReady, currentNull, sameAsStore))
+            {
+                ModEntry.EnsureFaucetWindow(__result);
+            }
         }
     }
 
@@ -6342,7 +7526,7 @@ namespace AllInOneWaterSystem
                 return false;
             }
 
-            if (newItem.identifier == "faucet" && !ModEntry.FaucetPurifyEnabled)
+            if (newItem.identifier == "faucet" && ModEntry.ShouldBlockFaucetOpenAction(ModEntry.ShouldManageFaucetWindow(), ModEntry.IsOwnFaucetWindow(newItem.contentWindow)))
             {
                 return false;
             }
@@ -6374,8 +7558,13 @@ namespace AllInOneWaterSystem
     [HarmonyPatch(typeof(AudioManager), "Play2")]
     public static class Patch_AudioManager_Play2
     {
-        public static bool Prefix()
+        public static bool Prefix(string identifier, ref bool __result)
         {
+            if (identifier == "use_faucet" && !ModEntry.ConsumeBatchFaucetAudioPermit())
+            {
+                __result = false;
+                return false;
+            }
             if (!ModEntry.FixStuckAudio) return true;
             try
             {
@@ -6534,23 +7723,34 @@ namespace AllInOneWaterSystem
         }
     }
 
+    [HarmonyPatch(typeof(PlayerStore), "StartNewGame")]
+    public static class Patch_PlayerStore_StartNewGame
+    {
+        public static void Prefix()
+        {
+            ModEntry.ResetLoadCycleFlag();
+            ModEntry.ClearRuntimeCaches();
+        }
+
+        public static void Postfix()
+        {
+            ModEntry.HandleNewGameStarted();
+        }
+    }
+
     [HarmonyPatch(typeof(PlayerStore), "LoadGame")]
     public static class Patch_PlayerStore_LoadGame
     {
         public static void Prefix()
         {
             ModEntry.SetLoadingGame(true);
+            ModEntry.ResetLoadCycleFlag();
         }
 
         public static void Postfix()
         {
             ModEntry.SetLoadingGame(false);
-            ModEntry.ClearRuntimeCaches();
-            ModEntry.LoadFaucetContents();
-            ModEntry.AttachAllExistingItems();
-            ModEntry.PurifyAllOwnedContainers();
-            ModEntry.RefreshAllVisuals();
-            ModEntry.SchedulePostLoadMaintenance();
+            ModEntry.HandleGameLoadedOnce();
         }
 
         public static Exception Finalizer(Exception __exception)

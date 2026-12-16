@@ -1,22 +1,24 @@
 # 水商一條龍：全自動淨水與定量售水 | All-in-One Water System
 
 > **Author**: `JackGameMods`  
-> **Version**: `0.9.0`  
+> **Version**: `0.9.11`  
 > **Game**: *Probably Stolen*（《深空當鋪：可能是偷的》, Steam AppID `4348910`）  
 > **Steam Workshop**: [Workshop #3852779224](https://steamcommunity.com/sharedfiles/filedetails/?id=3852779224)  
-> **License**: [MIT License](./LICENSE)
+> **License**: [MIT License](../../LICENSE)
 
 ---
 
 ## 功能介紹（繁體中文）
 
 **《水商一條龍：全自動淨水與定量售水》** 將深空當鋪的整個水商流程——從水龍頭自動淨化、各類機器過夜產水與歸倉、全容器 6 階鮮明水質配色，到顧客上門一鍵定量售水——完整串聯成順手的自動化產線。  
-所有功能共分為 **5 大分類、22 項獨立開關**，皆可在遊戲內模組設定即時切換（免重開遊戲）。
+所有功能共分為 **5 大分類、27 項獨立設定**，皆可在遊戲內模組設定即時切換（免重開遊戲）。
 
-### 1. 水龍頭淨水裝備與自動補水
-- **雙擊牆上水龍頭**即可開啟裝備視窗，可放入紫外線燈、濾水器（支援水蘆葦濾芯，高級濾水器過夜自動回耐久）與淨水藥片；直接拿紫外線燈對準水龍頭使用即可快速裝入。
-- 接水時自動依序執行：**過濾 → 紫外線殺菌 → 淨水藥片**，優先用紫外線殺菌不浪費藥片。
-- 將水瓶或水桶倒入儲水槽並清空時，自動從已解鎖的水龍頭補滿並套用淨化。
+### 1. 水龍頭淨水裝備、自動管理與第三方水龍頭模組整合
+- **雙擊牆上水龍頭**即可開啟裝備視窗，可放入紫外線燈與多支濾水器（支援擴充 3～12 欄共最多 24 支濾芯、水蘆葦濾芯自動從水耕箱補入、0 耐久消耗芯自動退回物品欄、高級濾水器過夜自動回耐久）；直接拿紫外線燈對準水龍頭使用即可快速裝入，懸停水龍頭即時顯示**淨化後出水純度預覽**。
+- 接水時自動依序執行：**過濾 → 紫外線殺菌**，將水瓶或水桶倒入儲水槽並清空時，自動從已解鎖的水龍頭補滿並套用淨化。
+- **第三方水龍頭模組無縫相容**：
+  - 搭配 **《直供水源 / Water Faucet Upgrade》**（`direct_water_supply`）：自動於水龍頭視窗整合「供水水源」切換面板，並於大量補水時合併重複水龍頭音效。
+  - 搭配 **《更好的水龙头 / Faucet Filter》**（`faucet_filter`）：偵測到時自動禮讓水龍頭視窗並將本模組水龍頭內的紫外線燈與濾芯安全退回玩家物品欄。
 
 ![水龍頭安裝紫外線燈視覺效果](./docs/images/faucet-uv-mounted.png)
 
@@ -49,9 +51,9 @@
 
 ## Features (English)
 
-**All-in-One Water System** streamlines the entire water business in *Probably Stolen* with **22 individually toggleable settings across 5 categories**:
+**All-in-One Water System** streamlines the entire water business in *Probably Stolen* with **27 individually configurable settings across 5 categories**:
 
-- **Faucet Purification & Auto-Refill**: Double-click the wall faucet to equip a UV Filter, Water Filters (including Hydroreed Filters + overnight Advanced Filter durability regen), and Purification Tablets. Emptying a bottle into a Water Tank auto-refills and purifies from your unlocked tap.
+- **Faucet Purification, Auto-Maintenance & Faucet Mod Compatibility**: Double-click the wall faucet to equip a UV Filter and up to 24 Water Filters (3–12 configurable columns, automatic Hydroreed Filter pull from Hydroponics, depleted expendable filter auto-eject, overnight Advanced Filter durability regen, and live post-filtration purity tooltip preview). Seamlessly integrates **Water Faucet Upgrade (`direct_water_supply`)** water-source switching directly into the faucet window and automatically yields the faucet window (returning stored items safely to your inventory) when **Faucet Filter (`faucet_filter`)** is active.
 - **Vanilla Water Tank Auto-Receive**: Double-click any vanilla Water Tank to configure automatic receiving across all 6 water tiers (Pure → Gutterflow) + a `Collect Now` button.
 - **Purifier / Moisture Farm / Evaporator / Hydroponic Auto-Ship**: All 4 machines gain an `Auto-Ship` panel + `Ship Now` button to route finished, distilled, or Hydroreed-purified water into matching tanks overnight and refill eligible containers.
 - **Quantitative Sales Jug**: Automatically spawns on the counter for water-buying customers, dynamically matches remaining budget across bargain discounts/markups (e.g. `-10%` / `+10%`), supports **double-click auto-fill & excess return** with your Water Tanks, and returns unsold water to tanks on departure.

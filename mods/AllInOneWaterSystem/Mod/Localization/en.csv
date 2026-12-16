@@ -94,3 +94,5 @@ tooltip_jug_dblclick,"Tip: Double-click to auto-fill from tanks (or return exces
 tooltip_faucet_filtered_water,"Filtered Tap Output: "
 tooltip_faucet_remaining_contam,"Remaining After Filter: "
 tooltip_faucet_no_contam,None
+panel_water_source,Water Source
+tier_ultrapure,Ultrapure (100%)

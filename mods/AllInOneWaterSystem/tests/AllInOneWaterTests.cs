@@ -292,6 +292,102 @@ namespace AllInOneWaterSystemTests
                 false, ModEntry.ShouldAutoReceiveHydroreedFilter(true, "hydroreed_seed", 100));
             AssertEqual("AutoReceiveHydroreed: disabled toggle -> false",
                 false, ModEntry.ShouldAutoReceiveHydroreedFilter(false, "hydroreed_filter", 250));
+
+            // Faucet ownership & third-party mod coexistence (v0.9.11)
+            AssertEqual("FaucetManage: enabled & no FaucetFilter -> true",
+                true, ModEntry.ShouldManageFaucetWindowEval(true, false));
+            AssertEqual("FaucetManage: FaucetFilter active -> yields cleanly (false)",
+                false, ModEntry.ShouldManageFaucetWindowEval(true, true));
+            AssertEqual("FaucetManage: disabled in config -> false",
+                false, ModEntry.ShouldManageFaucetWindowEval(false, false));
+
+            AssertEqual("FaucetOpenBlock: unmanaged + own window -> blocks opening stale window",
+                true, ModEntry.ShouldBlockFaucetOpenAction(false, true));
+            AssertEqual("FaucetOpenBlock: unmanaged + third-party window -> NEVER blocks FaucetFilter/DirectWaterSupply",
+                false, ModEntry.ShouldBlockFaucetOpenAction(false, false));
+            AssertEqual("FaucetOpenBlock: managed + own window -> allows opening",
+                true, !ModEntry.ShouldBlockFaucetOpenAction(true, true));
+
+            AssertEqual("FaucetFactoryGuard: initial store faucet (currentNull=true) -> attach",
+                true, ModEntry.ShouldAttachFaucetForFactoryResult(true, true, true, false));
+            AssertEqual("FaucetFactoryGuard: stray/icon-probe faucet while store faucet exists -> IGNORE",
+                false, ModEntry.ShouldAttachFaucetForFactoryResult(true, true, false, false));
+            AssertEqual("FaucetFactoryGuard: same store faucet -> attach",
+                true, ModEntry.ShouldAttachFaucetForFactoryResult(true, true, false, true));
+            AssertEqual("FaucetFactoryGuard: yielded to FaucetFilter -> IGNORE",
+                false, ModEntry.ShouldAttachFaucetForFactoryResult(false, true, true, false));
+
+            // Batch faucet audio permit (AudioManager.Play2 deduplication)
+            AssertEqual("BatchPermit: outside batch (depth=0) -> allowed", true, ModEntry.ShouldAllowBatchFaucetAudio(0, false));
+            AssertEqual("BatchPermit: outside batch even if stale flag -> allowed", true, ModEntry.ShouldAllowBatchFaucetAudio(0, true));
+            AssertEqual("BatchPermit: 1st use_faucet in batch (depth=1, played=false) -> allowed", true, ModEntry.ShouldAllowBatchFaucetAudio(1, false));
+            AssertEqual("BatchPermit: 2nd use_faucet in batch (depth=1, played=true) -> suppressed", false, ModEntry.ShouldAllowBatchFaucetAudio(1, true));
+
+            // DirectWaterSupply (Water Faucet Upgrade) purity & source resolution
+            AssertEqual("DWS Purity: rust=9000 -> ghost min 9600",
+                9600, ModEntry.ComputeDirectWaterSupplyPurity(9000, 9600, 9790));
+            AssertEqual("DWS Purity: rust=9150 -> ghost max 9790",
+                9790, ModEntry.ComputeDirectWaterSupplyPurity(9150, 9600, 9790));
+            AssertEqual("DWS Purity: rust=9075 (mid) -> base 9845",
+                9845, ModEntry.ComputeDirectWaterSupplyPurity(9075, 9800, 9890));
+            AssertEqual("DWS Purity: rust clamped below 9000 -> min",
+                9900, ModEntry.ComputeDirectWaterSupplyPurity(8500, 9900, 9980));
+
+            AssertEqual("DWS Resolve: no rust tap -> null",
+                (string)null, ModEntry.ResolveDirectWaterSupplyKey(false, true, true, true, true, "ghost"));
+            AssertEqual("DWS Resolve: ghost upgrade only -> ghost",
+                "ghost", ModEntry.ResolveDirectWaterSupplyKey(true, true, false, false, false, "rust"));
+            AssertEqual("DWS Resolve: base upgrade -> base",
+                "base", ModEntry.ResolveDirectWaterSupplyKey(true, true, true, false, false, "ghost"));
+            AssertEqual("DWS Resolve: max upgrade honors saved ghost",
+                "ghost", ModEntry.ResolveDirectWaterSupplyKey(true, true, true, true, false, "ghost"));
+            AssertEqual("DWS Resolve: max upgrade rejects pure when allowPure=false -> quality",
+                "quality", ModEntry.ResolveDirectWaterSupplyKey(true, true, true, true, false, "pure"));
+            AssertEqual("DWS Resolve: max upgrade allows ultrapure when allowPure=true",
+                "ultrapure", ModEntry.ResolveDirectWaterSupplyKey(true, true, true, true, true, "ultrapure"));
+
+            // Cross-save New Game protection: only migrate live items when previous PixelWindow MonoBehaviour is still alive
+            AssertEqual("LiveRebuildGuard: live window + alive handler -> migrate",
+                true, ModEntry.ShouldMigrateLiveFaucetItemsOnRebuild(true, true));
+            AssertEqual("LiveRebuildGuard: unloaded previous scene (handler==null) -> DO NOT migrate dead items",
+                false, ModEntry.ShouldMigrateLiveFaucetItemsOnRebuild(true, false));
+            AssertEqual("LiveRebuildGuard: no previous window -> false",
+                false, ModEntry.ShouldMigrateLiveFaucetItemsOnRebuild(false, false));
+
+            // Full-inventory safety: DidItemMoveIntoTargetInventory must return false when inventory rejects item
+            AssertEqual("MoveVerify: live item rejected by full inventory (rem=1, parent unchanged) -> false",
+                false, ModEntry.DidItemMoveIntoTargetInventory(1, 1, false, true, false));
+            AssertEqual("MoveVerify: decoded item rejected by full inventory (rem=1, prevParent=null, parent=null) -> false",
+                false, ModEntry.DidItemMoveIntoTargetInventory(1, 1, false, false, false));
+            AssertEqual("MoveVerify: item accepted into target (rem=0, parent==target) -> true",
+                true, ModEntry.DidItemMoveIntoTargetInventory(0, 1, true, true, true));
+            AssertEqual("MoveVerify: stack merged into existing slot (unitCount=0) -> true",
+                true, ModEntry.DidItemMoveIntoTargetInventory(0, 0, false, true, false));
+
+            // WaterHelper.AddWater exact grade & contaminant distribution parity
+            AssertEqual("TapGrade: ultrapure -> grade 0", 0, ModEntry.ResolveFaucetTapGrade("ultrapure"));
+            AssertEqual("TapGrade: pure -> grade 0", 0, ModEntry.ResolveFaucetTapGrade("pure"));
+            AssertEqual("TapGrade: quality -> grade 1", 1, ModEntry.ResolveFaucetTapGrade("quality"));
+            AssertEqual("TapGrade: rust -> grade 1 (vanilla faucet parity)", 1, ModEntry.ResolveFaucetTapGrade("rust"));
+            AssertEqual("TapGrade: gutterflow -> grade 1 (vanilla faucet parity)", 1, ModEntry.ResolveFaucetTapGrade("gutterflow"));
+            AssertEqual("TapGrade: base -> grade 2", 2, ModEntry.ResolveFaucetTapGrade("base"));
+            AssertEqual("TapGrade: ghost -> grade 3", 3, ModEntry.ResolveFaucetTapGrade("ghost"));
+
+            AssertEqual("TapDist: grade 2 uses baseWaterContaminantDistribution",
+                true, ModEntry.UsesBaseWaterContaminantDistribution(2));
+            AssertEqual("TapDist: grade 1 uses waterContaminantDistribution",
+                false, ModEntry.UsesBaseWaterContaminantDistribution(1));
+            AssertEqual("TapDist: grade 3 uses waterContaminantDistribution",
+                false, ModEntry.UsesBaseWaterContaminantDistribution(3));
+
+            AssertEqual("AddWaterMath: 1,000,000 parts @ 9075 purity -> 907,500",
+                907500, ModEntry.ComputeAddWaterPartsFromPurity(1000000, 9075));
+            AssertEqual("AddWaterMath: ceiling division (333,333 @ 9075 -> 302,500, matching AddWater IL)",
+                302500, ModEntry.ComputeAddWaterPartsFromPurity(333333, 9075));
+            AssertEqual("AddWaterMath: 100% ultrapure -> clamped to sampleTotal",
+                1000000, ModEntry.ComputeAddWaterPartsFromPurity(1000000, 10000));
+            AssertEqual("AddWaterMath: zero purity -> 0",
+                0, ModEntry.ComputeAddWaterPartsFromPurity(1000000, 0));
         }
 
         private static void RunScalePartsTests(Dictionary<string, object> data)
@@ -531,6 +627,9 @@ namespace AllInOneWaterSystemTests
             bool foundTransferTierGuard = false;
             bool foundDeferredRefillFalse = false;
             bool foundTierColorsArray = false;
+            bool foundStartNewGamePatch = false;
+            bool foundDurabilityFeatureRepair = false;
+            bool foundSavedFeatureListCleanup = false;
 
             for (int tIdx = 0; tIdx < allModTypes.Count; tIdx++)
             {
@@ -605,6 +704,21 @@ namespace AllInOneWaterSystemTests
                         {
                             foundDeferredRefillFalse = true;
                         }
+
+                        if (t.Name == "Patch_PlayerStore_StartNewGame" && opStr.Contains("ModEntry::ClearRuntimeCaches"))
+                        {
+                            foundStartNewGamePatch = true;
+                        }
+
+                        if (m.Name == "EnsureItemDurabilityFeatureSynced" && opStr.Contains("DurabilityHelper::FeatureDurability"))
+                        {
+                            foundDurabilityFeatureRepair = true;
+                        }
+
+                        if (m.Name == "EncodeSingleItemSafely" && opStr.Contains("RemoveRange"))
+                        {
+                            foundSavedFeatureListCleanup = true;
+                        }
                     }
                 }
             }
@@ -625,6 +739,12 @@ namespace AllInOneWaterSystemTests
                 foundDeferredRefillFalse, "ShipMachineToTanks must pass allowRefill=false inside multi-tank loop");
             AssertTrue("IL: ModEntry.TIER_COLORS static palette initialized",
                 foundTierColorsArray, "Missing TIER_COLORS initialization in ModEntry..cctor");
+            AssertTrue("IL: Patch_PlayerStore_StartNewGame clears runtime caches on New Game",
+                foundStartNewGamePatch, "Missing Patch_PlayerStore_StartNewGame -> ClearRuntimeCaches");
+            AssertTrue("IL: EnsureItemDurabilityFeatureSynced repairs missing DURABILITY_TAG ItemFeature",
+                foundDurabilityFeatureRepair, "Missing EnsureItemDurabilityFeatureSynced -> DurabilityHelper.FeatureDurability");
+            AssertTrue("IL: EncodeSingleItemSafely cleans up temporary savedItemFeatureList entries",
+                foundSavedFeatureListCleanup, "Missing EncodeSingleItemSafely -> savedItemFeatureList.RemoveRange");
 
             // 2. Harmony Patch Target & Parameter Name Audit
             int patchClassCount = 0;
