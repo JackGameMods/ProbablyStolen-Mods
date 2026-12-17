@@ -9,3 +9,6 @@ btn_merge_tabs,2in1
 btn_merge_tabs_desc,"Merge 2 standard tabs into 1 double-size page (unused half on other tabs will be locked)."
 confirm_page_merge_body,"Merge tabs \"{0}\" ({1} item(s)) and \"{2}\" ({3} item(s)) into 1 expanded page ({4}x{5} -> {6}x{7})?\n\nAll items will keep their layout. Remaining unmerged tabs will show locked cells on the unused half until paired."
 confirm_page_merge_yes,Merge Tabs
+confirm_merge_cross_body,"Merge \"{0}\" ({1} tab(s), {2} item(s)) into target \"{5}\" ({3} tab(s), {6}x{7} per tab)?\n\nResult: \"{5}\" will have {4} tabs total. All items inside will be safely transferred and \"{0}\" will be consumed."
+merge_overflow_body,"Target \"{0}\" ({1}x{2} per tab) does not have enough space to fit all items from \"{3}\".\n\nMerge was safely cancelled with no changes. Try dragging the smaller bay onto the larger bay, or free up some items first."
+merge_overflow_ok,OK

@@ -160,11 +160,54 @@ namespace BayMergerTests
             if (core == null) return;
 
             MethodInfo mSupported = core.GetMethod("IsSupportedBay", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            MethodInfo mHiddenSupported = core.GetMethod("IsHiddenSmugglerSupportedBay", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            MethodInfo mCompatTypes = core.GetMethod("AreCompatibleBayTypes", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            MethodInfo mUnlockedDims = core.GetMethod("GetUnlockedTabDimensions", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
             MethodInfo mGridSize = core.GetMethod("GetBayGridSize", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
             MethodInfo mExpanded = core.GetMethod("GetExpandedBayLayout", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
 
             AssertEqual("IsSupportedBay(null) == false", false, (bool)mSupported.Invoke(null, new object[] { null }));
             AssertEqual("IsSupportedBay('') == false", false, (bool)mSupported.Invoke(null, new object[] { "" }));
+            AssertTrue("Locate IsHiddenSmugglerSupportedBay", mHiddenSupported != null, "Not found");
+            if (mHiddenSupported != null)
+            {
+                AssertEqual("IsHiddenSmugglerSupportedBay('smuggler_bay') == true", true, (bool)mHiddenSupported.Invoke(null, new object[] { "smuggler_bay" }));
+                AssertEqual("IsHiddenSmugglerSupportedBay('smuggler_bay_mod') == true", true, (bool)mHiddenSupported.Invoke(null, new object[] { "smuggler_bay_mod" }));
+                AssertEqual("IsHiddenSmugglerSupportedBay('be_multi_storage') == true", true, (bool)mHiddenSupported.Invoke(null, new object[] { "be_multi_storage" }));
+                AssertEqual("IsHiddenSmugglerSupportedBay('be_compact_smuggler_bay') == true", true, (bool)mHiddenSupported.Invoke(null, new object[] { "be_compact_smuggler_bay" }));
+                AssertEqual("IsHiddenSmugglerSupportedBay('be_xuxu_mini_storage') == false", false, (bool)mHiddenSupported.Invoke(null, new object[] { "be_xuxu_mini_storage" }));
+                AssertEqual("IsHiddenSmugglerSupportedBay('storage_bay') == false", false, (bool)mHiddenSupported.Invoke(null, new object[] { "storage_bay" }));
+            }
+
+            AssertTrue("Locate AreCompatibleBayTypes", mCompatTypes != null, "Not found");
+            if (mCompatTypes != null)
+            {
+                AssertEqual("AreCompatibleBayTypes(smuggler_bay, smuggler_bay) == true", true, (bool)mCompatTypes.Invoke(null, new object[] { "smuggler_bay", "smuggler_bay" }));
+                AssertEqual("AreCompatibleBayTypes(smuggler_bay_mod, smuggler_bay_mod) == true", true, (bool)mCompatTypes.Invoke(null, new object[] { "smuggler_bay_mod", "smuggler_bay_mod" }));
+                AssertEqual("AreCompatibleBayTypes(smuggler_bay, smuggler_bay_mod) == false", false, (bool)mCompatTypes.Invoke(null, new object[] { "smuggler_bay", "smuggler_bay_mod" }));
+                AssertEqual("AreCompatibleBayTypes(smuggler_bay_mod, smuggler_bay) == false", false, (bool)mCompatTypes.Invoke(null, new object[] { "smuggler_bay_mod", "smuggler_bay" }));
+                AssertEqual("AreCompatibleBayTypes(smuggler_bay_mod, be_multi_storage) == false", false, (bool)mCompatTypes.Invoke(null, new object[] { "smuggler_bay_mod", "be_multi_storage" }));
+                AssertEqual("AreCompatibleBayTypes(smuggler_bay_mini, smuggler_bay) == false", false, (bool)mCompatTypes.Invoke(null, new object[] { "smuggler_bay_mini", "smuggler_bay" }));
+                AssertEqual("AreCompatibleBayTypes(be_multi_storage, be_compact_smuggler_bay) == true", true, (bool)mCompatTypes.Invoke(null, new object[] { "be_multi_storage", "be_compact_smuggler_bay" }));
+                AssertEqual("AreCompatibleBayTypes(be_compact_smuggler_bay, be_multi_storage) == true", true, (bool)mCompatTypes.Invoke(null, new object[] { "be_compact_smuggler_bay", "be_multi_storage" }));
+                AssertEqual("AreCompatibleBayTypes(be_xuxu_mini_storage, be_xuxu_mini_storage) == true", true, (bool)mCompatTypes.Invoke(null, new object[] { "be_xuxu_mini_storage", "be_xuxu_mini_storage" }));
+                AssertEqual("AreCompatibleBayTypes(be_xuxu_mini_storage, be_multi_storage) == false", false, (bool)mCompatTypes.Invoke(null, new object[] { "be_xuxu_mini_storage", "be_multi_storage" }));
+                AssertEqual("AreCompatibleBayTypes(be_xuxu_mini_storage, be_compact_smuggler_bay) == false", false, (bool)mCompatTypes.Invoke(null, new object[] { "be_xuxu_mini_storage", "be_compact_smuggler_bay" }));
+                AssertEqual("AreCompatibleBayTypes(storage_bay, storage_bay_large) == false", false, (bool)mCompatTypes.Invoke(null, new object[] { "storage_bay", "storage_bay_large" }));
+                AssertEqual("AreCompatibleBayTypes(smuggler_bay, be_compact_smuggler_bay) == false", false, (bool)mCompatTypes.Invoke(null, new object[] { "smuggler_bay", "be_compact_smuggler_bay" }));
+            }
+
+            AssertTrue("Locate GetUnlockedTabDimensions", mUnlockedDims != null, "Not found");
+            if (mUnlockedDims != null)
+            {
+                object[] d1 = new object[] { "be_compact_smuggler_bay", 1, 0, 0 };
+                mUnlockedDims.Invoke(null, d1);
+                AssertEqual("GetUnlockedTabDimensions(be_compact_smuggler_bay, tier 1) == 12x12", "12x12", d1[2] + "x" + d1[3]);
+
+                object[] d2 = new object[] { "be_multi_storage", 2, 0, 0 };
+                mUnlockedDims.Invoke(null, d2);
+                AssertEqual("GetUnlockedTabDimensions(be_multi_storage, tier 2) == 30x20", "30x20", d2[2] + "x" + d2[3]);
+            }
 
             IList bays = (IList)data["supportedBays"];
             for (int i = 0; i < bays.Count; i++)
@@ -233,6 +276,15 @@ namespace BayMergerTests
                 AssertEqual("BuildSecondHalfOnlyShape(storage_bay_large) row 9 locked", '1', sbSecond[9 * 17 + 16]);
                 AssertEqual("BuildSecondHalfOnlyShape(storage_bay_large) row 10 open", '0', sbSecond[10 * 17]);
                 AssertEqual("BuildSecondHalfOnlyShape(storage_bay_large) row 19 open", '0', sbSecond[19 * 17 + 16]);
+
+                // be_xuxu_mini_storage: 12x20 inside 24x20
+                string xuxuHalf = (string)mShape.Invoke(null, new object[] { 12, 20, 24, 20 });
+                string xuxuSecond = (string)mSecondHalf.Invoke(null, new object[] { 12, 20, 24, 20 });
+                AssertEqual("BuildHalfLockedShape(be_xuxu_mini_storage) length", 24 * 20, xuxuHalf.Length);
+                AssertEqual("BuildHalfLockedShape(be_xuxu_mini_storage) cell (11,19) open", '0', xuxuHalf[19 * 24 + 11]);
+                AssertEqual("BuildHalfLockedShape(be_xuxu_mini_storage) cell (12,0) locked", '1', xuxuHalf[12]);
+                AssertEqual("BuildSecondHalfOnlyShape(be_xuxu_mini_storage) cell (11,19) locked", '1', xuxuSecond[19 * 24 + 11]);
+                AssertEqual("BuildSecondHalfOnlyShape(be_xuxu_mini_storage) cell (12,0) open", '0', xuxuSecond[12]);
             }
         }
 
@@ -541,7 +593,7 @@ namespace BayMergerTests
                     );
                 }
 
-                // #9: AddTabs saves/restores window scale; HookMachineBaySpriteCallbacks preserves existing delegates via Combine
+                // #9: AddTabs saves/restores window scale & preserves GameInventory.identifier ("smuggler_bay" for BrewingExpansion hidden bays)
                 MethodDefinition mAddTabs = FindMethod(coreType, "AddTabs");
                 if (mAddTabs != null)
                 {
@@ -550,6 +602,69 @@ namespace BayMergerTests
                         "[REGRESSION #9] AddTabs saves and restores PixelWindow localScale (ContainerWindowScale compat)",
                         ContainsCall(calls, "BayMergeCore::SaveAndResetWindowScale(") && ContainsCall(calls, "BayMergeCore::RestoreWindowScale("),
                         "Missing window scale save/restore in AddTabs"
+                    );
+                    List<string> addLits = CollectAllStringLiterals(mAddTabs);
+                    AssertTrue(
+                        "[REGRESSION #11] AddTabs preserves GameInventory::identifier ('smuggler_bay') for BrewingExpansion hidden bays",
+                        ContainsFieldWrite(mAddTabs, "GameInventory::identifier") && addLits.Contains("smuggler_bay"),
+                        "AddTabs must copy/set GameInventory::identifier = 'smuggler_bay' so expanded hidden bays evade Security raids!"
+                    );
+                }
+
+                MethodDefinition mApplyShapes = FindMethod(coreType, "ApplyPageShapes");
+                if (mApplyShapes != null)
+                {
+                    List<string> shapeLits = CollectAllStringLiterals(mApplyShapes);
+                    AssertTrue(
+                        "[REGRESSION #11] ApplyPageShapes self-heals GameInventory::identifier ('smuggler_bay') on hidden bays",
+                        ContainsFieldWrite(mApplyShapes, "GameInventory::identifier") && shapeLits.Contains("smuggler_bay"),
+                        "ApplyPageShapes must ensure GameInventory::identifier == 'smuggler_bay' on hidden bays"
+                    );
+                }
+
+                MethodDefinition mGetKitTabs = FindMethod(coreType, "GetKitTabs");
+                if (mGetKitTabs != null)
+                {
+                    List<string> kitLits = CollectAllStringLiterals(mGetKitTabs);
+                    AssertTrue(
+                        "[REGRESSION #11] GetKitTabs supports smuggler_bay, smuggler_bay_mod, and BrewingExpansion storage bays",
+                        kitLits.Contains("smuggler_bay")
+                            && kitLits.Contains("smuggler_bay_mod")
+                            && kitLits.Contains("be_xuxu_mini_storage")
+                            && kitLits.Contains("be_multi_storage")
+                            && kitLits.Contains("be_compact_smuggler_bay"),
+                        "Missing smuggler_bay / smuggler_bay_mod or BrewingExpansion storage bay identifier in GetKitTabs"
+                    );
+                }
+
+                MethodDefinition mUpgradeSmuggler = FindMethod(coreType, "UpgradeSmugglerBayToModified");
+                AssertTrue("BayMergeCore.UpgradeSmugglerBayToModified exists", mUpgradeSmuggler != null, "Not found");
+                if (mUpgradeSmuggler != null)
+                {
+                    List<string> upgCalls = CollectAllCallTargets(mUpgradeSmuggler, coreType);
+                    AssertTrue(
+                        "[REGRESSION #13] UpgradeSmugglerBayToModified expands all tabs & 2-in-1 tiers onto smuggler_bay_mod at 8x8 / 16x8",
+                        ContainsCall(upgCalls, "BayMergeCore::AddTabs(")
+                            && ContainsCall(upgCalls, "BayMergeCore::SetPageTiers(")
+                            && ContainsCall(upgCalls, "BayMergeCore::ApplyPageShapes(")
+                            && ContainsCall(upgCalls, "BayMergeCore::SetExtraTabsTag("),
+                        "UpgradeSmugglerBayToModified must preserve tabs, page tiers, shapes, and extraTabs tag on barter upgrade!"
+                    );
+                }
+
+                MethodDefinition mBlockInsert = FindMethod(coreType, "ShouldBlockInsertingBayIntoContainer");
+                AssertTrue("[REGRESSION #14] BayMergeCore.ShouldBlockInsertingBayIntoContainer exists (prevents swallowing mergeable bays)", mBlockInsert != null, "Not found");
+
+                MethodDefinition mIsInTrash = FindMethod(coreType, "IsInTrash");
+                AssertTrue("BayMergeCore.IsInTrash exists", mIsInTrash != null, "Not found");
+                if (mIsInTrash != null)
+                {
+                    List<string> trashCalls = CollectAllCallTargets(mIsInTrash, coreType);
+                    AssertTrue(
+                        "[REGRESSION #15] IsInTrash allows bays stored inside trashcanInvElement to use 2-in-1 and merge",
+                        !ContainsCall(trashCalls, "EmporiumEntry::get_trashcanInvElement()")
+                            && !ContainsCall(trashCalls, "EmporiumEntry::get_trashInvElement()"),
+                        "IsInTrash must not block bays placed inside the shop Trashcan (smuggler_bay_mod lives permanently in Trashcan via IsNeverCleared)"
                     );
                 }
                 MethodDefinition mHookSprite = FindMethod(coreType, "HookMachineBaySpriteCallbacks");
@@ -577,6 +692,13 @@ namespace BayMergerTests
                         "[REGRESSION #7] ExecuteMerge preserves higher stolen heat when merging two stolen bays",
                         ContainsCall(calls, "StolenHelper::GetFoundChance(GameItem)") && ContainsCall(calls, "StolenHelper::SetHeat(GameItem,System.Int32)"),
                         "Missing stolen heat preservation in ExecuteMerge"
+                    );
+                    AssertTrue(
+                        "[REGRESSION #12] ExecuteMerge atomically rolls back items and added tabs on cross-size overflow",
+                        ContainsCall(calls, "BayMergeCore::RollbackPageMergeTransfers(")
+                            && ContainsCall(calls, "BayMergeCore::RollbackTargetBayAddedTabs(")
+                            && ContainsCall(calls, "GenericConfirmationUIManager::OpenPanelSingleButton("),
+                        "ExecuteMerge must roll back transfers & added tabs and show single-button notice when target bay overflows"
                     );
                 }
             }
@@ -617,6 +739,25 @@ namespace BayMergerTests
                     "[REGRESSION #10] Expand.Prefix calls AddTabs before persisting STORAGE_EXPANSION_TABS_INT",
                     addIdx >= 0 && setTagIdx > addIdx,
                     "Expected AddTabs (IL idx=" + addIdx + ") before SetExtraTabsTag (IL idx=" + setTagIdx + ")"
+                );
+                List<string> expandCalls = CollectAllCallTargets(mExpandPrefix, expandPatch);
+                AssertTrue(
+                    "[REGRESSION #11] Expand.Prefix checks IsSupportedBay so unsupported third-party bays fall through to vanilla Expand",
+                    ContainsCall(expandCalls, "BayMergeCore::IsSupportedBay(System.String)"),
+                    "Expand.Prefix must check IsSupportedBay and return true for unsupported bays"
+                );
+            }
+
+            TypeDefinition canExpandPatch = modAsm.MainModule.GetType("BayMerger.Patch_StorageExpansionHelper_CanExpand");
+            MethodDefinition mCanExpandPrefix = FindMethod(canExpandPatch, "Prefix");
+            AssertTrue("Patch_StorageExpansionHelper_CanExpand.Prefix exists", mCanExpandPrefix != null, "Not found");
+            if (mCanExpandPrefix != null)
+            {
+                List<string> canExpandCalls = CollectAllCallTargets(mCanExpandPrefix, canExpandPatch);
+                AssertTrue(
+                    "[REGRESSION #11] CanExpand.Prefix checks IsSupportedBay so unsupported third-party bays fall through to vanilla CanExpand",
+                    ContainsCall(canExpandCalls, "BayMergeCore::IsSupportedBay(System.String)"),
+                    "CanExpand.Prefix must check IsSupportedBay and return true for unsupported bays"
                 );
             }
         }

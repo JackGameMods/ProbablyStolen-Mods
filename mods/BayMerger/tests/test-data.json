@@ -9,7 +9,10 @@
     "btn_merge_tabs",
     "btn_merge_tabs_desc",
     "confirm_page_merge_body",
-    "confirm_page_merge_yes"
+    "confirm_page_merge_yes",
+    "confirm_merge_cross_body",
+    "merge_overflow_body",
+    "merge_overflow_ok"
   ],
   "supportedBays": [
     { "id": "storage_bay", "supported": true, "width": 10, "height": 10, "canExpand2in1": true, "expW": 20, "expH": 10, "offsetX": 10, "offsetY": 0 },
@@ -19,15 +22,25 @@
     { "id": "hypertech_bay", "supported": true, "width": 16, "height": 30, "canExpand2in1": false, "expW": 0, "expH": 0, "offsetX": 0, "offsetY": 0 },
     { "id": "machine_bay", "supported": true, "width": 6, "height": 8, "canExpand2in1": true, "expW": 12, "expH": 8, "offsetX": 6, "offsetY": 0 },
     { "id": "machine_bay_ext", "supported": true, "width": 11, "height": 14, "canExpand2in1": true, "expW": 22, "expH": 14, "offsetX": 11, "offsetY": 0 },
-    { "id": "smuggler_bay", "supported": false, "width": 0, "height": 0, "canExpand2in1": false, "expW": 0, "expH": 0, "offsetX": 0, "offsetY": 0 },
+    { "id": "smuggler_bay", "supported": true, "width": 5, "height": 5, "canExpand2in1": true, "expW": 10, "expH": 5, "offsetX": 5, "offsetY": 0 },
+    { "id": "smuggler_bay_mod", "supported": true, "width": 8, "height": 8, "canExpand2in1": true, "expW": 16, "expH": 8, "offsetX": 8, "offsetY": 0 },
+    { "id": "be_xuxu_mini_storage", "supported": true, "width": 12, "height": 20, "canExpand2in1": true, "expW": 24, "expH": 20, "offsetX": 12, "offsetY": 0 },
+    { "id": "be_multi_storage", "supported": true, "width": 15, "height": 20, "canExpand2in1": true, "expW": 30, "expH": 20, "offsetX": 15, "offsetY": 0 },
+    { "id": "be_compact_smuggler_bay", "supported": true, "width": 12, "height": 12, "canExpand2in1": true, "expW": 24, "expH": 12, "offsetX": 12, "offsetY": 0 },
+    { "id": "smuggler_bay_mini", "supported": false, "width": 0, "height": 0, "canExpand2in1": false, "expW": 0, "expH": 0, "offsetX": 0, "offsetY": 0 },
+    { "id": "be_sakura_bag", "supported": false, "width": 0, "height": 0, "canExpand2in1": false, "expW": 0, "expH": 0, "offsetX": 0, "offsetY": 0 },
     { "id": "backpack_large", "supported": false, "width": 0, "height": 0, "canExpand2in1": false, "expW": 0, "expH": 0, "offsetX": 0, "offsetY": 0 }
   ],
   "expectedHarmonyPatches": [
+    { "patchClass": "BayMerger.Patch_GameItem_MayHaveValidInventorySlot", "targetType": "GameItem", "targetMethod": "MayHaveValidInventorySlot" },
+    { "patchClass": "BayMerger.Patch_GameGridInventory_MayHaveValidInventorySlot", "targetType": "GameGridInventory", "targetMethod": "MayHaveValidInventorySlot" },
+    { "patchClass": "BayMerger.Patch_ExchangeBarter_TryAccept", "targetType": "ExchangeBarter", "targetMethod": "TryAccept" },
     { "patchClass": "BayMerger.Patch_GameItem_MayTarget", "targetType": "GameItem", "targetMethod": "MayTarget" },
     { "patchClass": "BayMerger.Patch_GameItem_CanTarget", "targetType": "GameItem", "targetMethod": "CanTarget" },
     { "patchClass": "BayMerger.Patch_GameItem_Target", "targetType": "GameItem", "targetMethod": "Target" },
     { "patchClass": "BayMerger.Patch_PixelWindow_RestoreOwnersContentTabs", "targetType": "PixelWindow", "targetMethod": "RestoreOwnersContentTabs" },
     { "patchClass": "BayMerger.Patch_StorageExpansionHelper_InitTabNames", "targetType": "StorageExpansionHelper", "targetMethod": "InitTabNames" },
+    { "patchClass": "BayMerger.Patch_StorageExpansionHelper_GetKitTabs", "targetType": "StorageExpansionHelper", "targetMethod": "GetKitTabs" },
     { "patchClass": "BayMerger.Patch_StorageExpansionHelper_CanExpand", "targetType": "StorageExpansionHelper", "targetMethod": "CanExpand" },
     { "patchClass": "BayMerger.Patch_StorageExpansionHelper_Expand", "targetType": "StorageExpansionHelper", "targetMethod": "Expand" },
     { "patchClass": "BayMerger.Patch_StorageExpansionHelper_RestoreTabs", "targetType": "StorageExpansionHelper", "targetMethod": "RestoreTabs" },
