@@ -905,6 +905,7 @@ namespace BuyerDemandGrid
         public bool IsExcluded;
         public bool IsLocked;
         public bool IsInsideSellableContainer;
+        public bool IsInsideRetailPackage;
         public bool InShowcase;
         public bool InSmuggler;
         public string SourceLabel;
@@ -3640,6 +3641,7 @@ namespace BuyerDemandGrid
 
                 int heat = it.IsStolen ? StolenHelper.GetFoundChance(it.Item) : 0;
                 int cLvl = it.IsContraband ? ContrabandHelper.GetContrabandLevelInInt(it.Item) : 0;
+                string pkgSprite = IsRetailPackageContainer(it.Item) ? (it.Item.spritePath ?? "") : "";
                 // Include SourceLabel and MarketEventMod so Showcase/Smuggler items never silently merge with normal storage
                 string key = (it.OnCounter ? "1|" : "0|")
                     + (it.Item.identifier ?? "")
@@ -3652,6 +3654,7 @@ namespace BuyerDemandGrid
                     + "|" + (it.WillBeExposed ? "X" : "O")
                     + "|" + (it.IsRepRisk ? "D" : "S")
                     + "|" + (it.LabelSignature ?? "")
+                    + "|" + pkgSprite
                     + "|" + (it.SourceLabel ?? "");
 
                 DemandItemGroup grp;
@@ -4792,9 +4795,19 @@ namespace BuyerDemandGrid
                         invCache[parentInv] = invInfo;
                     }
                     if (invInfo.IsExcluded || invInfo.IsLocked || invInfo.IsInsideSellableContainer) continue;
+                    if (invInfo.IsInsideRetailPackage)
+                    {
+                        bool explicitIdWanted = !string.IsNullOrEmpty(item.identifier)
+                            && client.clientBuyingIdList != null
+                            && client.clientBuyingIdList.Contains(item.identifier);
+                        if (!explicitIdWanted) continue;
+                    }
                     if (!item.MayRemove() || parentInv.IsRemoveLocked()) continue;
                     if (invInfo.InShowcase && !ModEntry.IncludeShowcase) continue;
                     if (invInfo.InSmuggler && !ModEntry.IncludeSmuggler) continue;
+
+                    // Never offer to sell an occupied Storage Bay or Machine (e.g. an active Fridge holding beer or a battery)
+                    if ((IsStorageBayContainer(item) || IsMachineContainer(item)) && HasAnyChildItems(item)) continue;
                 }
                 else
                 {
@@ -4877,10 +4890,16 @@ namespace BuyerDemandGrid
 
         private static bool IsRetailPackageContainer(GameItem container)
         {
-            if (container == null || string.IsNullOrEmpty(container.identifier)) return false;
+            if (container == null) return false;
+            if (container.IsTag("PRE_CONTAINER_TAG") || container.IsTag("STORABLE_PACKAGE_TAG"))
+                return true;
             string id = container.identifier;
-            return id.IndexOf("beer_case", StringComparison.OrdinalIgnoreCase) >= 0
+            if (string.IsNullOrEmpty(id)) return false;
+            return id.IndexOf("beerCase", StringComparison.OrdinalIgnoreCase) >= 0
+                || id.IndexOf("beer_case", StringComparison.OrdinalIgnoreCase) >= 0
                 || id.IndexOf("water_tablet_container", StringComparison.OrdinalIgnoreCase) >= 0
+                || id.IndexOf("nutrient_tablet_container", StringComparison.OrdinalIgnoreCase) >= 0
+                || id.IndexOf("water_test_container", StringComparison.OrdinalIgnoreCase) >= 0
                 || id.IndexOf("water_test_kit", StringComparison.OrdinalIgnoreCase) >= 0
                 || id.IndexOf("seed_packet", StringComparison.OrdinalIgnoreCase) >= 0
                 || id.IndexOf("pill_bottle", StringComparison.OrdinalIgnoreCase) >= 0
@@ -4897,27 +4916,28 @@ namespace BuyerDemandGrid
             c.IsLocked = IsInsideLockedContainer(sampleItem);
             if (c.IsLocked) return c;
 
-            // Do not split intact retail multi-packs / dispenser containers (Beer Case, Water Tablet Bottle,
+            // Do not split intact retail multi-packs / dispenser containers (Beer Case "beerCase", Water Tablet Bottle,
             // Water Test Kit, Seed Packet, Pill Bottle, etc.) — even when Variety (多樣化) already rejected
-            // a duplicate outer container!
+            // a duplicate outer container! Never treat Storage Bays or Machines (e.g. Fridge, Wine Rack) as outer packages.
             try
             {
                 GameItem directContainer = inv.GetParentItem();
                 if (directContainer != null
                     && !IsStorageBayContainer(directContainer)
+                    && !IsMachineContainer(directContainer)
                     && !ContrabandHelper.IsSmugglerBay(directContainer)
                     && directContainer.parentInventory != null
                     && !GeneralHelper.IsItemLocked(directContainer))
                 {
-                    if (IsRetailPackageContainer(directContainer))
-                    {
-                        c.IsInsideSellableContainer = true;
-                        return c;
-                    }
                     if (client != null && (client.IsClientBuyingThisItem(directContainer)
                         || (client.isRequireVariety && client.IsItemInVarietyList(directContainer))))
                     {
                         c.IsInsideSellableContainer = true;
+                        return c;
+                    }
+                    if (IsRetailPackageContainer(directContainer))
+                    {
+                        c.IsInsideRetailPackage = true;
                         return c;
                     }
                 }
@@ -5266,6 +5286,30 @@ namespace BuyerDemandGrid
 
                 int totalMarketMod = clientExtraMarketPct + GetItemCounterExtraMarketMod(item);
                 long val = item.GetCurrentValue(acceptRetailMarkup, true, true, acceptRetailMarkup, totalMarketMod);
+
+                // Off-counter containers (e.g. Beer Case full of Red Beer) do not yet have client counter features
+                // stamped on them, so GameItem.GetInheritableClientMarketMod() returns 0 inside GetCurrentChildValue.
+                // Propagate clientExtraMarketPct & child counter markups to unlocked child items before finalFactor!
+                if (item.contentWindow != null && !item.IsTag("IGNORE_CHILD_VALUE") && !LockHelper.IsCurrentlyLocked(item))
+                {
+                    List<GameItem> children = item.FindAllChildItems();
+                    if (children != null && children.Count > 0)
+                    {
+                        for (int i = 0; i < children.Count; i++)
+                        {
+                            GameItem child = children[i];
+                            if (child == null || child == item || child.IsTag("ITEM_BEHIND_LOCK_TAG")) continue;
+                            int childExtra = clientExtraMarketPct + GetItemCounterExtraMarketMod(child);
+                            if (childExtra != 0)
+                            {
+                                long cWith = child.GetCurrentValue(acceptRetailMarkup, false, true, acceptRetailMarkup, childExtra);
+                                long cBase = child.GetCurrentValue(acceptRetailMarkup, false, true, acceptRetailMarkup, 0);
+                                val += (cWith - cBase);
+                            }
+                        }
+                    }
+                }
+
                 if (Math.Abs(finalFactor - 1.0) > 0.0001)
                 {
                     val = (long)Math.Round(val * finalFactor);
@@ -5323,6 +5367,61 @@ namespace BuyerDemandGrid
             return total;
         }
 
+        private static readonly List<GraphNodeStorage> _sharedPanelStorages = new List<GraphNodeStorage>(8);
+
+        private static bool TryGetMachineryPanelRole(GameItem parentItem, GameInventory inv, out string role)
+        {
+            role = null;
+            if (parentItem == null || inv == null || parentItem.contentWindow == null) return false;
+            MachineryPanelRow row = parentItem.contentWindow.childElement as MachineryPanelRow;
+            if (row == null || row.Panels == null) return false;
+
+            IReadOnlyList<MachineryPanel> panels = row.Panels;
+            for (int i = 0; i < panels.Count; i++)
+            {
+                MachineryPanel p = panels[i];
+                if (p == null) continue;
+                _sharedPanelStorages.Clear();
+                p.CollectStorage(_sharedPanelStorages);
+                for (int j = 0; j < _sharedPanelStorages.Count; j++)
+                {
+                    if (_sharedPanelStorages[j] == inv)
+                    {
+                        _sharedPanelStorages.Clear();
+                        role = p.role ?? "";
+                        return true;
+                    }
+                }
+            }
+            _sharedPanelStorages.Clear();
+            return false;
+        }
+
+        internal static bool IsExcludedMachineryPanelRole(string role)
+        {
+            if (string.IsNullOrEmpty(role)) return false;
+            string r = role.ToLowerInvariant();
+            // Exclude installed modules, power/note sockets, and queued processing inputs / live pens,
+            // while preserving sellable storage & output zones ("chill", "freeze", "wine", "output", "storage", "distillate", "butcher").
+            return r == "module"
+                || r == "modules"
+                || r == "power"
+                || r == "note"
+                || r == "input"
+                || r == "input_disk"
+                || r == "ingredients"
+                || r == "seed"
+                || r == "filters"
+                || r == "chip"
+                || r == "bottles"
+                || r == "yeast"
+                || r == "batteries"
+                || r == "dispenser"
+                || r == "tank"
+                || r == "cage"
+                || r == "plate";
+        }
+
         private static bool IsExcludedInventory(GameItem item, GameInventory inv, EmporiumEntry entry)
         {
             if (inv == null || entry == null) return true;
@@ -5341,17 +5440,30 @@ namespace BuyerDemandGrid
             // Exclude single-slot machine sockets (batteries, filters, fuel, seeds, inputs)
             if (inv is GameSlotInventory) return true;
 
-            // Exclude installed machine module bays ONLY on actual machinery items
-            // (MachineHelper.IsModuleBay checks GetBodyStorage(parent, 1), which false-positives on Tab 2 of expanded Storage Bays!)
+            // Check exact MachineryPanel.role first!
+            // MachineHelper.IsModuleBay(inv) naively checks GetBodyStorage(parent, 1) == inv, which false-positives on:
+            //   - Fridge Chill Zone ("chill" at index 1, after "power" at index 0) -> hid Beer Cases & drinks in Fridge!
+            //   - Bottle Printer / Box Dispenser / Meat Culture / Vacuum Robot ("output"/"storage" at index 1)
+            //   - Expanded multi-tab Storage Bays (Tab 2 at index 1)
             try
             {
                 GameItem parentMachine = inv.GetParentItem();
-                if (parentMachine != null
-                    && (parentMachine.IsTag(MachineryHelper.MACHINERY_TAG) || parentMachine.IsTag(MachineHelper.STANDARD_MACHINE_TAG))
-                    && !IsStorageBayContainer(parentMachine)
-                    && MachineHelper.IsModuleBay(inv))
+                if (parentMachine != null && !IsStorageBayContainer(parentMachine))
                 {
-                    return true;
+                    string panelRole;
+                    if (TryGetMachineryPanelRole(parentMachine, inv, out panelRole))
+                    {
+                        if (IsExcludedMachineryPanelRole(panelRole))
+                        {
+                            return true;
+                        }
+                    }
+                    else if ((parentMachine.IsTag(MachineryHelper.MACHINERY_TAG) || parentMachine.IsTag(MachineHelper.STANDARD_MACHINE_TAG))
+                        && !parentMachine.IsTag("FRIDGE_TAG")
+                        && MachineHelper.IsModuleBay(inv))
+                    {
+                        return true;
+                    }
                 }
             }
             catch { }
@@ -5385,12 +5497,44 @@ namespace BuyerDemandGrid
 
         private static bool IsStorageBayContainer(GameItem gi)
         {
-            if (gi == null || string.IsNullOrEmpty(gi.identifier)) return false;
+            if (gi == null) return false;
+            if (gi.IsGameItemType("STORAGE") || gi.IsTag("SYSTEM_TAG")) return true;
+            if (string.IsNullOrEmpty(gi.identifier)) return false;
             string id = gi.identifier.ToLowerInvariant();
             return id.IndexOf("storage_bay", StringComparison.Ordinal) >= 0
                 || id.IndexOf("smuggler_bay", StringComparison.Ordinal) >= 0
                 || id.IndexOf("hypertech_bay", StringComparison.Ordinal) >= 0
-                || id.IndexOf("machine_bay", StringComparison.Ordinal) >= 0;
+                || id.IndexOf("machine_bay", StringComparison.Ordinal) >= 0
+                || id.IndexOf("mini_storage", StringComparison.Ordinal) >= 0
+                || id.IndexOf("multi_storage", StringComparison.Ordinal) >= 0;
+        }
+
+        private static bool IsMachineContainer(GameItem gi)
+        {
+            if (gi == null) return false;
+            return gi.IsGameItemType("MACHINE")
+                || gi.IsTag(MachineryHelper.MACHINERY_TAG)
+                || gi.IsTag(MachineHelper.STANDARD_MACHINE_TAG)
+                || gi.IsTag("FRIDGE_TAG");
+        }
+
+        private static bool HasAnyChildItems(GameItem item)
+        {
+            if (item == null || item.contentWindow == null) return false;
+            try
+            {
+                List<GameItem> children = item.FindAllChildItems();
+                if (children != null)
+                {
+                    for (int i = 0; i < children.Count; i++)
+                    {
+                        GameItem child = children[i];
+                        if (child != null && child != item) return true;
+                    }
+                }
+            }
+            catch { }
+            return false;
         }
 
         private static List<GameItem> FindAncestorContainers(GameItem item)

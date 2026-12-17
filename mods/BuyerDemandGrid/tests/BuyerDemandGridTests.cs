@@ -323,6 +323,61 @@ namespace BuyerDemandGridTests
                 "Update() must guard EmporiumEntry.Instance and RenderHandler.current/tempRoot BEFORE accessing lazy PlayerStore.Instance to prevent main-menu NRE spam."
             );
 
+            // ------------------------------------------------------------------
+            // T20: Bug Fix — Fridge Chill/Freeze Zones & MachineryPanel.role detection
+            // (MachineHelper.IsModuleBay false-positived on Fridge Chill Zone at index 1!)
+            // ------------------------------------------------------------------
+            MethodInfo isExcludedRole = _controllerType.GetMethod("IsExcludedMachineryPanelRole", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+            bool rolesOk = isExcludedRole != null
+                && !(bool)isExcludedRole.Invoke(null, new object[] { "chill" })
+                && !(bool)isExcludedRole.Invoke(null, new object[] { "freeze" })
+                && !(bool)isExcludedRole.Invoke(null, new object[] { "wine" })
+                && !(bool)isExcludedRole.Invoke(null, new object[] { "output" })
+                && !(bool)isExcludedRole.Invoke(null, new object[] { "storage" })
+                && !(bool)isExcludedRole.Invoke(null, new object[] { "distillate" })
+                && !(bool)isExcludedRole.Invoke(null, new object[] { "butcher" })
+                && (bool)isExcludedRole.Invoke(null, new object[] { "module" })
+                && (bool)isExcludedRole.Invoke(null, new object[] { "modules" })
+                && (bool)isExcludedRole.Invoke(null, new object[] { "power" })
+                && (bool)isExcludedRole.Invoke(null, new object[] { "input" })
+                && (bool)isExcludedRole.Invoke(null, new object[] { "ingredients" })
+                && (bool)isExcludedRole.Invoke(null, new object[] { "seed" })
+                && (bool)isExcludedRole.Invoke(null, new object[] { "filters" })
+                && (bool)isExcludedRole.Invoke(null, new object[] { "bottles" })
+                && (bool)isExcludedRole.Invoke(null, new object[] { "yeast" })
+                && (bool)isExcludedRole.Invoke(null, new object[] { "batteries" });
+            Assert(
+                rolesOk && _srcText.Contains("TryGetMachineryPanelRole("),
+                "T20_FridgeChillAndFreezeZonesNotExcludedAsModuleBay",
+                "MachineryPanel.role must allow 'chill', 'freeze', 'wine', 'output', 'storage' while excluding 'module', 'input', 'ingredients', etc."
+            );
+
+            // ------------------------------------------------------------------
+            // T21: Bug Fix — Beer Case ('beerCase') retail package ID & Fridge/Machine outer container guard
+            // ------------------------------------------------------------------
+            Assert(
+                _srcText.Contains("\"beerCase\"")
+                && _srcText.Contains("\"PRE_CONTAINER_TAG\"")
+                && _srcText.Contains("\"STORABLE_PACKAGE_TAG\"")
+                && _srcText.Contains("!IsMachineContainer(directContainer)")
+                && _srcText.Contains("\"FRIDGE_TAG\"")
+                && _srcText.Contains("\"mini_storage\"")
+                && _srcText.Contains("\"multi_storage\""),
+                "T21_BeerCaseIdAndMachineOuterContainerGuard",
+                "Must recognize vanilla camelCase 'beerCase' / PRE_CONTAINER_TAG and never hide items inside Machines (Fridge, Wine Rack) or modded Storage Bays."
+            );
+
+            // ------------------------------------------------------------------
+            // T22: Bug Fix — Protect occupied Machines/Bays from sale & propagate client market mods to Beer Case children
+            // ------------------------------------------------------------------
+            Assert(
+                _srcText.Contains("HasAnyChildItems(item)")
+                && _srcText.Contains("item.FindAllChildItems()")
+                && _srcText.Contains("val += (cWith - cBase);"),
+                "T22_ProtectOccupiedMachinesAndExactContainerChildPricing",
+                "Occupied machines/storage bays must not be offered for sale, and off-counter containers (e.g. Beer Case) must propagate clientExtraMarketPct to child items."
+            );
+
             Console.WriteLine(string.Format("\nSummary: {0} passed, {1} failed.", _passed, _failed));
             return _failed == 0 ? 0 : 1;
         }
