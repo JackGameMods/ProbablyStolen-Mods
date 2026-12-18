@@ -168,7 +168,7 @@ namespace BuyerDemandGrid
 
         public static bool IncludeSmuggler
         {
-            get { return _includeSmugglerEntry != null && _includeSmugglerEntry.Value; }
+            get { return _includeSmugglerEntry == null || _includeSmugglerEntry.Value; }
             set { if (_includeSmugglerEntry != null) { _includeSmugglerEntry.Set(value); SaveConfigSafe(); } }
         }
 
@@ -402,7 +402,7 @@ namespace BuyerDemandGrid
                 _includeShowcaseEntry = cfg.Define("include_showcase", false, sec,
                     delegate { return L("cfg_include_showcase", "包含展示櫃物品"); },
                     delegate { return L("cfg_include_showcase_desc", "是否將擺在展示櫃內的商品納入列表與自動上貨（預設關閉，避免誤賣展示品）。"); }, false);
-                _includeSmugglerEntry = cfg.Define("include_smuggler", false, sec,
+                _includeSmugglerEntry = cfg.Define("include_smuggler", true, sec,
                     delegate { return L("cfg_include_smuggler", "包含暗格與海報密室物品"); },
                     delegate { return L("cfg_include_smuggler_desc", "是否將暗格儲藏區與海報後方暗格的物品納入列表與自動上貨。"); }, false);
                 _includeStolenEntry = cfg.Define("include_stolen", false, sec,
@@ -4367,7 +4367,7 @@ namespace BuyerDemandGrid
             GameInventory target = null;
             if (_originMap.TryGetValue(item, out target))
             {
-                if (target != null && target != entry.backInvinvElement)
+                if (target != null && target != entry.backInvinvElement && !IsInventoryInsideDiscardedTrash(target, entry))
                 {
                     int rem = GraphUtils.TryAcceptAll(target, item, want);
                     if (rem < want || item.parentInventory == target)
@@ -4777,7 +4777,7 @@ namespace BuyerDemandGrid
             {
                 GameItem item = allOwned[i];
                 if (item == null || !seen.Add(item)) continue;
-                if (item.identifier == SALES_JUG_ID) continue;
+                if (item.identifier == SALES_JUG_ID || IsPermanentTrashStashContainer(item)) continue;
                 if (!GeneralHelper.IsItemOwned(item)) continue;
 
                 GameInventory parentInv = item.parentInventory;
@@ -5422,20 +5422,122 @@ namespace BuyerDemandGrid
                 || r == "plate";
         }
 
+        internal static bool IsPermanentTrashStashId(string itemId)
+        {
+            return itemId == "smuggler_bay_mod";
+        }
+
+        internal static bool IsPermanentTrashStashContainer(GameItem gi)
+        {
+            return gi != null && IsPermanentTrashStashId(gi.identifier);
+        }
+
+        internal static GameInventory GetLiveTrashcanGrid(EmporiumEntry entry)
+        {
+            if (entry == null) return null;
+            try
+            {
+                if (entry.trashcan != null && entry.trashcan.contentWindow != null)
+                {
+                    GameInventory live = entry.trashcan.contentWindow.child as GameInventory;
+                    if (live == null)
+                        live = entry.trashcan.contentWindow.childElement as GameInventory;
+                    if (live != null)
+                    {
+                        GameGridInventory liveGrid = live as GameGridInventory;
+                        if (liveGrid != null && entry.trashcanInvElement != liveGrid)
+                        {
+                            entry.trashcanInvElement = liveGrid;
+                        }
+                        return live;
+                    }
+                }
+            }
+            catch { }
+            return entry.trashcanInvElement;
+        }
+
+        internal static bool IsInventoryInsideDiscardedTrash(GameInventory inv, EmporiumEntry entry)
+        {
+            if (inv == null || entry == null) return true;
+
+            GameInventory liveTrash = GetLiveTrashcanGrid(entry);
+            if (inv == entry.trashInvElement) return true;
+            if (liveTrash != null && inv == liveTrash) return true;
+            if (entry.trashcanInvElement != null && inv == entry.trashcanInvElement) return true;
+
+            // BFS upward across GraphNodeWindow.parentItems, GameInventory.parent, and GraphNodeStorage.parents.
+            // Stop expanding upward past smuggler_bay_mod (which permanently lives inside the Trashcan via
+            // PlayerStore.IsNeverCleared), so merchandise inside smuggler_bay_mod is treated as active Smuggler
+            // stash rather than discarded trash, while normal boxes/items thrown into the Trashcan remain excluded.
+            Queue<GraphNodeStorage> queue = new Queue<GraphNodeStorage>();
+            HashSet<GraphNodeStorage> visited = new HashSet<GraphNodeStorage>();
+            queue.Enqueue(inv);
+            visited.Add(inv);
+
+            int guard = 0;
+            while (queue.Count > 0 && guard < 64)
+            {
+                guard++;
+                GraphNodeStorage node = queue.Dequeue();
+                if (node == null) continue;
+
+                if (node == entry.trashInvElement) return true;
+                if (liveTrash != null && node == liveTrash) return true;
+                if (entry.trashcanInvElement != null && node == entry.trashcanInvElement) return true;
+                if (entry.trashcan != null && node == entry.trashcan) return true;
+
+                GameItem gi = node as GameItem;
+                if (gi != null && IsPermanentTrashStashContainer(gi))
+                {
+                    // Shielded inside permanent upgraded Smuggler's Bay; do not walk further into Trashcan
+                    continue;
+                }
+
+                GraphNodeWindow gnw = node as GraphNodeWindow;
+                if (gnw != null && gnw.parentItems != null)
+                {
+                    for (int i = 0; i < gnw.parentItems.Count; i++)
+                    {
+                        GameItem pi = gnw.parentItems[i];
+                        if (pi != null && visited.Add(pi)) queue.Enqueue(pi);
+                    }
+                }
+
+                GameInventory ginv = node as GameInventory;
+                if (ginv != null && ginv.parent != null && visited.Add(ginv.parent))
+                {
+                    queue.Enqueue(ginv.parent);
+                }
+
+                if (node.parents != null)
+                {
+                    for (int i = 0; i < node.parents.Count; i++)
+                    {
+                        GraphNodeStorage p = node.parents[i];
+                        if (p != null && visited.Add(p)) queue.Enqueue(p);
+                    }
+                }
+            }
+
+            return false;
+        }
+
         private static bool IsExcludedInventory(GameItem item, GameInventory inv, EmporiumEntry entry)
         {
             if (inv == null || entry == null) return true;
 
             if (inv == entry.frontInvinvElement) return true;
-            if (inv == entry.trashcanInvElement || inv == entry.trashInvElement) return true;
             if (inv == entry.drainInvElement || inv == entry.docInvElement) return true;
             if (inv == entry.vendingMachineElement || inv == entry.vendingFountainElement) return true;
             if (inv == entry.afterhourInventory || inv == entry.responseInventory || inv == entry.responseInventoryClosable) return true;
             if (inv == entry.hirelingInv) return true;
 
-            // Exclude trashcan contents at any depth
-            if (entry.trashcanInvElement != null && GraphUtils.FindParentEquals(item, entry.trashcanInvElement)) return true;
-            if (entry.frontInvinvElement != null && GraphUtils.FindParentEquals(item, entry.frontInvinvElement)) return true;
+            // Exclude discarded trashcan contents at any depth (resolving live trashcan.contentWindow.child
+            // against clobbered trashcanInvElement, while exempting permanent smuggler_bay_mod interiors)
+            if (IsInventoryInsideDiscardedTrash(inv, entry)) return true;
+            if (entry.frontInvinvElement != null && (item != null ? GraphUtils.FindParentEquals(item, entry.frontInvinvElement) : GraphUtils.FindParentEquals(inv, entry.frontInvinvElement)))
+                return true;
 
             // Exclude single-slot machine sockets (batteries, filters, fuel, seeds, inputs)
             if (inv is GameSlotInventory) return true;
@@ -5765,6 +5867,7 @@ namespace BuyerDemandGrid
                 GameItem container = ancestors[i];
                 if (container != null && container.contentWindow != null)
                 {
+                    SelectContainerTabForItem(container, item);
                     PixelWindow win = container.contentWindow;
                     if (win.IsVisible())
                     {
@@ -5786,6 +5889,46 @@ namespace BuyerDemandGrid
                     return;
                 }
             }
+        }
+
+        private static void SelectContainerTabForItem(GameItem container, GameItem item)
+        {
+            if (container == null || item == null || container.contentWindow == null) return;
+            try
+            {
+                MachineryPanelRow row = container.contentWindow.childElement as MachineryPanelRow;
+                if (row == null || row.Panels == null) return;
+
+                IReadOnlyList<MachineryPanel> panels = row.Panels;
+                for (int p = 0; p < panels.Count; p++)
+                {
+                    MachineryPanel panel = panels[p];
+                    if (panel == null) continue;
+                    MachineryTabs tabs = panel.content as MachineryTabs;
+                    if (tabs == null) continue;
+
+                    int count = tabs.count;
+                    for (int t = 0; t < count; t++)
+                    {
+                        PixelElement page = tabs.GetPage(t);
+                        GameGridInventory grid = page as GameGridInventory;
+                        if (grid == null)
+                        {
+                            MachineryIntake intake = page as MachineryIntake;
+                            if (intake != null) grid = intake.content as GameGridInventory;
+                        }
+                        if (grid != null && (item.parentInventory == grid || GraphUtils.FindParentEquals(item, grid)))
+                        {
+                            if (tabs.selected != t)
+                            {
+                                tabs.Select(t, false);
+                            }
+                            return;
+                        }
+                    }
+                }
+            }
+            catch { }
         }
 
         private static readonly Dictionary<string, Sprite> _itemSpriteCache = new Dictionary<string, Sprite>(StringComparer.Ordinal);

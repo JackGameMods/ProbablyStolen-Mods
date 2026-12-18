@@ -378,6 +378,59 @@ namespace BuyerDemandGridTests
                 "Occupied machines/storage bays must not be offered for sale, and off-counter containers (e.g. Beer Case) must propagate clientExtraMarketPct to child items."
             );
 
+            // ------------------------------------------------------------------
+            // T23: Bug Fix — Live trashcan.contentWindow.child resolution (vs clobbered trashcanInvElement)
+            //      & permanent trash-resident smuggler_bay_mod stash exemption
+            // ------------------------------------------------------------------
+            MethodInfo isPermStashId = _controllerType.GetMethod("IsPermanentTrashStashId", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+            MethodInfo isPermStash = _controllerType.GetMethod("IsPermanentTrashStashContainer", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+            MethodInfo getLiveTrash = _controllerType.GetMethod("GetLiveTrashcanGrid", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+            MethodInfo isInvTrash = _controllerType.GetMethod("IsInventoryInsideDiscardedTrash", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+            bool trashMethodsOk = isPermStashId != null
+                && isPermStash != null
+                && getLiveTrash != null
+                && isInvTrash != null
+                && (bool)isPermStashId.Invoke(null, new object[] { "smuggler_bay_mod" })
+                && !(bool)isPermStashId.Invoke(null, new object[] { "smuggler_bay" })
+                && !(bool)isPermStashId.Invoke(null, new object[] { "storage_bay" })
+                && !(bool)isPermStashId.Invoke(null, new object[] { null });
+            Assert(
+                trashMethodsOk
+                && _srcText.Contains("entry.trashcan.contentWindow.child")
+                && _srcText.Contains("entry.trashcanInvElement = liveGrid")
+                && _srcText.Contains("IsPermanentTrashStashContainer(gi)")
+                && _srcText.Contains("IsPermanentTrashStashContainer(item)")
+                && _srcText.Contains("!IsInventoryInsideDiscardedTrash(target, entry)")
+                && !_srcText.Contains("GraphUtils.FindParentEquals(item, entry.trashcanInvElement)"),
+                "T23_LiveTrashcanResolutionAndSmugglerBayModStashExemption",
+                "Must resolve live trashcan.contentWindow.child (healing clobbered trashcanInvElement) while exempting merchandise inside permanent trash-resident smuggler_bay_mod."
+            );
+
+            // ------------------------------------------------------------------
+            // T24: UX / Multi-Tab Bay — Right-clicking an item auto-selects its MachineryTabs tab
+            // ------------------------------------------------------------------
+            MethodInfo selectTab = _controllerType.GetMethod("SelectContainerTabForItem", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+            Assert(
+                selectTab != null
+                && _srcText.Contains("SelectContainerTabForItem(container, item);")
+                && _srcText.Contains("tabs.Select(t, false);"),
+                "T24_RightClickOpenContainerAutoSelectsMatchingTab",
+                "OpenItemContainerWindow must auto-select the exact MachineryTabs page holding the right-clicked item."
+            );
+
+            // ------------------------------------------------------------------
+            // T25: UX Default — IncludeSmuggler defaults to true (risk is already gated by IncludeStolen / IncludeContraband)
+            // ------------------------------------------------------------------
+            Type modEntryType = _controllerType.Assembly.GetType("BuyerDemandGrid.ModEntry");
+            PropertyInfo incSmugProp = (modEntryType != null) ? modEntryType.GetProperty("IncludeSmuggler", BindingFlags.Public | BindingFlags.Static) : null;
+            Assert(
+                incSmugProp != null
+                && (bool)incSmugProp.GetValue(null, null)
+                && _srcText.Contains("cfg.Define(\"include_smuggler\", true,"),
+                "T25_IncludeSmugglerDefaultsToTrue",
+                "IncludeSmuggler must default to true so clean merchandise stored inside high-capacity Smuggler Bays is visible out of the box."
+            );
+
             Console.WriteLine(string.Format("\nSummary: {0} passed, {1} failed.", _passed, _failed));
             return _failed == 0 ? 0 : 1;
         }
