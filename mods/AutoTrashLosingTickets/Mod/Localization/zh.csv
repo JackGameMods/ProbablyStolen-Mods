@@ -10,3 +10,4 @@ config_quick_scratch,开启刮刮乐自动一键全刮
 config_quick_scratch_desc,打开刮刮乐时立即一次刮开全部 3 格（在刮刮乐界面也可随时按空格键或右键全刮）。
 config_auto_close_losing,未中奖刮刮乐自动关闭窗口
 config_auto_close_losing_desc,开启后，一键刮完若没中奖会自动关闭并丢入垃圾桶；有中奖则保持开启。
+notify_trash_full,垃圾桶已满，无法移入未中奖票券

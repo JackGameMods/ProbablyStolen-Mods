@@ -14,9 +14,11 @@ namespace AutoTrashLosingTickets
         private static ConfigEntry<bool> _destroyInsteadEntry;
         private static ConfigEntry<bool> _quickScratchOnOpenEntry;
         private static ConfigEntry<bool> _autoCloseLosingEntry;
-        private static GameItem _pendingScratcher;
+        private static readonly HashSet<GameItem> _pendingScratchers = new HashSet<GameItem>();
         private static GameItem _lastOpenScratcher;
         private static bool _wasScratcherUIOpen;
+        private static int _lastTrashFullNotifyFrame = -1;
+        private static float _lastTrashFullNotifyTime = -999f;
 
         public static bool TrashScratchers
         {
@@ -47,13 +49,34 @@ namespace AutoTrashLosingTickets
         {
             try
             {
+                string locale = LocHelper.GetCurrentLocaleCode();
+                if (!string.IsNullOrEmpty(locale))
+                {
+                    if (locale.StartsWith("zh-TW", StringComparison.OrdinalIgnoreCase)
+                        || locale.StartsWith("zh_TW", StringComparison.OrdinalIgnoreCase)
+                        || locale.StartsWith("zh-Hant", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+
                 List<LoadedMod> mods = ModLoader.Mods;
                 if (mods == null) return false;
                 for (int i = 0; i < mods.Count; i++)
                 {
                     LoadedMod m = mods[i];
-                    if (m != null && m.IsEnabled && m.Manifest != null && m.Manifest.ID == "seacucu.zh-tw")
-                        return true;
+                    if (m != null && m.IsEnabled && m.Manifest != null && !string.IsNullOrEmpty(m.Manifest.ID))
+                    {
+                        string id = m.Manifest.ID;
+                        if (id == "seacucu.zh-tw"
+                            || id == "jackgamemods.zh_tw"
+                            || id == "elio.lang.zh-TW"
+                            || id.IndexOf("zh-tw", StringComparison.OrdinalIgnoreCase) >= 0
+                            || id.IndexOf("zh_tw", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            return true;
+                        }
+                    }
                 }
             }
             catch { }
@@ -143,9 +166,85 @@ namespace AutoTrashLosingTickets
                 _harmony.UnpatchAll(MOD_ID);
                 _harmony = null;
             }
-            _pendingScratcher = null;
+            ResetTrackingState();
+        }
+
+        public static void ResetTrackingState()
+        {
+            _pendingScratchers.Clear();
             _lastOpenScratcher = null;
             _wasScratcherUIOpen = false;
+            _lastTrashFullNotifyFrame = -1;
+            _lastTrashFullNotifyTime = -999f;
+        }
+
+        public static void NotifyTrashFull()
+        {
+            try
+            {
+                int frame = UnityEngine.Time.frameCount;
+                float now = UnityEngine.Time.unscaledTime;
+                if (frame == _lastTrashFullNotifyFrame || (now >= _lastTrashFullNotifyTime && (now - _lastTrashFullNotifyTime) < 0.6f))
+                {
+                    return;
+                }
+                _lastTrashFullNotifyFrame = frame;
+                _lastTrashFullNotifyTime = now;
+
+                string msg = L("notify_trash_full", "垃圾桶已滿，無法移入未中獎票券");
+                StoreUIManager sui = StoreUIManager.Instance;
+                if (sui != null)
+                {
+                    sui.Notify(msg, "sec");
+                }
+                else if (ReputationUIManager.Instance != null)
+                {
+                    ReputationUIManager.Instance.Notify(msg, "sec");
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public static GameInventory ResolveTrashcanInventory(EmporiumEntry entry)
+        {
+            if (entry == null) return null;
+            try
+            {
+                // Always prefer entry.trashcan.contentWindow.child (authoritative live & saved trashcan grid).
+                // Vanilla MiscItemDirectory.Trashcan() overwrites EmporiumEntry.Instance.trashcanInvElement
+                // whenever any mod or catalog instantiates a dummy "trashcan" prototype, causing items sent
+                // directly to trashcanInvElement to vanish into an invisible, unsaved detached grid!
+                GameItem trashcanItem = entry.trashcan;
+                if (trashcanItem != null && trashcanItem.contentWindow != null)
+                {
+                    GameInventory liveInv = trashcanItem.contentWindow.child as GameInventory;
+                    if (liveInv != null)
+                    {
+                        GameGridInventory liveGrid = liveInv as GameGridInventory;
+                        if (liveGrid != null && entry.trashcanInvElement != liveGrid)
+                        {
+                            entry.trashcanInvElement = liveGrid;
+                        }
+                        return liveInv;
+                    }
+                }
+
+                if (entry.trashInvElement != null && entry.trashInvElement.childItem != null &&
+                    entry.trashInvElement.childItem.contentWindow != null)
+                {
+                    GameInventory slotInv = entry.trashInvElement.childItem.contentWindow.child as GameInventory;
+                    if (slotInv != null)
+                    {
+                        return slotInv;
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return entry.trashcanInvElement;
         }
 
         public static bool IsAlreadyInTrash(GameItem item)
@@ -155,8 +254,67 @@ namespace AutoTrashLosingTickets
             {
                 EmporiumEntry entry = EmporiumEntry.Instance;
                 if (entry == null) return false;
-                if (entry.trashcanInvElement != null && item.parentInventory == entry.trashcanInvElement) return true;
-                if (entry.trashInvElement != null && item.parentInventory == entry.trashInvElement) return true;
+
+                GameInventory liveTrashInv = ResolveTrashcanInventory(entry);
+                GameGridInventory trashcanInv = entry.trashcanInvElement;
+                GameSlotInventory trashSlotInv = entry.trashInvElement;
+                GameItem trashcanItem = entry.trashcan;
+                PixelWindow trashWin = entry.trashInvWindow;
+                PixelWindow trashContentWin = (trashcanItem != null) ? trashcanItem.contentWindow : null;
+
+                GameInventory directParent = item.parentInventory;
+                if (directParent == null) return false;
+                if (liveTrashInv != null && directParent == liveTrashInv) return true;
+                if (trashcanInv != null && directParent == trashcanInv) return true;
+                if (trashSlotInv != null && directParent == trashSlotInv) return true;
+
+                // Walk strict container-ownership ancestors (GameItem -> parentInventory -> PixelWindow -> parentItems)
+                // so tickets inside a container in the trashcan stay untouched without false-positives from non-containment graph edges.
+                Queue<GraphNodeStorage> queue = new Queue<GraphNodeStorage>();
+                HashSet<GraphNodeStorage> visited = new HashSet<GraphNodeStorage>();
+                visited.Add(item);
+                visited.Add(directParent);
+                queue.Enqueue(directParent);
+
+                int guard = 0;
+                while (queue.Count > 0 && guard < 64)
+                {
+                    guard++;
+                    GraphNodeStorage node = queue.Dequeue();
+                    if (node == null) continue;
+
+                    if ((liveTrashInv != null && node == liveTrashInv) ||
+                        (trashcanInv != null && node == trashcanInv) ||
+                        (trashSlotInv != null && node == trashSlotInv) ||
+                        (trashcanItem != null && node == trashcanItem) ||
+                        (trashWin != null && node == trashWin) ||
+                        (trashContentWin != null && node == trashContentWin))
+                    {
+                        return true;
+                    }
+
+                    GameItem gi = node as GameItem;
+                    if (gi != null && gi.parentInventory != null && visited.Add(gi.parentInventory))
+                    {
+                        queue.Enqueue(gi.parentInventory);
+                    }
+
+                    GraphNodeWindow gnw = node as GraphNodeWindow;
+                    if (gnw != null && gnw.parentItems != null)
+                    {
+                        for (int i = 0; i < gnw.parentItems.Count; i++)
+                        {
+                            GameItem pi = gnw.parentItems[i];
+                            if (pi != null && visited.Add(pi)) queue.Enqueue(pi);
+                        }
+                    }
+
+                    GameInventory ginv = node as GameInventory;
+                    if (ginv != null && ginv.parent != null && visited.Add(ginv.parent))
+                    {
+                        queue.Enqueue(ginv.parent);
+                    }
+                }
             }
             catch
             {
@@ -169,8 +327,8 @@ namespace AutoTrashLosingTickets
             if (item == null) return false;
             try
             {
-                if (!item.IsTag("LOTTERY_TICKET_TAG")) return false;
-                if (item.IsTag("LOTTERY_IS_WINNING_TAG")) return false;
+                if (!item.IsTag(LotteryHelper.LOTTERY_TICKET_TAG)) return false;
+                if (item.IsTag(LotteryHelper.LOTTERY_IS_WINNING_TAG)) return false;
                 if (LotteryHelper.CanRedeemPrize(item)) return false;
                 return item.spritePath == "lottery_old";
             }
@@ -185,7 +343,10 @@ namespace AutoTrashLosingTickets
             if (item == null) return false;
             try
             {
-                if (!item.IsTag("SCRATCHER_STATE1") && !item.IsTag("SCRATCHER_STATE2") && !item.IsTag("SCRATCHER_STATE3"))
+                if (!item.IsTag(ScratcherHelper.SCRATCHER_TAG) &&
+                    !item.IsTag("SCRATCHER_STATE1") &&
+                    !item.IsTag("SCRATCHER_STATE2") &&
+                    !item.IsTag("SCRATCHER_STATE3"))
                 {
                     // Fallback: check via ScratcherHelper only on items that are actually scratchers
                     if (item.identifier == null || item.identifier.IndexOf("scratch", StringComparison.OrdinalIgnoreCase) < 0)
@@ -194,6 +355,11 @@ namespace AutoTrashLosingTickets
                 if (!ScratcherHelper.IsFullyScratched(item)) return false;
                 if (ScratcherHelper.CanRedeemPrize(item)) return false;
                 if (LotteryHelper.CanRedeemPrize(item)) return false;
+                if (item.IsTag(LotteryHelper.LOTTERY_IS_WINNING_TAG))
+                {
+                    int refreshedReward = ScratcherHelper.UpdateValue(item);
+                    if (refreshedReward > 0 || item.unitValue > 0L) return false;
+                }
                 return true;
             }
             catch
@@ -217,33 +383,138 @@ namespace AutoTrashLosingTickets
             }
         }
 
-        public static void DisposeTicket(GameItem item)
+        public static void CloseScratcherUIIfShowing(GameItem item)
         {
             if (item == null) return;
             try
             {
-                if (!GeneralHelper.IsItemOwned(item)) return;
-                if (IsAlreadyInTrash(item)) return;
+                ScratcherUIManager ui = ScratcherUIManager.Instance;
+                if (ui != null && ui.ui != null && ui.ui.activeInHierarchy && ui.currentActiveScratcherItem == item)
+                {
+                    ui.CloseUI();
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public static bool DisposeTicket(GameItem item)
+        {
+            if (item == null) return false;
+            try
+            {
+                if (SaveManager.IsDecoding) return false;
+                if (!GeneralHelper.IsItemOwned(item)) return false;
+                if (GeneralHelper.IsItemLocked(item) || item.IsTag("ITEM_BEHIND_LOCK_TAG")) return false;
+                if (IsAlreadyInTrash(item)) return false;
 
                 if (DestroyInstead)
                 {
                     item.Destroy();
+                    return true;
                 }
                 else
                 {
                     EmporiumEntry entry = EmporiumEntry.Instance;
-                    if (entry != null && entry.trashcanInvElement != null)
+                    GameInventory trashInv = ResolveTrashcanInventory(entry);
+                    if (trashInv != null)
                     {
-                        GraphUtils.TryAcceptAll(entry.trashcanInvElement, item, -1);
-                    }
-                    else
-                    {
-                        ModHelper.MoveItemToTrash(item);
+                        int before = item.unitCount;
+                        GameInventory prevParent = item.parentInventory;
+                        int rem = GraphUtils.TryAcceptAll(trashInv, item, -1);
+                        bool moved = (rem <= 0 || item.unitCount < before || item.parentInventory == trashInv ||
+                                      (prevParent != null && item.parentInventory != prevParent));
+                        if (moved)
+                        {
+                            if (OverlayHandler.current != null)
+                            {
+                                OverlayHandler.current.UpdateInventoryStateUI();
+                            }
+                        }
+                        else
+                        {
+                            NotifyTrashFull();
+                        }
+                        return moved;
                     }
                 }
             }
             catch
             {
+            }
+            return false;
+        }
+
+        public static void FlushPreviousBeforeSwitch(ScratcherUIManager ui, GameItem incomingItem)
+        {
+            try
+            {
+                if (!TrashScratchers) return;
+
+                List<GameItem> toFlush = new List<GameItem>();
+
+                if (_pendingScratchers.Count > 0)
+                {
+                    foreach (GameItem p in _pendingScratchers)
+                    {
+                        if (p != null && p != incomingItem)
+                        {
+                            toFlush.Add(p);
+                        }
+                    }
+                }
+
+                if (_lastOpenScratcher != null && _lastOpenScratcher != incomingItem && !toFlush.Contains(_lastOpenScratcher))
+                {
+                    toFlush.Add(_lastOpenScratcher);
+                }
+
+                GameItem active = (ui != null) ? ui.currentActiveScratcherItem : null;
+                if (active != null && active != incomingItem && !toFlush.Contains(active))
+                {
+                    toFlush.Add(active);
+                }
+
+                for (int i = 0; i < toFlush.Count; i++)
+                {
+                    GameItem oldTicket = toFlush[i];
+                    _pendingScratchers.Remove(oldTicket);
+                    if (IsLosingScratcher(oldTicket))
+                    {
+                        DisposeTicket(oldTicket);
+                    }
+                }
+
+                if (_lastOpenScratcher != incomingItem)
+                {
+                    _lastOpenScratcher = null;
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public static void SafeCloseScratcherUI(ScratcherUIManager ui)
+        {
+            if (ui == null) ui = ScratcherUIManager.Instance;
+            if (ui == null) return;
+            try
+            {
+                ui.CloseUI();
+            }
+            catch
+            {
+                try
+                {
+                    if (ui.ui != null) ui.ui.SetActive(false);
+                    ui.currentActiveScratcherItem = null;
+                    ScratchInput.isScratching = false;
+                }
+                catch
+                {
+                }
             }
         }
 
@@ -254,34 +525,238 @@ namespace AutoTrashLosingTickets
             {
                 GameItem item = ui.currentActiveScratcherItem;
                 if (item == null) return;
-                if (ScratcherHelper.IsFullyScratched(item)) return;
 
-                LotteryHelper.OnScratcherStarted();
+                bool alreadyInTrash = IsAlreadyInTrash(item);
 
-                List<ScratchInput> inputs = ui.scratchInputs;
-                if (inputs != null)
+                if (!ScratcherHelper.IsFullyScratched(item))
                 {
-                    for (int i = 0; i < inputs.Count; i++)
+                    // Mirror vanilla ScratchInput.OnAnyScratch() strictly once per new scratcher so
+                    // SCRATCHER_NEW_TAG and LOTTERY type are properly cleared and scratchersStartedTotal is never double-counted.
+                    if (item.IsTag(ScratcherHelper.SCRATCHER_NEW_TAG))
                     {
-                        if (inputs[i] != null)
+                        item.DisableTag(ScratcherHelper.SCRATCHER_NEW_TAG, false);
+                        item.unitValue = 0L;
+                        item.RemoveGameItemType("LOTTERY");
+                        LotteryHelper.OnScratcherStarted();
+                    }
+
+                    List<ScratchInput> inputs = ui.scratchInputs;
+                    if (inputs != null)
+                    {
+                        for (int i = 0; i < inputs.Count; i++)
                         {
-                            inputs[i].RevealAll();
+                            ScratchInput inp = inputs[i];
+                            if (inp != null)
+                            {
+                                try
+                                {
+                                    inp.RevealAll();
+                                }
+                                catch
+                                {
+                                }
+                            }
+                        }
+                    }
+
+                    for (int slot = 1; slot <= 3; slot++)
+                    {
+                        if (item.GetTagReadonly(ScratcherHelper.SCRATCHER_STATE + slot).GetInt() != 1)
+                        {
+                            try
+                            {
+                                ui.OnScratchComplete(slot);
+                            }
+                            catch
+                            {
+                            }
+                            if (item.GetTagReadonly(ScratcherHelper.SCRATCHER_STATE + slot).GetInt() != 1)
+                            {
+                                try
+                                {
+                                    ScratcherHelper.MarkSymbolScratched(item, slot);
+                                }
+                                catch
+                                {
+                                }
+                            }
                         }
                     }
                 }
-                for (int slot = 1; slot <= 3; slot++)
+                else if (!ScratcherHelper.CanRedeemPrize(item))
                 {
-                    ui.OnScratchComplete(slot);
+                    try
+                    {
+                        ScratcherHelper.UpdateValue(item);
+                    }
+                    catch
+                    {
+                    }
                 }
 
-                if (AutoCloseLosing && TrashScratchers && IsLosingScratcher(item))
+                // Scratchers already inside the trashcan can be opened in vanilla to inspect their symbols;
+                // never auto-close them on open ("only sound, no window").
+                if (!alreadyInTrash && AutoCloseLosing && TrashScratchers && IsLosingScratcher(item))
                 {
-                    _pendingScratcher = item;
-                    ui.CloseUI();
+                    _pendingScratchers.Add(item);
+                    SafeCloseScratcherUI(ui);
+                    FlushClosedScratcher(ui);
+                    if (!IsAlreadyInTrash(item) && item.parentInventory != null)
+                    {
+                        DisposeTicket(item);
+                    }
                 }
             }
             catch
             {
+            }
+        }
+
+        public static bool ShouldTriggerQuickScratch(ScratcherUIManager ui, bool spacePressed, bool rightClickPressed)
+        {
+            if (ui == null || ui.ui == null || !ui.ui.activeInHierarchy) return false;
+            if (!spacePressed && !rightClickPressed) return false;
+            if (ui.back != null && ui.back.activeSelf) return false;
+            if (IsPauseOrOptionMenuOpen()) return false;
+
+            if (spacePressed && !IsTypingInInputField())
+            {
+                return true;
+            }
+
+            if (rightClickPressed && !IsDraggingAnything() && IsPointerOverScratcherUI(ui))
+            {
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool IsPauseOrOptionMenuOpen()
+        {
+            try
+            {
+                GameOptionUIManager opt = GameOptionUIManager.Instance;
+                if (opt != null && opt.IsOpen) return true;
+
+                StoreUIManager sui = StoreUIManager.Instance;
+                if (sui != null && sui.escapeUIManager != null && sui.escapeUIManager.menuPanel != null &&
+                    sui.escapeUIManager.menuPanel.activeInHierarchy)
+                {
+                    return true;
+                }
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
+        private static bool IsTypingInInputField()
+        {
+            try
+            {
+                InspectionUIManager insp = InspectionUIManager.Instance;
+                if (insp != null && insp.isEditingAppraisalField) return true;
+
+                UnityEngine.EventSystems.EventSystem es = UnityEngine.EventSystems.EventSystem.current;
+                if (es == null || es.currentSelectedGameObject == null) return false;
+                if (es.currentSelectedGameObject.GetComponent<TMPro.TMP_InputField>() != null) return true;
+                if (es.currentSelectedGameObject.GetComponent<UnityEngine.UI.InputField>() != null) return true;
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
+        private static bool IsDraggingAnything()
+        {
+            try
+            {
+                if (UIDragHandler.isDraggingAnyUI) return true;
+                if (ItemMouseDragHandler.current != null && ItemMouseDragHandler.current.IsDraggingItem) return true;
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
+        private static UnityEngine.Camera ResolveUICamera(ScratcherUIManager ui)
+        {
+            try
+            {
+                if (ui != null && ui.scratchInputs != null)
+                {
+                    for (int i = 0; i < ui.scratchInputs.Count; i++)
+                    {
+                        if (ui.scratchInputs[i] != null && ui.scratchInputs[i].uiCamera != null)
+                        {
+                            return ui.scratchInputs[i].uiCamera;
+                        }
+                    }
+                }
+                if (ui != null && ui.ui != null)
+                {
+                    UnityEngine.Canvas canvas = ui.ui.GetComponentInParent<UnityEngine.Canvas>();
+                    if (canvas != null)
+                    {
+                        UnityEngine.Canvas root = canvas.rootCanvas;
+                        if (root != null && root.renderMode != UnityEngine.RenderMode.ScreenSpaceOverlay)
+                        {
+                            return root.worldCamera;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return null;
+        }
+
+        private static bool IsPointerOverScratcherUI(ScratcherUIManager ui)
+        {
+            if (ui == null || ui.ui == null) return false;
+            try
+            {
+                UnityEngine.Vector2 mousePos = UnityEngine.Input.mousePosition;
+                UnityEngine.Camera cam = ResolveUICamera(ui);
+
+                bool checkedAnyRect = false;
+                UnityEngine.UI.Graphic[] graphics = ui.ui.GetComponentsInChildren<UnityEngine.UI.Graphic>(false);
+                if (graphics != null)
+                {
+                    for (int i = 0; i < graphics.Length; i++)
+                    {
+                        UnityEngine.UI.Graphic g = graphics[i];
+                        if (g == null || !g.gameObject.activeInHierarchy) continue;
+                        UnityEngine.RectTransform grt = g.rectTransform;
+                        if (grt == null || grt.rect.width <= 1f || grt.rect.height <= 1f) continue;
+                        checkedAnyRect = true;
+                        if (UnityEngine.RectTransformUtility.RectangleContainsScreenPoint(grt, mousePos, cam))
+                        {
+                            return true;
+                        }
+                    }
+                }
+
+                UnityEngine.RectTransform rootRt = ui.ui.GetComponent<UnityEngine.RectTransform>();
+                if (rootRt != null && rootRt.rect.width > 1f && rootRt.rect.height > 1f)
+                {
+                    checkedAnyRect = true;
+                    if (UnityEngine.RectTransformUtility.RectangleContainsScreenPoint(rootRt, mousePos, cam))
+                    {
+                        return true;
+                    }
+                }
+
+                return !checkedAnyRect;
+            }
+            catch
+            {
+                return true;
             }
         }
 
@@ -290,13 +765,15 @@ namespace AutoTrashLosingTickets
             if (!TrashScratchers || ticket == null || reward > 0) return;
             try
             {
+                if (IsAlreadyInTrash(ticket)) return;
                 if (!ScratcherHelper.IsFullyScratched(ticket)) return;
+                if (ticket.IsTag(LotteryHelper.LOTTERY_IS_WINNING_TAG)) return;
                 if (ScratcherHelper.CanRedeemPrize(ticket)) return;
 
                 ScratcherUIManager ui = ScratcherUIManager.Instance;
-                if (ui != null && ui.ui != null && ui.ui.activeInHierarchy)
+                if (ui != null && ui.ui != null && ui.ui.activeInHierarchy && ui.currentActiveScratcherItem == ticket)
                 {
-                    _pendingScratcher = ticket;
+                    _pendingScratchers.Add(ticket);
                 }
                 else
                 {
@@ -329,11 +806,28 @@ namespace AutoTrashLosingTickets
 
         public static void FlushClosedScratcher(ScratcherUIManager ui)
         {
-            GameItem pending = _pendingScratcher;
-            GameItem lastOpen = _lastOpenScratcher;
+            List<GameItem> candidates = new List<GameItem>();
+            if (_pendingScratchers.Count > 0)
+            {
+                foreach (GameItem p in _pendingScratchers)
+                {
+                    if (p != null && !candidates.Contains(p))
+                    {
+                        candidates.Add(p);
+                    }
+                }
+            }
+            if (_lastOpenScratcher != null && !candidates.Contains(_lastOpenScratcher))
+            {
+                candidates.Add(_lastOpenScratcher);
+            }
             GameItem active = (ui != null) ? ui.currentActiveScratcherItem : null;
+            if (active != null && !candidates.Contains(active))
+            {
+                candidates.Add(active);
+            }
 
-            _pendingScratcher = null;
+            _pendingScratchers.Clear();
             _lastOpenScratcher = null;
             _wasScratcherUIOpen = false;
 
@@ -344,17 +838,13 @@ namespace AutoTrashLosingTickets
 
             if (!TrashScratchers) return;
 
-            if (pending != null && IsLosingScratcher(pending))
+            for (int i = 0; i < candidates.Count; i++)
             {
-                DisposeTicket(pending);
-            }
-            if (lastOpen != null && lastOpen != pending && IsLosingScratcher(lastOpen))
-            {
-                DisposeTicket(lastOpen);
-            }
-            if (active != null && active != pending && active != lastOpen && IsLosingScratcher(active))
-            {
-                DisposeTicket(active);
+                GameItem candidate = candidates[i];
+                if (candidate != null && IsLosingScratcher(candidate))
+                {
+                    DisposeTicket(candidate);
+                }
             }
         }
 
@@ -413,19 +903,32 @@ namespace AutoTrashLosingTickets
     [HarmonyPatch(typeof(ScratcherUIManager), "OpenUI")]
     public static class Patch_OpenScratcherUI
     {
-        public static bool Prefix(GameItem gameItem)
+        public static bool Prefix(ScratcherUIManager __instance, GameItem gameItem)
         {
+            ModEntry.FlushPreviousBeforeSwitch(__instance, gameItem);
+
             if (ModEntry.TrashScratchers && gameItem != null && GeneralHelper.IsItemOwned(gameItem) && !ModEntry.IsAlreadyInTrash(gameItem) && ModEntry.IsLosingScratcher(gameItem))
             {
-                ModEntry.DisposeTicket(gameItem);
-                ModEntry.CloseScratcherUIIfOpen();
-                return false;
+                if (ModEntry.DisposeTicket(gameItem))
+                {
+                    ModEntry.CloseScratcherUIIfOpen();
+                    if (__instance != null && (__instance.ui == null || !__instance.ui.activeInHierarchy))
+                    {
+                        __instance.currentActiveScratcherItem = null;
+                    }
+                    return false;
+                }
+                if (ModEntry.AutoCloseLosing)
+                {
+                    return false;
+                }
             }
             return true;
         }
 
-        public static void Postfix(ScratcherUIManager __instance)
+        public static void Postfix(ScratcherUIManager __instance, bool __runOriginal)
         {
+            if (!__runOriginal) return;
             if (ModEntry.QuickScratchOnOpen)
             {
                 ModEntry.QuickScratchCurrent(__instance);
@@ -439,6 +942,38 @@ namespace AutoTrashLosingTickets
         public static void Postfix(GameItem gameItem, bool __result)
         {
             if (__result)
+            {
+                ModEntry.CloseScratcherUIIfShowing(gameItem);
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(CommissaryUIManager), "OnRedeemAllLottery")]
+    public static class Patch_CommissaryRedeemAllLottery
+    {
+        public static void Prefix(out bool __state)
+        {
+            __state = false;
+            try
+            {
+                ScratcherUIManager ui = ScratcherUIManager.Instance;
+                if (ui != null && ui.ui != null && ui.ui.activeInHierarchy && ui.currentActiveScratcherItem != null)
+                {
+                    GameItem active = ui.currentActiveScratcherItem;
+                    if (GeneralHelper.IsItemOwned(active) && active.IsTag(LotteryHelper.LOTTERY_IS_WINNING_TAG))
+                    {
+                        __state = true;
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public static void Postfix(bool __state)
+        {
+            if (__state)
             {
                 ModEntry.CloseScratcherUIIfOpen();
             }
@@ -456,7 +991,11 @@ namespace AutoTrashLosingTickets
             UnityEngine.GameObject uiObj = __instance.ui;
             if (uiObj == null || !uiObj.activeInHierarchy) return;
 
-            if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Space) || UnityEngine.Input.GetMouseButtonDown(1))
+            bool spacePressed = UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Space);
+            bool rightClickPressed = UnityEngine.Input.GetMouseButtonDown(1);
+            if (!spacePressed && !rightClickPressed) return;
+
+            if (ModEntry.ShouldTriggerQuickScratch(__instance, spacePressed, rightClickPressed))
             {
                 ModEntry.QuickScratchCurrent(__instance);
             }
@@ -480,9 +1019,39 @@ namespace AutoTrashLosingTickets
     [HarmonyPatch(typeof(ScratcherUIManager), "CloseUI")]
     public static class Patch_CloseScratcherUI
     {
-        public static void Postfix()
+        public static void Postfix(ScratcherUIManager __instance)
         {
-            ModEntry.FlushPendingScratcher();
+            ModEntry.FlushClosedScratcher(__instance != null ? __instance : ScratcherUIManager.Instance);
+        }
+    }
+
+    [HarmonyPatch(typeof(ItemMouseDoubleClickHandler), "ClickAction")]
+    public static class Patch_DoubleClickTicket
+    {
+        public static void Postfix(GameItem newItem, bool interact, bool activate)
+        {
+            if (newItem == null || (!interact && !activate)) return;
+            try
+            {
+                if (!GeneralHelper.IsItemOwned(newItem) || ModEntry.IsAlreadyInTrash(newItem)) return;
+                if (ModEntry.TrashLottery && ModEntry.IsLosingLotteryTicket(newItem))
+                {
+                    ModEntry.DisposeTicket(newItem);
+                }
+                else if (ModEntry.TrashScratchers && ModEntry.IsLosingScratcher(newItem))
+                {
+                    ScratcherUIManager ui = ScratcherUIManager.Instance;
+                    if (ui != null && ui.ui != null && ui.ui.activeInHierarchy && ui.currentActiveScratcherItem == newItem)
+                    {
+                        if (!ModEntry.AutoCloseLosing) return;
+                        ModEntry.SafeCloseScratcherUI(ui);
+                    }
+                    ModEntry.DisposeTicket(newItem);
+                }
+            }
+            catch
+            {
+            }
         }
     }
 
@@ -512,6 +1081,7 @@ namespace AutoTrashLosingTickets
     {
         public static void Postfix()
         {
+            ModEntry.ResetTrackingState();
             ModEntry.CleanupAllOwnedLosingTickets();
         }
     }

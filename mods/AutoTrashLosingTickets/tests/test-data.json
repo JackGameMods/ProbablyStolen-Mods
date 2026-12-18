@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "modId": "auto_trash_losing_tickets",
-  "targetModVersion": "1.2.3",
+  "targetModVersion": "1.2.5",
   "description": "AutoTrashLosingTickets 開發與驗收測試資料集（涵蓋 1-indexed 刮刮樂格數、刮刮樂／彩券中獎判斷、trashcanInvElement 與 destroy 模式及邊界防護）",
   "expectedScratcherSlots": [1, 2, 3],
   "scratcherClassificationCases": [
@@ -40,6 +40,7 @@
     "config_lottery", "config_lottery_desc",
     "config_destroy", "config_destroy_desc",
     "config_quick_scratch", "config_quick_scratch_desc",
-    "config_auto_close_losing", "config_auto_close_losing_desc"
+    "config_auto_close_losing", "config_auto_close_losing_desc",
+    "notify_trash_full"
   ]
 }

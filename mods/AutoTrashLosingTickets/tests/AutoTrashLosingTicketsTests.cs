@@ -124,14 +124,22 @@ namespace AutoTrashLosingTicketsTests
             AssertEqual("IsLosingScratcher(null) == false", false, ModEntry.IsLosingScratcher(null));
 
             // Verify Unity-ECall / EmporiumEntry-referencing methods via reflection
+            AssertTrue("Locate ModEntry.ResolveTrashcanInventory", typeof(ModEntry).GetMethod("ResolveTrashcanInventory", BindingFlags.Static | BindingFlags.Public) != null, "Not found");
             AssertTrue("Locate ModEntry.IsAlreadyInTrash", typeof(ModEntry).GetMethod("IsAlreadyInTrash", BindingFlags.Static | BindingFlags.Public) != null, "Not found");
             AssertTrue("Locate ModEntry.DisposeTicket", typeof(ModEntry).GetMethod("DisposeTicket", BindingFlags.Static | BindingFlags.Public) != null, "Not found");
             AssertTrue("Locate ModEntry.OnScratcherFinished", typeof(ModEntry).GetMethod("OnScratcherFinished", BindingFlags.Static | BindingFlags.Public) != null, "Not found");
             AssertTrue("Locate ModEntry.TrackScratcherUIState", typeof(ModEntry).GetMethod("TrackScratcherUIState", BindingFlags.Static | BindingFlags.Public) != null, "Not found");
+            AssertTrue("Locate ModEntry.CloseScratcherUIIfShowing", typeof(ModEntry).GetMethod("CloseScratcherUIIfShowing", BindingFlags.Static | BindingFlags.Public) != null, "Not found");
+            AssertTrue("Locate ModEntry.ShouldTriggerQuickScratch", typeof(ModEntry).GetMethod("ShouldTriggerQuickScratch", BindingFlags.Static | BindingFlags.Public) != null, "Not found");
+            AssertTrue("Locate ModEntry.NotifyTrashFull", typeof(ModEntry).GetMethod("NotifyTrashFull", BindingFlags.Static | BindingFlags.Public) != null, "Not found");
 
-            // Null-safe void calls that do not reference Unity ECall methods
+            // Null-safe void calls that do not reference Unity ECall / EmporiumEntry types
             ModEntry.QuickScratchCurrent(null);
             Pass("Null-safe QuickScratchCurrent(null)");
+            ModEntry.FlushPreviousBeforeSwitch(null, null);
+            Pass("Null-safe FlushPreviousBeforeSwitch(null, null)");
+            ModEntry.ResetTrackingState();
+            Pass("Null-safe ResetTrackingState()");
         }
 
         private static bool SimIsLosingScratcher(bool hasStateTag, string identifier, bool fullyScratched, bool scratcherCanRedeem, bool lotteryCanRedeem)
@@ -284,10 +292,28 @@ namespace AutoTrashLosingTicketsTests
             bool quickScratchCallsOnScratchComplete = false;
             bool quickScratchStartsAtSlot1 = false;
             bool quickScratchBoundsAtSlot3 = false;
-            bool disposeUsesTrashcanInv = false;
+            bool quickScratchChecksNewTag = false;
+            bool quickScratchDisablesNewTag = false;
+            bool quickScratchRemovesLotteryType = false;
+            bool quickScratchChecksSlotState = false;
+            bool disposeCallsResolveTrashcan = false;
+            bool disposeNotifiesTrashFull = false;
             bool disposeMisusesTrashInv = false;
+            bool disposeMisusesMoveItemToTrash = false;
+            bool resolveChecksLiveTrashcanWindow = false;
+            bool resolveHealsTrashcanInvElement = false;
+            bool isAlreadyInTrashWalksAncestors = false;
+            bool openPostfixChecksRunOriginal = false;
+            bool redeemClosesOnlyMatching = false;
+            bool redeemUsesUnconditionalClose = false;
+            bool tcDetectsSeacucu = false;
+            bool tcDetectsJackGameMods = false;
             bool lotteryChecksOldSprite = false;
             bool lotteryChecksWinningTag = false;
+            bool quickScratchDirectDisposeFallback = false;
+            bool quickScratchChecksAlreadyInTrash = false;
+            bool onFinishedChecksAlreadyInTrash = false;
+            bool hasDoubleClickTicketPatch = false;
 
             for (int tIdx = 0; tIdx < allModTypes.Count; tIdx++)
             {
@@ -324,20 +350,71 @@ namespace AutoTrashLosingTicketsTests
                             {
                                 quickScratchCallsOnScratchComplete = true;
                             }
+                            if (opStr.Contains("DisposeTicket")) quickScratchDirectDisposeFallback = true;
+                            if (opStr.Contains("IsAlreadyInTrash")) quickScratchChecksAlreadyInTrash = true;
                             if (ins.OpCode == OpCodes.Ldc_I4_1) quickScratchStartsAtSlot1 = true;
                             if (ins.OpCode == OpCodes.Ldc_I4_3) quickScratchBoundsAtSlot3 = true;
+                            if (ins.OpCode == OpCodes.Ldstr && opStr == "SCRATCHER_NEW_TAG") quickScratchChecksNewTag = true;
+                            if (opStr.Contains("GameItem::DisableTag")) quickScratchDisablesNewTag = true;
+                            if (opStr.Contains("GameItem::RemoveGameItemType")) quickScratchRemovesLotteryType = true;
+                            if (ins.OpCode == OpCodes.Ldstr && opStr == "SCRATCHER_STATE") quickScratchChecksSlotState = true;
+                        }
+
+                        if (m.Name == "OnScratcherFinished")
+                        {
+                            if (opStr.Contains("IsAlreadyInTrash")) onFinishedChecksAlreadyInTrash = true;
+                        }
+
+                        if (t.Name == "Patch_DoubleClickTicket" && m.Name == "Postfix")
+                        {
+                            if (opStr.Contains("DisposeTicket")) hasDoubleClickTicketPatch = true;
                         }
 
                         if (m.Name == "DisposeTicket")
                         {
-                            if (opStr.Contains("trashcanInvElement")) disposeUsesTrashcanInv = true;
+                            if (opStr.Contains("ResolveTrashcanInventory")) disposeCallsResolveTrashcan = true;
+                            if (opStr.Contains("NotifyTrashFull")) disposeNotifiesTrashFull = true;
                             if (opStr.Contains("trashInvElement")) disposeMisusesTrashInv = true;
+                            if (opStr.Contains("ModHelper::MoveItemToTrash")) disposeMisusesMoveItemToTrash = true;
+                        }
+
+                        if (m.Name == "ResolveTrashcanInventory")
+                        {
+                            if (opStr.Contains("EmporiumEntry::get_trashcan()") || opStr.Contains("PixelWindow::get_child()"))
+                                resolveChecksLiveTrashcanWindow = true;
+                            if (opStr.Contains("EmporiumEntry::set_trashcanInvElement"))
+                                resolveHealsTrashcanInvElement = true;
+                        }
+
+                        if (m.Name == "IsAlreadyInTrash")
+                        {
+                            if (opStr.Contains("get_parentItems") || opStr.Contains("get_parents")) isAlreadyInTrashWalksAncestors = true;
+                        }
+
+                        if (t.Name == "Patch_TryRedeemPrize" && m.Name == "Postfix")
+                        {
+                            if (opStr.Contains("CloseScratcherUIIfShowing")) redeemClosesOnlyMatching = true;
+                            if (opStr.Contains("CloseScratcherUIIfOpen")) redeemUsesUnconditionalClose = true;
+                        }
+
+                        if (m.Name == "IsTraditionalChineseModActive" && ins.OpCode == OpCodes.Ldstr)
+                        {
+                            if (opStr == "seacucu.zh-tw") tcDetectsSeacucu = true;
+                            if (opStr == "jackgamemods.zh_tw") tcDetectsJackGameMods = true;
                         }
 
                         if (m.Name == "IsLosingLotteryTicket" && ins.OpCode == OpCodes.Ldstr)
                         {
                             if (opStr == "lottery_old") lotteryChecksOldSprite = true;
                             if (opStr == "LOTTERY_IS_WINNING_TAG") lotteryChecksWinningTag = true;
+                        }
+                    }
+
+                    if (t.Name == "Patch_OpenScratcherUI" && m.Name == "Postfix")
+                    {
+                        for (int p = 0; p < m.Parameters.Count; p++)
+                        {
+                            if (m.Parameters[p].Name == "__runOriginal") openPostfixChecksRunOriginal = true;
                         }
                     }
                 }
@@ -348,14 +425,47 @@ namespace AutoTrashLosingTicketsTests
             AssertTrue("IL: QuickScratchCurrent calls OnScratchComplete with 1..3 loop",
                 quickScratchCallsOnScratchComplete && quickScratchStartsAtSlot1 && quickScratchBoundsAtSlot3,
                 "Expected OnScratchComplete with Ldc_I4_1..Ldc_I4_3");
-            AssertTrue("IL: DisposeTicket targets trashcanInvElement (NOT trashInvElement)",
-                disposeUsesTrashcanInv && !disposeMisusesTrashInv,
-                "disposeUsesTrashcanInv=" + disposeUsesTrashcanInv + ", disposeMisusesTrashInv=" + disposeMisusesTrashInv);
+            AssertTrue("IL: QuickScratchCurrent mirrors OnAnyScratch (SCRATCHER_NEW_TAG + DisableTag + RemoveGameItemType)",
+                quickScratchChecksNewTag && quickScratchDisablesNewTag && quickScratchRemovesLotteryType,
+                "newTag=" + quickScratchChecksNewTag + ", disableTag=" + quickScratchDisablesNewTag + ", removeType=" + quickScratchRemovesLotteryType);
+            AssertTrue("IL: QuickScratchCurrent skips already-scratched slots (checks SCRATCHER_STATE)",
+                quickScratchChecksSlotState,
+                "Missing SCRATCHER_STATE check before OnScratchComplete");
+            AssertTrue("IL: DisposeTicket routes via ResolveTrashcanInventory (NOT trashInvElement / MoveItemToTrash)",
+                disposeCallsResolveTrashcan && !disposeMisusesTrashInv && !disposeMisusesMoveItemToTrash,
+                "resolve=" + disposeCallsResolveTrashcan + ", trashInv=" + disposeMisusesTrashInv + ", moveToTrash=" + disposeMisusesMoveItemToTrash);
+            AssertTrue("IL: DisposeTicket calls NotifyTrashFull when trashcan cannot accept ticket",
+                disposeNotifiesTrashFull,
+                "Missing NotifyTrashFull call in DisposeTicket");
+            AssertTrue("IL: ResolveTrashcanInventory prefers live trashcan.contentWindow.child and heals clobbered trashcanInvElement",
+                resolveChecksLiveTrashcanWindow && resolveHealsTrashcanInvElement,
+                "liveWindow=" + resolveChecksLiveTrashcanWindow + ", heals=" + resolveHealsTrashcanInvElement);
+            AssertTrue("IL: IsAlreadyInTrash walks ancestor containers for nested trashcan items",
+                isAlreadyInTrashWalksAncestors,
+                "Missing ancestor traversal in IsAlreadyInTrash");
+            AssertTrue("IL: Patch_OpenScratcherUI.Postfix guards against skipped Prefix (__runOriginal)",
+                openPostfixChecksRunOriginal,
+                "Missing __runOriginal parameter on Patch_OpenScratcherUI.Postfix");
+            AssertTrue("IL: Patch_TryRedeemPrize closes UI only when redeemed item is currently open",
+                redeemClosesOnlyMatching && !redeemUsesUnconditionalClose,
+                "matching=" + redeemClosesOnlyMatching + ", unconditional=" + redeemUsesUnconditionalClose);
+            AssertTrue("IL: IsTraditionalChineseModActive detects both seacucu.zh-tw and jackgamemods.zh_tw",
+                tcDetectsSeacucu && tcDetectsJackGameMods,
+                "seacucu=" + tcDetectsSeacucu + ", jackgamemods=" + tcDetectsJackGameMods);
             AssertTrue("IL: IsLosingLotteryTicket verifies lottery_old and LOTTERY_IS_WINNING_TAG",
                 lotteryChecksOldSprite && lotteryChecksWinningTag,
                 "Missing lottery_old or LOTTERY_IS_WINNING_TAG check");
+            AssertTrue("IL: QuickScratchCurrent includes direct DisposeTicket fallback independent of CloseUI relay",
+                quickScratchDirectDisposeFallback,
+                "Missing direct DisposeTicket fallback in QuickScratchCurrent");
+            AssertTrue("IL: Trashed scratchers can be opened to inspect without auto-closing (IsAlreadyInTrash guard)",
+                quickScratchChecksAlreadyInTrash && onFinishedChecksAlreadyInTrash,
+                "quickScratch=" + quickScratchChecksAlreadyInTrash + ", onFinished=" + onFinishedChecksAlreadyInTrash);
+            AssertTrue("IL: Patch_DoubleClickTicket disposes losing tickets on ClickAction",
+                hasDoubleClickTicketPatch,
+                "Missing Patch_DoubleClickTicket.Postfix -> DisposeTicket");
 
-            VerifyHarmonyPatches(modAsm, gameAsm, 9);
+            VerifyHarmonyPatches(modAsm, gameAsm, 11);
         }
 
         private static void VerifyHarmonyPatches(AssemblyDefinition modAsm, AssemblyDefinition gameAsm, int expectedPatchCount)

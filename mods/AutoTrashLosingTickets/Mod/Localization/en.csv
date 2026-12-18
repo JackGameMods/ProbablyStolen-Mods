@@ -10,3 +10,4 @@ config_quick_scratch,Quick Scratch on Open
 config_quick_scratch_desc,Automatically reveals all 3 slots as soon as you open a scratcher (you can also press Space or Right-Click anytime in the scratcher UI).
 config_auto_close_losing,Auto-Close Losing Scratchers
 config_auto_close_losing_desc,When enabled, losing scratchers automatically close and move to trash right after quick-scratching; winning ones stay open.
+notify_trash_full,Trashcan is full — cannot move losing ticket.
