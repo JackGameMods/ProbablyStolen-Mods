@@ -1,10 +1,18 @@
 # Simplified Chinese (zh) Localization for Double-Click Unlock Crate
 __locale_probe__,zh
-cfg_enabled,启用双击开上锁箱
-cfg_enabled_desc,点开上锁物资箱时，自动从店内寻找对应门禁卡开锁（优先消耗赃物度最高的卡）。
+cfg_enabled,启用双击开锁与拆解
+cfg_enabled_desc,双击拥有的上锁物资箱、报废机器刷卡锁、螺丝组或卡住模块时，自动寻找店内对应门禁卡或工具处理。
+cfg_use_hacked,支持空白门禁卡（已破解）
+cfg_use_hacked_desc,允许消耗“空白门禁卡（已破解）”内储存的对应部门认证次数开锁（仍会优先消耗店内的赃物实体门禁卡；即使将破解卡常驻于垃圾桶和密码解序器内也可使用）。
+cfg_unlock_swipers,支持报废机器刷卡锁
+cfg_unlock_swipers_desc,双击报废机器内上锁的“刷卡锁”时，自动寻找对应门禁卡或破解卡认证次数解锁。
+cfg_unscrew,双击拆除报废机器螺丝
+cfg_unscrew_desc,双击报废机器内的“螺丝组”时，若店内拥有“零件收纳盒”或“螺丝刀”，自动拆下螺丝（优先使用有空间的零件收纳盒自动收纳螺丝）。
+cfg_extract_modules,双击自动使用模块提取器
+cfg_extract_modules_desc,双击报废机器或设备内“已卡住”的模块时，若店内拥有“模块提取器”，自动解除卡住状态（优先使用无限次数的高级提取器，其次消耗剩余次数较少的基础提取器）。
 cfg_allow_clean,无赃物卡时使用干净门禁卡
-cfg_allow_clean_desc,若店内没有带赃物标签的对应门禁卡，是否自动改用一般干净的对应门禁卡开锁。
+cfg_allow_clean_desc,若店内没有带赃物标签的对应实体门禁卡，是否自动改用一般干净的对应实体门禁卡开锁。
 cfg_allow_cmd_fallback,允许改用万用指挥卡（Command）
-cfg_allow_cmd_fallback_desc,当店内没有该部门专属门禁卡时，是否允许改用万用的指挥部门禁卡开锁（默认关闭，避免误耗指挥卡）。
-cfg_search_smuggler,包含走私暗格内的门禁卡
-cfg_search_smuggler_desc,搜索门禁卡时是否一并包含放在走私暗格里的卡片（同赃物度时仍会优先消耗放在暗格外的卡片）。
+cfg_allow_cmd_fallback_desc,当店内没有该部门专属门禁卡或认证次数时，是否允许改用万用的指挥部门禁卡或指挥认证次数开锁（默认关闭，避免误耗指挥权限）。
+cfg_search_smuggler,包含走私暗格内的门禁卡与工具
+cfg_search_smuggler_desc,搜索门禁卡、破解卡、螺丝刀与模块提取器时是否一并包含放在走私暗格里的物品（同条件时仍优先使用暗格外的物品）。

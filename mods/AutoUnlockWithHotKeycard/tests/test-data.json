@@ -1,162 +1,228 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "modId": "auto_unlock_hot_keycard",
-  "targetModVersion": "1.0.1",
-  "description": "AutoUnlockWithHotKeycard 開發與驗收測試資料集（涵蓋 7 種部門門禁卡對應、5 層優先序比較器、開關組合、鎖內／垃圾桶／暗格排除與堆疊卡相容性）",
+  "targetModVersion": "1.1.0",
+  "description": "AutoUnlockWithHotKeycard v1.1.0 開發與驗收測試資料集（涵蓋 7 種部門門禁卡對應、已破解空白門禁卡認證次數、報廢機器刷卡鎖、雙擊拆螺絲、雙擊模組提取器、優先序比較器與邊界排除）",
   "keycardLockMappings": [
-    { "itemId": "sec_keycard", "expectedLockId": "LOCK_ID_SEC" },
-    { "itemId": "sci_keycard", "expectedLockId": "LOCK_ID_SCI" },
-    { "itemId": "cmd_keycard", "expectedLockId": "LOCK_ID_COMMAND" },
-    { "itemId": "med_keycard", "expectedLockId": "LOCK_ID_MED" },
-    { "itemId": "eng_keycard", "expectedLockId": "LOCK_ID_ENG" },
-    { "itemId": "ser_keycard", "expectedLockId": "LOCK_ID_SER" },
-    { "itemId": "sup_keycard", "expectedLockId": "LOCK_ID_SUP" },
-    { "itemId": "gold_watch",  "expectedLockId": null }
+    { "itemId": "sec_keycard",          "expectedLockId": "LOCK_ID_SEC" },
+    { "itemId": "sci_keycard",          "expectedLockId": "LOCK_ID_SCI" },
+    { "itemId": "cmd_keycard",          "expectedLockId": "LOCK_ID_COMMAND" },
+    { "itemId": "med_keycard",          "expectedLockId": "LOCK_ID_MED" },
+    { "itemId": "eng_keycard",          "expectedLockId": "LOCK_ID_ENG" },
+    { "itemId": "ser_keycard",          "expectedLockId": "LOCK_ID_SER" },
+    { "itemId": "sup_keycard",          "expectedLockId": "LOCK_ID_SUP" },
+    { "itemId": "blank_keycard",        "expectedLockId": null },
+    { "itemId": "hacked_blank_keycard", "expectedLockId": null },
+    { "itemId": "gold_watch",           "expectedLockId": null }
   ],
   "candidateComparatorCases": [
     {
       "id": "CMP-01",
-      "name": "規則 1：部門專屬卡勝過萬用指揮卡（即使指揮卡贓物度更高）",
+      "name": "規則 1：部門專屬（含破解卡認證次數）勝過萬用指揮卡（即使指揮實體卡贓物度更高）",
       "requiredLockId": "LOCK_ID_SEC",
-      "a": { "lockId": "LOCK_ID_SEC",     "stolen": false, "heat": 0, "contra": 0, "hidden": true },
-      "b": { "lockId": "LOCK_ID_COMMAND", "stolen": true,  "heat": 5, "contra": 3, "hidden": false },
+      "a": { "lockId": "LOCK_ID_SEC",     "isHacked": true,  "stolen": false, "heat": 0, "contra": 0, "inTrash": true,  "hidden": true },
+      "b": { "lockId": "LOCK_ID_COMMAND", "isHacked": false, "stolen": true,  "heat": 5, "contra": 3, "inTrash": false, "hidden": false },
       "expectedSign": -1
     },
     {
       "id": "CMP-02",
-      "name": "規則 2：同部門時贓物卡勝過乾淨卡",
+      "name": "規則 2：同部門時贓物實體卡勝過乾淨實體卡與已破解門禁卡",
       "requiredLockId": "LOCK_ID_ENG",
-      "a": { "lockId": "LOCK_ID_ENG", "stolen": true,  "heat": 1, "contra": 0, "hidden": true },
-      "b": { "lockId": "LOCK_ID_ENG", "stolen": false, "heat": 0, "contra": 0, "hidden": false },
+      "a": { "lockId": "LOCK_ID_ENG", "isHacked": false, "stolen": true,  "heat": 1, "contra": 0, "inTrash": false, "hidden": true },
+      "b": { "lockId": "LOCK_ID_ENG", "isHacked": true,  "stolen": false, "heat": 0, "contra": 0, "inTrash": false, "hidden": false },
       "expectedSign": -1
     },
     {
       "id": "CMP-03",
-      "name": "規則 3：同為贓物卡時高 STOLEN_VALUE_INT 優先",
+      "name": "規則 3：同為贓物實體卡時高 STOLEN_VALUE_INT 優先",
       "requiredLockId": "LOCK_ID_MED",
-      "a": { "lockId": "LOCK_ID_MED", "stolen": true, "heat": 2, "contra": 2, "hidden": false },
-      "b": { "lockId": "LOCK_ID_MED", "stolen": true, "heat": 5, "contra": 0, "hidden": true },
+      "a": { "lockId": "LOCK_ID_MED", "isHacked": false, "stolen": true, "heat": 2, "contra": 2, "inTrash": false, "hidden": false },
+      "b": { "lockId": "LOCK_ID_MED", "isHacked": false, "stolen": true, "heat": 5, "contra": 0, "inTrash": false, "hidden": true },
       "expectedSign": 1
     },
     {
       "id": "CMP-04",
       "name": "規則 4：同贓物度時高違禁等級優先",
       "requiredLockId": "LOCK_ID_SCI",
-      "a": { "lockId": "LOCK_ID_SCI", "stolen": true, "heat": 3, "contra": 2, "hidden": true },
-      "b": { "lockId": "LOCK_ID_SCI", "stolen": true, "heat": 3, "contra": 1, "hidden": false },
+      "a": { "lockId": "LOCK_ID_SCI", "isHacked": false, "stolen": true, "heat": 3, "contra": 2, "inTrash": false, "hidden": true },
+      "b": { "lockId": "LOCK_ID_SCI", "isHacked": false, "stolen": true, "heat": 3, "contra": 1, "inTrash": false, "hidden": false },
       "expectedSign": -1
     },
     {
       "id": "CMP-05",
-      "name": "規則 5：贓物度與違禁等級皆平手時，暗格外暴露卡優先於暗格內隱藏卡",
-      "requiredLockId": "LOCK_ID_SUP",
-      "a": { "lockId": "LOCK_ID_SUP", "stolen": true, "heat": 3, "contra": 0, "hidden": false },
-      "b": { "lockId": "LOCK_ID_SUP", "stolen": true, "heat": 3, "contra": 0, "hidden": true },
+      "name": "規則 5：乾淨實體卡優先於已破解門禁卡儲存次數（騰出背包格子並保留地下交易點數）",
+      "requiredLockId": "LOCK_ID_SER",
+      "a": { "lockId": "LOCK_ID_SER", "isHacked": false, "stolen": false, "heat": 0, "contra": 0, "inTrash": false, "hidden": true },
+      "b": { "lockId": "LOCK_ID_SER", "isHacked": true,  "stolen": false, "heat": 0, "contra": 0, "inTrash": false, "hidden": false },
       "expectedSign": -1
     },
     {
       "id": "CMP-06",
+      "name": "規則 6：兩張已破解門禁卡皆可用時，非垃圾桶內的破解卡優先於常駐垃圾桶的破解卡",
+      "requiredLockId": "LOCK_ID_SEC",
+      "a": { "lockId": "LOCK_ID_SEC", "isHacked": true, "stolen": false, "heat": 0, "contra": 0, "inTrash": false, "hidden": true },
+      "b": { "lockId": "LOCK_ID_SEC", "isHacked": true, "stolen": false, "heat": 0, "contra": 0, "inTrash": true,  "hidden": false },
+      "expectedSign": -1
+    },
+    {
+      "id": "CMP-07",
+      "name": "規則 7：其餘條件皆平手時，暗格外暴露卡優先於暗格內隱藏卡",
+      "requiredLockId": "LOCK_ID_SUP",
+      "a": { "lockId": "LOCK_ID_SUP", "isHacked": false, "stolen": true, "heat": 3, "contra": 0, "inTrash": false, "hidden": false },
+      "b": { "lockId": "LOCK_ID_SUP", "isHacked": false, "stolen": true, "heat": 3, "contra": 0, "inTrash": false, "hidden": true },
+      "expectedSign": -1
+    },
+    {
+      "id": "CMP-08",
       "name": "完全相同條件平手 -> 回傳 0",
       "requiredLockId": "LOCK_ID_SER",
-      "a": { "lockId": "LOCK_ID_SER", "stolen": true, "heat": 2, "contra": 1, "hidden": false },
-      "b": { "lockId": "LOCK_ID_SER", "stolen": true, "heat": 2, "contra": 1, "hidden": false },
+      "a": { "lockId": "LOCK_ID_SER", "isHacked": true, "stolen": false, "heat": 0, "contra": 0, "inTrash": true, "hidden": false },
+      "b": { "lockId": "LOCK_ID_SER", "isHacked": true, "stolen": false, "heat": 0, "contra": 0, "inTrash": true, "hidden": false },
       "expectedSign": 0
+    }
+  ],
+  "screwToolComparatorCases": [
+    {
+      "id": "SCR-01",
+      "name": "有空間的零件收納盒優先於一般螺絲起子（可自動收納拆出的螺絲）",
+      "a": { "isOrganizer": true,  "hasRoom": true,  "hidden": true },
+      "b": { "isOrganizer": false, "hasRoom": false, "hidden": false },
+      "expectedSign": -1
+    },
+    {
+      "id": "SCR-02",
+      "name": "有空間的零件收納盒優先於已滿的零件收納盒",
+      "a": { "isOrganizer": true, "hasRoom": true,  "hidden": true },
+      "b": { "isOrganizer": true, "hasRoom": false, "hidden": false },
+      "expectedSign": -1
+    },
+    {
+      "id": "SCR-03",
+      "name": "同為螺絲起子時，暗格外優先於暗格內",
+      "a": { "isOrganizer": false, "hasRoom": false, "hidden": false },
+      "b": { "isOrganizer": false, "hasRoom": false, "hidden": true },
+      "expectedSign": -1
+    }
+  ],
+  "extractorComparatorCases": [
+    {
+      "id": "EXT-01",
+      "name": "高階模組提取器（無限次數）永遠優先於基礎模組提取器",
+      "a": { "isAdvanced": true,  "uses": 999, "hidden": true },
+      "b": { "isAdvanced": false, "uses": 1,   "hidden": false },
+      "expectedSign": -1
+    },
+    {
+      "id": "EXT-02",
+      "name": "多把基礎模組提取器時，優先消耗剩餘次數較少者以保留全新滿次數提取器",
+      "a": { "isAdvanced": false, "uses": 2, "hidden": true },
+      "b": { "isAdvanced": false, "uses": 6, "hidden": false },
+      "expectedSign": -1
+    },
+    {
+      "id": "EXT-03",
+      "name": "同剩餘次數時，暗格外優先於暗格內",
+      "a": { "isAdvanced": false, "uses": 4, "hidden": false },
+      "b": { "isAdvanced": false, "uses": 4, "hidden": true },
+      "expectedSign": -1
     }
   ],
   "selectionScenarios": [
     {
       "id": "SEL-01",
-      "name": "allow_clean_keycards=false 且僅有乾淨對應卡 -> 不開鎖",
+      "name": "allow_clean_keycards=false 且僅有乾淨實體卡 -> 不開鎖",
       "requiredLockId": "LOCK_ID_SEC",
-      "allowClean": false, "allowCmdFallback": false, "searchSmuggler": true,
+      "useHacked": true, "allowClean": false, "allowCmdFallback": false, "searchSmuggler": true,
       "cards": [
-        { "name": "clean_sec", "itemId": "sec_keycard", "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 0 }
+        { "name": "clean_sec", "itemId": "sec_keycard", "isHacked": false, "charges": {}, "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 2 }
       ],
       "expectedWinner": null
     },
     {
       "id": "SEL-02",
-      "name": "allow_clean_keycards=true 且僅有乾淨對應卡 -> 使用乾淨卡",
+      "name": "allow_clean_keycards=false 但 use_hacked_keycards=true -> 保留乾淨實體卡，改用已破解門禁卡次數",
       "requiredLockId": "LOCK_ID_SEC",
-      "allowClean": true, "allowCmdFallback": false, "searchSmuggler": true,
+      "useHacked": true, "allowClean": false, "allowCmdFallback": false, "searchSmuggler": true,
       "cards": [
-        { "name": "clean_sec", "itemId": "sec_keycard", "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 0 }
+        { "name": "clean_sec",   "itemId": "sec_keycard",          "isHacked": false, "charges": {},               "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 2 },
+        { "name": "hacked_card", "itemId": "hacked_blank_keycard", "isHacked": true,  "charges": { "LOCK_ID_SEC": 3 }, "owned": true, "unitCount": 1, "inTrash": true,  "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 0 }
       ],
-      "expectedWinner": "clean_sec"
+      "expectedWinner": "hacked_card"
     },
     {
       "id": "SEL-03",
-      "name": "allow_command_fallback=false 時，一般部門箱不可消耗萬用指揮卡",
-      "requiredLockId": "LOCK_ID_SEC",
-      "allowClean": true, "allowCmdFallback": false, "searchSmuggler": true,
+      "name": "use_hacked_keycards=false 時不消耗已破解門禁卡次數",
+      "requiredLockId": "LOCK_ID_ENG",
+      "useHacked": false, "allowClean": false, "allowCmdFallback": false, "searchSmuggler": true,
       "cards": [
-        { "name": "hot_cmd", "itemId": "cmd_keycard", "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": true, "heat": 5, "contra": 0 }
+        { "name": "hacked_card", "itemId": "hacked_blank_keycard", "isHacked": true, "charges": { "LOCK_ID_ENG": 5 }, "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 0 }
       ],
       "expectedWinner": null
     },
     {
       "id": "SEL-04",
-      "name": "allow_command_fallback=true 時，無專屬卡可改用萬用指揮卡",
-      "requiredLockId": "LOCK_ID_SEC",
-      "allowClean": true, "allowCmdFallback": true, "searchSmuggler": true,
+      "name": "常駐於垃圾桶內的已破解門禁卡仍可正常解鎖，但垃圾桶內的一般一次性門禁卡必須排除",
+      "requiredLockId": "LOCK_ID_ENG",
+      "useHacked": true, "allowClean": true, "allowCmdFallback": false, "searchSmuggler": true,
       "cards": [
-        { "name": "hot_cmd", "itemId": "cmd_keycard", "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": true, "heat": 5, "contra": 0 }
+        { "name": "trashed_hot_eng",  "itemId": "eng_keycard",          "isHacked": false, "charges": {},               "owned": true, "unitCount": 1, "inTrash": true, "locked": false, "behindLock": false, "hidden": false, "stolen": true,  "heat": 9, "contra": 2 },
+        { "name": "trash_hacked_eng", "itemId": "hacked_blank_keycard", "isHacked": true,  "charges": { "LOCK_ID_ENG": 1 }, "owned": true, "unitCount": 1, "inTrash": true, "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 0 }
       ],
-      "expectedWinner": "hot_cmd"
+      "expectedWinner": "trash_hacked_eng"
     },
     {
       "id": "SEL-05",
-      "name": "目標本身為 LOCK_ID_COMMAND 時，即使 allow_command_fallback=false 仍視為精準匹配",
-      "requiredLockId": "LOCK_ID_COMMAND",
-      "allowClean": true, "allowCmdFallback": false, "searchSmuggler": true,
+      "name": "allow_command_fallback=false 時，已破解門禁卡就算有 LOCK_ID_COMMAND 次數也不可誤耗於一般部門鎖",
+      "requiredLockId": "LOCK_ID_SEC",
+      "useHacked": true, "allowClean": true, "allowCmdFallback": false, "searchSmuggler": true,
       "cards": [
-        { "name": "clean_cmd", "itemId": "cmd_keycard", "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 0 }
+        { "name": "hacked_cmd_only", "itemId": "hacked_blank_keycard", "isHacked": true, "charges": { "LOCK_ID_COMMAND": 4 }, "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 0 }
       ],
-      "expectedWinner": "clean_cmd"
+      "expectedWinner": null
     },
     {
       "id": "SEL-06",
-      "name": "search_smuggler_bays=false 時排除暗格內卡片",
-      "requiredLockId": "LOCK_ID_ENG",
-      "allowClean": true, "allowCmdFallback": false, "searchSmuggler": false,
+      "name": "allow_command_fallback=true 時，已破解門禁卡無該部門次數可改用其 LOCK_ID_COMMAND 次數",
+      "requiredLockId": "LOCK_ID_SEC",
+      "useHacked": true, "allowClean": true, "allowCmdFallback": true, "searchSmuggler": true,
       "cards": [
-        { "name": "hidden_hot_eng", "itemId": "eng_keycard", "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": true,  "stolen": true,  "heat": 5, "contra": 0 },
-        { "name": "exposed_clean",  "itemId": "eng_keycard", "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 0 }
+        { "name": "hacked_cmd_only", "itemId": "hacked_blank_keycard", "isHacked": true, "charges": { "LOCK_ID_COMMAND": 2 }, "owned": true, "unitCount": 1, "inTrash": true, "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 0 }
       ],
-      "expectedWinner": "exposed_clean"
+      "expectedWinner": "hacked_cmd_only"
     },
     {
       "id": "SEL-07",
-      "name": "排除無效卡（上鎖／在鎖箱內 ITEM_BEHIND_LOCK_TAG／垃圾桶內／未購買／unitCount=0）",
+      "name": "同時有贓物實體卡與已破解門禁卡時，優先消耗贓物實體卡消熱度",
       "requiredLockId": "LOCK_ID_MED",
-      "allowClean": true, "allowCmdFallback": false, "searchSmuggler": true,
+      "useHacked": true, "allowClean": true, "allowCmdFallback": false, "searchSmuggler": true,
       "cards": [
-        { "name": "locked_card",    "itemId": "med_keycard", "owned": true,  "unitCount": 1, "inTrash": false, "locked": true,  "behindLock": false, "hidden": false, "stolen": true,  "heat": 9, "contra": 0 },
-        { "name": "behind_lock",    "itemId": "med_keycard", "owned": true,  "unitCount": 1, "inTrash": false, "locked": false, "behindLock": true,  "hidden": false, "stolen": true,  "heat": 9, "contra": 0 },
-        { "name": "trashed_card",   "itemId": "med_keycard", "owned": true,  "unitCount": 1, "inTrash": true,  "locked": false, "behindLock": false, "hidden": false, "stolen": true,  "heat": 9, "contra": 0 },
-        { "name": "unowned_card",   "itemId": "med_keycard", "owned": false, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": true,  "heat": 9, "contra": 0 },
-        { "name": "zero_stack",     "itemId": "med_keycard", "owned": true,  "unitCount": 0, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": true,  "heat": 9, "contra": 0 },
-        { "name": "valid_stack_5",  "itemId": "med_keycard", "owned": true,  "unitCount": 5, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 0 }
+        { "name": "hacked_med", "itemId": "hacked_blank_keycard", "isHacked": true,  "charges": { "LOCK_ID_MED": 10 }, "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 0 },
+        { "name": "stolen_med", "itemId": "med_keycard",          "isHacked": false, "charges": {},                "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": true,  "stolen": true,  "heat": 2, "contra": 1 }
       ],
-      "expectedWinner": "valid_stack_5"
+      "expectedWinner": "stolen_med"
     },
     {
       "id": "SEL-08",
-      "name": "多張合法候選卡綜合排序：高熱度暴露卡勝出",
+      "name": "排除無效卡（解序中上鎖 locked／在鎖箱內 behindLock／未購買／unitCount=0／破解卡對應次數為 0）",
       "requiredLockId": "LOCK_ID_SCI",
-      "allowClean": true, "allowCmdFallback": true, "searchSmuggler": true,
+      "useHacked": true, "allowClean": true, "allowCmdFallback": false, "searchSmuggler": true,
       "cards": [
-        { "name": "clean_sci",       "itemId": "sci_keycard", "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 0 },
-        { "name": "hot_cmd",         "itemId": "cmd_keycard", "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": true,  "heat": 9, "contra": 3 },
-        { "name": "hot4_hidden_sci", "itemId": "sci_keycard", "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": true,  "stolen": true,  "heat": 4, "contra": 0 },
-        { "name": "hot4_open_sci",   "itemId": "sci_keycard", "owned": true, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": true,  "heat": 4, "contra": 0 }
+        { "name": "deseq_busy_hacked", "itemId": "hacked_blank_keycard", "isHacked": true,  "charges": { "LOCK_ID_SCI": 5 }, "owned": true,  "unitCount": 1, "inTrash": false, "locked": true,  "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 0 },
+        { "name": "empty_hacked",      "itemId": "hacked_blank_keycard", "isHacked": true,  "charges": { "LOCK_ID_ENG": 5 }, "owned": true,  "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 0 },
+        { "name": "behind_lock_sci",   "itemId": "sci_keycard",          "isHacked": false, "charges": {},               "owned": true,  "unitCount": 1, "inTrash": false, "locked": false, "behindLock": true,  "hidden": false, "stolen": true,  "heat": 9, "contra": 2 },
+        { "name": "unowned_hacked",    "itemId": "hacked_blank_keycard", "isHacked": true,  "charges": { "LOCK_ID_SCI": 5 }, "owned": false, "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 0 },
+        { "name": "idle_deseq_hacked", "itemId": "hacked_blank_keycard", "isHacked": true,  "charges": { "LOCK_ID_SCI": 1 }, "owned": true,  "unitCount": 1, "inTrash": false, "locked": false, "behindLock": false, "hidden": false, "stolen": false, "heat": 0, "contra": 0 }
       ],
-      "expectedWinner": "hot4_open_sci"
+      "expectedWinner": "idle_deseq_hacked"
     }
   ],
   "requiredLocalizationKeys": [
     "__locale_probe__",
     "cfg_enabled", "cfg_enabled_desc",
+    "cfg_use_hacked", "cfg_use_hacked_desc",
+    "cfg_unlock_swipers", "cfg_unlock_swipers_desc",
+    "cfg_unscrew", "cfg_unscrew_desc",
+    "cfg_extract_modules", "cfg_extract_modules_desc",
     "cfg_allow_clean", "cfg_allow_clean_desc",
     "cfg_allow_cmd_fallback", "cfg_allow_cmd_fallback_desc",
     "cfg_search_smuggler", "cfg_search_smuggler_desc"

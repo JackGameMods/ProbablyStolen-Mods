@@ -91,13 +91,13 @@ namespace AutoUnlockWithHotKeycardTests
             Console.WriteLine("=== 1. Live ModEntry Defaults & Null-Safety Guards ===");
             RunLiveModEntryGuards();
 
-            Console.WriteLine("=== 2. Keycard Identifier -> LockId Mappings ===");
+            Console.WriteLine("=== 2. Keycard Identifier -> LockId Mappings (Live ModEntry.GetKeycardLockIdByIdentifier) ===");
             RunKeycardMappingTests(data);
 
-            Console.WriteLine("=== 3. CompareKeycardCandidates 5-Tier Priority Rules ===");
+            Console.WriteLine("=== 3. Keycard, Screwdriver & Module Extractor Priority Rules ===");
             RunComparatorTests(data);
 
-            Console.WriteLine("=== 4. Keycard Selection, Toggles & Exclusion Edge Cases ===");
+            Console.WriteLine("=== 4. Keycard & Hacked Keycard Selection, Toggles & Exclusion Edge Cases ===");
             RunSelectionScenarioTests(data);
 
             Console.WriteLine("=== 5. Compiled IL & Harmony Signature Static Regression Audit ===");
@@ -115,37 +115,36 @@ namespace AutoUnlockWithHotKeycardTests
         {
             AssertEqual("ModEntry.MOD_ID", "auto_unlock_hot_keycard", ModEntry.MOD_ID);
             AssertEqual("ModEntry.Enabled default == true", true, ModEntry.Enabled);
+            AssertEqual("ModEntry.UseHackedKeycards default == true", true, ModEntry.UseHackedKeycards);
+            AssertEqual("ModEntry.UnlockCardSwipers default == true", true, ModEntry.UnlockCardSwipers);
+            AssertEqual("ModEntry.UnscrewOnDoubleClick default == true", true, ModEntry.UnscrewOnDoubleClick);
+            AssertEqual("ModEntry.ExtractStuckModules default == true", true, ModEntry.ExtractStuckModules);
             AssertEqual("ModEntry.AllowCleanKeycards default == true", true, ModEntry.AllowCleanKeycards);
             AssertEqual("ModEntry.AllowCommandFallback default == false", false, ModEntry.AllowCommandFallback);
             AssertEqual("ModEntry.SearchSmugglerBays default == true", true, ModEntry.SearchSmugglerBays);
 
             ModEntry.TryAutoUnlockBox(null);
             Pass("TryAutoUnlockBox(null) null-safe");
+            AssertEqual("TryAutoUnlockTarget(null) == false", false, ModEntry.TryAutoUnlockTarget(null));
+            AssertEqual("TryAutoUnscrew(null) == false", false, ModEntry.TryAutoUnscrew(null));
+            AssertEqual("TryAutoExtractStuckModule(null) == false", false, ModEntry.TryAutoExtractStuckModule(null));
 
             MethodInfo mLockId = typeof(ModEntry).GetMethod("GetKeycardLockId", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
             MethodInfo mTrash = typeof(ModEntry).GetMethod("IsInTrash", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            MethodInfo mAncestor = typeof(ModEntry).GetMethod("IsBlockedByAncestorLockOrSelf", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
             MethodInfo mHeat = typeof(ModEntry).GetMethod("GetHeat", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            MethodInfo mUses = typeof(ModEntry).GetMethod("GetRemainingUses", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
 
             AssertTrue("Locate ModEntry.GetKeycardLockId", mLockId != null, "Not found");
             AssertTrue("Locate ModEntry.IsInTrash", mTrash != null, "Not found");
+            AssertTrue("Locate ModEntry.IsBlockedByAncestorLockOrSelf", mAncestor != null, "Not found");
             AssertTrue("Locate ModEntry.GetHeat", mHeat != null, "Not found");
+            AssertTrue("Locate ModEntry.GetRemainingUses", mUses != null, "Not found");
 
             if (mLockId != null) AssertEqual("GetKeycardLockId(null) == null", (string)null, (string)mLockId.Invoke(null, new object[] { null }));
-            // Note: IsInTrash references EmporiumEntry (Unity C# 8 DIM interface), verified via reflection & IL audit
+            // Note: IsInTrash & IsBlockedByAncestorLockOrSelf reference EmporiumEntry/PixelWindow (Unity C# 8 DIM interfaces), verified via reflection & IL audit
             if (mHeat != null) AssertEqual("GetHeat(null) == 0", 0, (int)mHeat.Invoke(null, new object[] { null }));
-        }
-
-        private static string SimGetKeycardLockId(string id)
-        {
-            if (string.IsNullOrEmpty(id)) return null;
-            if (id == "sec_keycard") return "LOCK_ID_SEC";
-            if (id == "sci_keycard") return "LOCK_ID_SCI";
-            if (id == "cmd_keycard") return "LOCK_ID_COMMAND";
-            if (id == "med_keycard") return "LOCK_ID_MED";
-            if (id == "eng_keycard") return "LOCK_ID_ENG";
-            if (id == "ser_keycard") return "LOCK_ID_SER";
-            if (id == "sup_keycard") return "LOCK_ID_SUP";
-            return null;
+            if (mUses != null) AssertEqual("GetRemainingUses(null) == 0", 0, (int)mUses.Invoke(null, new object[] { null }));
         }
 
         private static void RunKeycardMappingTests(Dictionary<string, object> data)
@@ -156,13 +155,16 @@ namespace AutoUnlockWithHotKeycardTests
                 Dictionary<string, object> c = (Dictionary<string, object>)cases[i];
                 string itemId = (string)c["itemId"];
                 string expected = c["expectedLockId"] as string;
-                AssertEqual("GetKeycardLockId('" + itemId + "')", expected, SimGetKeycardLockId(itemId));
+                AssertEqual("GetKeycardLockIdByIdentifier('" + itemId + "')", expected, ModEntry.GetKeycardLockIdByIdentifier(itemId));
             }
         }
 
         private class SimCard
         {
             public string Name;
+            public string ItemId;
+            public bool IsHacked;
+            public Dictionary<string, int> Charges;
             public string LockId;
             public bool Owned;
             public int UnitCount;
@@ -175,23 +177,11 @@ namespace AutoUnlockWithHotKeycardTests
             public int Contra;
         }
 
-        private static int SimCompareCandidates(SimCard a, SimCard b, string requiredLockId)
+        private static int GetChargeCount(SimCard card, string lockId)
         {
-            bool exactA = (a.LockId == requiredLockId);
-            bool exactB = (b.LockId == requiredLockId);
-            if (exactA != exactB) return exactA ? -1 : 1;
-
-            if (a.Stolen != b.Stolen) return a.Stolen ? -1 : 1;
-
-            int heatA = a.Stolen ? (a.Heat > 0 ? a.Heat : 1) : 0;
-            int heatB = b.Stolen ? (b.Heat > 0 ? b.Heat : 1) : 0;
-            if (heatA != heatB) return heatB.CompareTo(heatA);
-
-            if (a.Contra != b.Contra) return b.Contra.CompareTo(a.Contra);
-
-            if (a.Hidden != b.Hidden) return a.Hidden ? 1 : -1;
-
-            return 0;
+            if (card == null || card.Charges == null || string.IsNullOrEmpty(lockId)) return 0;
+            int val;
+            return card.Charges.TryGetValue(lockId, out val) ? val : 0;
         }
 
         private static void RunComparatorTests(Dictionary<string, object> data)
@@ -205,23 +195,65 @@ namespace AutoUnlockWithHotKeycardTests
                 Dictionary<string, object> ra = (Dictionary<string, object>)c["a"];
                 Dictionary<string, object> rb = (Dictionary<string, object>)c["b"];
 
-                SimCard a = new SimCard();
-                a.LockId = (string)ra["lockId"];
-                a.Stolen = Convert.ToBoolean(ra["stolen"]);
-                a.Heat = Convert.ToInt32(ra["heat"]);
-                a.Contra = Convert.ToInt32(ra["contra"]);
-                a.Hidden = Convert.ToBoolean(ra["hidden"]);
+                int cmp = ModEntry.CompareCandidateSpecs(
+                    (string)ra["lockId"],
+                    Convert.ToBoolean(ra["isHacked"]),
+                    Convert.ToBoolean(ra["stolen"]),
+                    Convert.ToInt32(ra["heat"]),
+                    Convert.ToInt32(ra["contra"]),
+                    Convert.ToBoolean(ra["inTrash"]),
+                    Convert.ToBoolean(ra["hidden"]),
+                    (string)rb["lockId"],
+                    Convert.ToBoolean(rb["isHacked"]),
+                    Convert.ToBoolean(rb["stolen"]),
+                    Convert.ToInt32(rb["heat"]),
+                    Convert.ToInt32(rb["contra"]),
+                    Convert.ToBoolean(rb["inTrash"]),
+                    Convert.ToBoolean(rb["hidden"]),
+                    req);
 
-                SimCard b = new SimCard();
-                b.LockId = (string)rb["lockId"];
-                b.Stolen = Convert.ToBoolean(rb["stolen"]);
-                b.Heat = Convert.ToInt32(rb["heat"]);
-                b.Contra = Convert.ToInt32(rb["contra"]);
-                b.Hidden = Convert.ToBoolean(rb["hidden"]);
-
-                int cmp = SimCompareCandidates(a, b, req);
                 int sign = cmp < 0 ? -1 : (cmp > 0 ? 1 : 0);
-                AssertEqual(id + " CompareKeycardCandidates sign", Convert.ToInt32(c["expectedSign"]), sign);
+                AssertEqual(id + " ModEntry.CompareCandidateSpecs sign", Convert.ToInt32(c["expectedSign"]), sign);
+            }
+
+            IList screwCases = (IList)data["screwToolComparatorCases"];
+            for (int i = 0; i < screwCases.Count; i++)
+            {
+                Dictionary<string, object> c = (Dictionary<string, object>)screwCases[i];
+                string id = (string)c["id"];
+                Dictionary<string, object> ra = (Dictionary<string, object>)c["a"];
+                Dictionary<string, object> rb = (Dictionary<string, object>)c["b"];
+
+                int cmp = ModEntry.CompareScrewToolSpecs(
+                    Convert.ToBoolean(ra["isOrganizer"]),
+                    Convert.ToBoolean(ra["hasRoom"]),
+                    Convert.ToBoolean(ra["hidden"]),
+                    Convert.ToBoolean(rb["isOrganizer"]),
+                    Convert.ToBoolean(rb["hasRoom"]),
+                    Convert.ToBoolean(rb["hidden"]));
+
+                int sign = cmp < 0 ? -1 : (cmp > 0 ? 1 : 0);
+                AssertEqual(id + " ModEntry.CompareScrewToolSpecs sign", Convert.ToInt32(c["expectedSign"]), sign);
+            }
+
+            IList extCases = (IList)data["extractorComparatorCases"];
+            for (int i = 0; i < extCases.Count; i++)
+            {
+                Dictionary<string, object> c = (Dictionary<string, object>)extCases[i];
+                string id = (string)c["id"];
+                Dictionary<string, object> ra = (Dictionary<string, object>)c["a"];
+                Dictionary<string, object> rb = (Dictionary<string, object>)c["b"];
+
+                int cmp = ModEntry.CompareExtractorSpecs(
+                    Convert.ToBoolean(ra["isAdvanced"]),
+                    Convert.ToInt32(ra["uses"]),
+                    Convert.ToBoolean(ra["hidden"]),
+                    Convert.ToBoolean(rb["isAdvanced"]),
+                    Convert.ToInt32(rb["uses"]),
+                    Convert.ToBoolean(rb["hidden"]));
+
+                int sign = cmp < 0 ? -1 : (cmp > 0 ? 1 : 0);
+                AssertEqual(id + " ModEntry.CompareExtractorSpecs sign", Convert.ToInt32(c["expectedSign"]), sign);
             }
         }
 
@@ -233,6 +265,7 @@ namespace AutoUnlockWithHotKeycardTests
                 Dictionary<string, object> sc = (Dictionary<string, object>)scenarios[s];
                 string id = (string)sc["id"];
                 string req = (string)sc["requiredLockId"];
+                bool useHacked = Convert.ToBoolean(sc["useHacked"]);
                 bool allowClean = Convert.ToBoolean(sc["allowClean"]);
                 bool allowCmd = Convert.ToBoolean(sc["allowCmdFallback"]);
                 bool searchSmuggler = Convert.ToBoolean(sc["searchSmuggler"]);
@@ -244,7 +277,17 @@ namespace AutoUnlockWithHotKeycardTests
                     Dictionary<string, object> rc = (Dictionary<string, object>)rawCards[i];
                     SimCard card = new SimCard();
                     card.Name = (string)rc["name"];
-                    card.LockId = SimGetKeycardLockId((string)rc["itemId"]);
+                    card.ItemId = (string)rc["itemId"];
+                    card.IsHacked = Convert.ToBoolean(rc["isHacked"]);
+                    card.Charges = new Dictionary<string, int>();
+                    if (rc.ContainsKey("charges") && rc["charges"] != null)
+                    {
+                        Dictionary<string, object> chMap = (Dictionary<string, object>)rc["charges"];
+                        foreach (KeyValuePair<string, object> kv in chMap)
+                        {
+                            card.Charges[kv.Key] = Convert.ToInt32(kv.Value);
+                        }
+                    }
                     card.Owned = Convert.ToBoolean(rc["owned"]);
                     card.UnitCount = Convert.ToInt32(rc["unitCount"]);
                     card.InTrash = Convert.ToBoolean(rc["inTrash"]);
@@ -256,19 +299,40 @@ namespace AutoUnlockWithHotKeycardTests
                     card.Contra = Convert.ToInt32(rc["contra"]);
 
                     if (card.UnitCount <= 0) continue;
+
+                    if (card.IsHacked)
+                    {
+                        if (!useHacked) continue;
+                        if (GetChargeCount(card, req) > 0)
+                        {
+                            card.LockId = req;
+                        }
+                        else if (req != "LOCK_ID_COMMAND" && allowCmd && GetChargeCount(card, "LOCK_ID_COMMAND") > 0)
+                        {
+                            card.LockId = "LOCK_ID_COMMAND";
+                        }
+                        if (card.LockId == null) continue;
+                    }
+                    else
+                    {
+                        card.LockId = ModEntry.GetKeycardLockIdByIdentifier(card.ItemId);
+                        if (card.LockId == null) continue;
+
+                        bool isExact = (card.LockId == req);
+                        bool isCmdFallback = (!isExact && card.LockId == "LOCK_ID_COMMAND" && allowCmd);
+                        if (!isExact && !isCmdFallback) continue;
+                        if (!card.Stolen && !allowClean) continue;
+                    }
+
                     if (!card.Owned) continue;
-                    if (card.InTrash) continue;
                     if (card.Locked || card.BehindLock) continue;
+                    if (card.InTrash && !card.IsHacked) continue;
                     if (!searchSmuggler && card.Hidden) continue;
-                    if (card.LockId == null) continue;
 
-                    bool isExact = (card.LockId == req);
-                    bool isCmdFallback = (!isExact && card.LockId == "LOCK_ID_COMMAND" && allowCmd);
-                    if (!isExact && !isCmdFallback) continue;
-
-                    if (!card.Stolen && !allowClean) continue;
-
-                    if (best == null || SimCompareCandidates(card, best, req) < 0)
+                    if (best == null || ModEntry.CompareCandidateSpecs(
+                        card.LockId, card.IsHacked, card.Stolen, card.Heat, card.Contra, card.InTrash, card.Hidden,
+                        best.LockId, best.IsHacked, best.Stolen, best.Heat, best.Contra, best.InTrash, best.Hidden,
+                        req) < 0)
                     {
                         best = card;
                     }
@@ -305,8 +369,18 @@ namespace AutoUnlockWithHotKeycardTests
 
             bool callsTryOpenLock = false;
             bool callsCanOpenLock = false;
+            bool callsIsHackedKeycard = false;
+            bool callsGetCharges = false;
+            bool callsUseOnLock = false;
+            bool callsIsLockedSwiper = false;
+            bool callsOnScrewdriverUsed = false;
+            bool callsSetModuleUnstuck = false;
+            bool callsUseCountCanUse = false;
+            bool callsUseCountUse = false;
             bool checksBehindLockTag = false;
             bool checksSmugglerRooted = false;
+            bool checksLiveTrashcanWindow = false;
+            bool checksSmugglerBayModExemption = false;
             bool readsStolenValueInt = false;
 
             for (int tIdx = 0; tIdx < allModTypes.Count; tIdx++)
@@ -338,12 +412,38 @@ namespace AutoUnlockWithHotKeycardTests
                             foreignCoroutines.Add(t.Name + "." + m.Name + " -> " + opStr);
                         }
 
-                        if (m.Name == "TryAutoUnlockBox")
+                        if (m.Name == "TryAutoUnlockTarget")
                         {
                             if (opStr.Contains("LockHelper::TryOpenLock")) callsTryOpenLock = true;
                             if (opStr.Contains("LockHelper::CanOpenLock")) callsCanOpenLock = true;
+                            if (opStr.Contains("HackedKeycardHelper::IsHackedKeycard")) callsIsHackedKeycard = true;
+                            if (opStr.Contains("HackedKeycardHelper::GetCharges")) callsGetCharges = true;
+                            if (opStr.Contains("HackedKeycardHelper::UseOnLock")) callsUseOnLock = true;
+                            if (opStr.Contains("RuinedMachineHelper::IsLockedSwiper")) callsIsLockedSwiper = true;
                             if (ins.OpCode == OpCodes.Ldstr && opStr == "ITEM_BEHIND_LOCK_TAG") checksBehindLockTag = true;
                             if (opStr.Contains("IsRootedInSmugglerBay")) checksSmugglerRooted = true;
+                        }
+
+                        if (m.Name == "TryAutoUnscrew" && opStr.Contains("RuinedMachineHelper::OnScrewdriverUsed"))
+                        {
+                            callsOnScrewdriverUsed = true;
+                        }
+
+                        if (m.Name == "TryAutoExtractStuckModule")
+                        {
+                            if (opStr.Contains("ModuleHelper::SetModuleUnstuck")) callsSetModuleUnstuck = true;
+                            if (opStr.Contains("UseCountHelper::CanUse")) callsUseCountCanUse = true;
+                            if (opStr.Contains("UseCountHelper::Use")) callsUseCountUse = true;
+                        }
+
+                        if (m.Name == "GetLiveTrashcanGrid" && opStr.Contains("EmporiumEntry::get_trashcan"))
+                        {
+                            checksLiveTrashcanWindow = true;
+                        }
+
+                        if (m.Name == "IsInTrash" && ins.OpCode == OpCodes.Ldstr && opStr == "smuggler_bay_mod")
+                        {
+                            checksSmugglerBayModExemption = true;
                         }
 
                         if (m.Name == "GetHeat" && ins.OpCode == OpCodes.Ldstr && opStr == "STOLEN_VALUE_INT")
@@ -356,13 +456,23 @@ namespace AutoUnlockWithHotKeycardTests
 
             AssertTrue("IL: Zero Texture2D.Apply(..., true)", badTextureApplies.Count == 0, string.Join("; ", badTextureApplies.ToArray()));
             AssertTrue("IL: Zero StartCoroutine/Invoke on MonoBehaviour", foreignCoroutines.Count == 0, string.Join("; ", foreignCoroutines.ToArray()));
-            AssertTrue("IL: TryAutoUnlockBox uses LockHelper.TryOpenLock (KeycardStack compatible)", callsTryOpenLock, "Missing LockHelper.TryOpenLock");
-            AssertTrue("IL: TryAutoUnlockBox verifies LockHelper.CanOpenLock", callsCanOpenLock, "Missing LockHelper.CanOpenLock");
-            AssertTrue("IL: TryAutoUnlockBox excludes ITEM_BEHIND_LOCK_TAG cards", checksBehindLockTag, "Missing ITEM_BEHIND_LOCK_TAG guard");
-            AssertTrue("IL: TryAutoUnlockBox respects IsRootedInSmugglerBay", checksSmugglerRooted, "Missing IsRootedInSmugglerBay check");
+            AssertTrue("IL: TryAutoUnlockTarget uses LockHelper.TryOpenLock (KeycardStack compatible)", callsTryOpenLock, "Missing LockHelper.TryOpenLock");
+            AssertTrue("IL: TryAutoUnlockTarget verifies LockHelper.CanOpenLock", callsCanOpenLock, "Missing LockHelper.CanOpenLock");
+            AssertTrue("IL: TryAutoUnlockTarget checks HackedKeycardHelper.IsHackedKeycard", callsIsHackedKeycard, "Missing IsHackedKeycard");
+            AssertTrue("IL: TryAutoUnlockTarget reads HackedKeycardHelper.GetCharges", callsGetCharges, "Missing GetCharges");
+            AssertTrue("IL: TryAutoUnlockTarget unlocks hacked cards via HackedKeycardHelper.UseOnLock", callsUseOnLock, "Missing UseOnLock");
+            AssertTrue("IL: TryAutoUnlockTarget checks RuinedMachineHelper.IsLockedSwiper", callsIsLockedSwiper, "Missing IsLockedSwiper");
+            AssertTrue("IL: TryAutoUnscrew calls RuinedMachineHelper.OnScrewdriverUsed", callsOnScrewdriverUsed, "Missing OnScrewdriverUsed");
+            AssertTrue("IL: TryAutoExtractStuckModule calls ModuleHelper.SetModuleUnstuck", callsSetModuleUnstuck, "Missing SetModuleUnstuck");
+            AssertTrue("IL: TryAutoExtractStuckModule verifies UseCountHelper.CanUse", callsUseCountCanUse, "Missing UseCountHelper.CanUse");
+            AssertTrue("IL: TryAutoExtractStuckModule deducts charge via UseCountHelper.Use", callsUseCountUse, "Missing UseCountHelper.Use");
+            AssertTrue("IL: TryAutoUnlockTarget excludes ITEM_BEHIND_LOCK_TAG cards", checksBehindLockTag, "Missing ITEM_BEHIND_LOCK_TAG guard");
+            AssertTrue("IL: TryAutoUnlockTarget respects IsRootedInSmugglerBay", checksSmugglerRooted, "Missing IsRootedInSmugglerBay check");
+            AssertTrue("IL: Live trashcan resolution checks entry.trashcan.contentWindow", checksLiveTrashcanWindow, "Missing live trashcan resolution");
+            AssertTrue("IL: IsInTrash exempts permanent trash-resident smuggler_bay_mod", checksSmugglerBayModExemption, "Missing smuggler_bay_mod exemption");
             AssertTrue("IL: GetHeat reads STOLEN_VALUE_INT tag", readsStolenValueInt, "Missing STOLEN_VALUE_INT read");
 
-            VerifyHarmonyPatches(modAsm, gameAsm, 1);
+            VerifyHarmonyPatches(modAsm, gameAsm, 2);
         }
 
         private static void VerifyHarmonyPatches(AssemblyDefinition modAsm, AssemblyDefinition gameAsm, int expectedPatchCount)

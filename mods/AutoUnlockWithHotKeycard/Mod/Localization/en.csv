@@ -1,10 +1,18 @@
 # English (en) Localization for Double-Click Unlock Crate
 __locale_probe__,en
-cfg_enabled,Enable Double-Click Unlock Crate
-cfg_enabled_desc,When opening an owned locked crate, automatically consume the matching keycard with the highest stolen heat and open it.
-cfg_allow_clean,Fallback to Clean Keycards
-cfg_allow_clean_desc,If no stolen matching keycard is available, allow using a clean matching keycard to unlock.
-cfg_allow_cmd_fallback,Allow Command Keycard Fallback
-cfg_allow_cmd_fallback_desc,When no department-specific keycard is available, allow using a Command master keycard (off by default).
-cfg_search_smuggler,Include Keycards in Smuggler Bays
-cfg_search_smuggler_desc,Include keycards stored inside Smuggler Bays when searching (cards outside Smuggler Bays are still preferred on equal heat).
+cfg_enabled,Enable Double-Click Unlock & Unscrew
+cfg_enabled_desc,When double-clicking an owned locked crate, Card Swiper, screw set, or stuck module, automatically use a matching keycard or tool in your store.
+cfg_use_hacked,Use Hacked Blank Keycards
+cfg_use_hacked_desc,Allow spending stored department access charges from a Hacked Blank Keycard (stolen physical keycards are still consumed first; works even when parked in the Trashcan or Desequencer).
+cfg_unlock_swipers,Unlock Ruined Machine Card Swipers
+cfg_unlock_swipers_desc,Allow double-clicking locked Card Swipers inside owned ruined machines to unlock them automatically.
+cfg_unscrew,Double-Click to Unscrew
+cfg_unscrew_desc,Double-clicking screws inside owned ruined machines automatically unscrews them if you own a Parts Organizer or Screwdriver (prefers a Parts Organizer with room so salvaged screws pack automatically).
+cfg_extract_modules,Double-Click Stuck Modules with Extractor
+cfg_extract_modules_desc,Double-clicking a stuck module automatically unsticks it if you own a Module Extractor (prefers infinite-use Advanced Module Extractors first, then Basic Module Extractors with fewer remaining uses).
+cfg_allow_clean,Fallback to Clean Physical Keycards
+cfg_allow_clean_desc,If no stolen matching physical keycard is available, allow using a clean matching physical keycard to unlock.
+cfg_allow_cmd_fallback,Allow Command Access Fallback
+cfg_allow_cmd_fallback_desc,When no department-specific keycard or stored charge is available, allow using a Command master keycard or stored Command charge (off by default).
+cfg_search_smuggler,Include Cards & Tools in Smuggler Bays
+cfg_search_smuggler_desc,Include keycards, screwdrivers, and module extractors stored inside Smuggler Bays when searching (items outside Smuggler Bays are still preferred on ties).
