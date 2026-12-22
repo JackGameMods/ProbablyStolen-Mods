@@ -1,25 +1,28 @@
-[b]Tired of digging through storage bays to drag keycards, screwdrivers, and module extractors one by one every time you open crates or dismantle ruined machines?[/b]
-Now just [b]double-click[/b] any owned locked crate, Card Swiper, screw, or stuck module — this mod automatically finds and uses the optimal matching card or tool across your shop!
+[b]Tired of digging through storage bays to drag keycards, plasma cutters, wire cutters, screwdrivers, and module extractors one by one every time you open crates or dismantle ruined machines?[/b]
+Now just [b]double-click[/b] any owned locked crate or ruined-machine part — this mod automatically finds and uses the optimal matching keycard or tool across your shop!
 
 [h2]Key Features[/h2]
 [list]
 [*][b]Double-Click Locked Crates & Ruined Machine Card Swipers[/b]:
   — Double-click (or right-click → Open) any owned locked supply crate to unlock and open it in one motion.
   — Double-click locked [b]Card Swipers[/b] inside ruined machines to swipe them open immediately and unfreeze adjacent internal parts.
-[*][b]Full "Hacked Blank Keycard" Support[/b]:
-  — Automatically spends stored department access charges from your [b]Hacked Blank Keycard[/b] — works seamlessly even when your hacked card is parked in the Trashcan for Underground Exchange deals or sitting idle in a Desequencer!
-[*][b]Hottest Stolen Keycard First & KeycardStack Compatible[/b]:
-  — Prioritizes stolen physical keycards with the [b]highest stolen heat and contraband tier first[/b] to help burn off raid risk before touching clean cards or stored hacked-card charges.
-  — Fully compatible with keycard-stacking mods (precisely consumes only 1 card per unlock).
-[*][b]Double-Click to Unscrew (Parts Organizer Priority)[/b]:
-  — Double-click installed screws on ruined machines to remove them automatically whenever you own a [b]Parts Organizer[/b] or [b]Screwdriver[/b].
-  — Automatically prefers a Parts Organizer with available room so salvaged screws pack straight into the organizer!
+[*][b]Full "Hacked Blank Keycard" Support & Hottest Stolen Card First[/b]:
+  — Prioritizes stolen physical keycards with the [b]highest stolen heat and contraband tier first[/b] to reduce raid risk (fully compatible with keycard-stacking mods, consuming only 1 card per unlock).
+  — Automatically spends stored department access charges from your [b]Hacked Blank Keycard[/b] — works seamlessly even when parked in the Trashcan for Underground Exchange deals or sitting idle in a Desequencer!
+[*][b]Double-Click Structural Panels & Access Panels (Scrap Compactor Priority)[/b]:
+  — Double-click welded [b]Structural Panels[/b] to cut them automatically whenever you own a [b]Scrap Compactor[/b] or [b]Plasma Cutter[/b].
+  — Automatically prefers a Scrap Compactor with room so salvaged scrap metal packs straight inside — including when double-clicking to pry open unfrozen [b]Access Panels[/b]!
+[*][b]Double-Click Wires (Wire Spooler & Mode Toggle Support)[/b]:
+  — Double-click [b]Wires[/b] inside ruined machines to cut them automatically whenever you own a [b]Wire Spooler[/b] or [b]Wire Cutter[/b].
+  — Prefers a Wire Spooler with room to auto-wind salvaged wire, and respects your Wire Spooler's current [b]connected-run vs. single-wire[/b] mode toggle!
+[*][b]Double-Click Screws & Anti-Tamper Devices (Parts Organizer Priority)[/b]:
+  — Double-click installed [b]Screws[/b] or [b]Anti-Tamper Devices[/b] to remove them automatically whenever you own a [b]Parts Organizer[/b] or [b]Screwdriver[/b] (prefers a Parts Organizer with room so salvaged screws and electronic parts pack straight inside).
 [*][b]Double-Click Stuck Modules (Smart Extractor Priority)[/b]:
-  — Double-click stuck modules inside ruined machines or chemistry equipment to unstick them in place (leaves the module in its socket so you never accidentally trigger armed anti-tamper circuits before disarming them).
-  — Prefers infinite-use [b]Advanced Module Extractors[/b] first; if using [b]Basic Module Extractors[/b], consumes partially used extractors first to keep brand-new 6/6 extractors pristine.
-[*][b]Independent Settings & Safe Guards[/b]:
-  — Every feature (Hacked Keycards, Card Swipers, Unscrew, Stuck Modules, Clean Keycards, Smuggler's Bay search, and optional Command Master Keycard fallback) can be toggled independently in Mod Settings.
-  — Never consumes disposable keycards or tools tossed in the Trashcan.
+  — Double-click [b]Stuck Modules[/b] inside ruined machines or chemistry equipment to unstick them in place without pulling them out of their socket prematurely.
+  — Prefers infinite-use [b]Advanced Module Extractors[/b] first, then [b]Basic Module Extractors[/b] with fewer remaining charges to keep 6/6 extractors pristine.
+[*][b]Fair Vanilla Defaults + Optional Anti-Tamper Blast Guard[/b]:
+  — [b]Zero cheating by default[/b]: preserves vanilla puzzle rules (cutting a wrong live wire or extracting a still-armed anti-tamper triggers it just like vanilla) and strictly fires on double-click only (never accidental single-clicks).
+  — Includes an optional [b]Anti-Tamper Blast Guard[/b] toggle in Mod Settings ([b]off by default[/b]) that warns and blocks actions that would detonate a live armed anti-tamper. Every feature can be toggled independently!
 [/list]
 
 [list]

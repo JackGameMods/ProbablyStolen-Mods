@@ -14,7 +14,11 @@ namespace AutoUnlockWithHotKeycard
         private static ConfigEntry<bool> _useHackedEntry;
         private static ConfigEntry<bool> _unlockSwipersEntry;
         private static ConfigEntry<bool> _unscrewEntry;
+        private static ConfigEntry<bool> _cutPanelsEntry;
+        private static ConfigEntry<bool> _cutWiresEntry;
+        private static ConfigEntry<bool> _extractAntiTamperEntry;
         private static ConfigEntry<bool> _extractModulesEntry;
+        private static ConfigEntry<bool> _safeDismantleGuardEntry;
         private static ConfigEntry<bool> _allowCleanEntry;
         private static ConfigEntry<bool> _allowCmdFallbackEntry;
         private static ConfigEntry<bool> _searchSmugglerBaysEntry;
@@ -23,7 +27,11 @@ namespace AutoUnlockWithHotKeycard
         public static bool UseHackedKeycards { get { return _useHackedEntry == null || _useHackedEntry.Value; } }
         public static bool UnlockCardSwipers { get { return _unlockSwipersEntry == null || _unlockSwipersEntry.Value; } }
         public static bool UnscrewOnDoubleClick { get { return _unscrewEntry == null || _unscrewEntry.Value; } }
+        public static bool CutStructuralPanels { get { return _cutPanelsEntry == null || _cutPanelsEntry.Value; } }
+        public static bool CutWiresOnDoubleClick { get { return _cutWiresEntry == null || _cutWiresEntry.Value; } }
+        public static bool ExtractAntiTamperOnDoubleClick { get { return _extractAntiTamperEntry == null || _extractAntiTamperEntry.Value; } }
         public static bool ExtractStuckModules { get { return _extractModulesEntry == null || _extractModulesEntry.Value; } }
+        public static bool SafeDismantleGuard { get { return _safeDismantleGuardEntry != null && _safeDismantleGuardEntry.Value; } }
         public static bool AllowCleanKeycards { get { return _allowCleanEntry == null || _allowCleanEntry.Value; } }
         public static bool AllowCommandFallback { get { return _allowCmdFallbackEntry != null && _allowCmdFallbackEntry.Value; } }
         public static bool SearchSmugglerBays { get { return _searchSmugglerBaysEntry == null || _searchSmugglerBaysEntry.Value; } }
@@ -100,7 +108,7 @@ namespace AutoUnlockWithHotKeycard
                 string sec = "Double-Click Unlock Crate";
                 _enabledEntry = cfg.Define("enabled", true, sec,
                     delegate { return L("cfg_enabled", "啟用雙擊開鎖與拆解"); },
-                    delegate { return L("cfg_enabled_desc", "雙擊擁有的上鎖物資箱、報廢機器刷卡鎖、螺絲組或卡住模組時，自動尋找店內對應門禁卡或工具處理。"); }, false);
+                    delegate { return L("cfg_enabled_desc", "雙擊擁有的上鎖物資箱或報廢機器內的刷卡鎖、螺絲組、結構面板、電線、防拆裝置與卡死模組時，自動尋找店內對應門禁卡或工具處理。"); }, false);
                 _useHackedEntry = cfg.Define("use_hacked_keycards", true, sec,
                     delegate { return L("cfg_use_hacked", "支援空白門禁卡（已破解）"); },
                     delegate { return L("cfg_use_hacked_desc", "允許消耗「空白門禁卡（已破解）」內儲存的對應部門認證次數開鎖（仍會優先消耗店內的贓物實體門禁卡；即使將破解卡常駐於垃圾桶或密碼解序器內也可使用）。"); }, false);
@@ -110,9 +118,21 @@ namespace AutoUnlockWithHotKeycard
                 _unscrewEntry = cfg.Define("unscrew_on_double_click", true, sec,
                     delegate { return L("cfg_unscrew", "雙擊拆除報廢機器螺絲"); },
                     delegate { return L("cfg_unscrew_desc", "雙擊報廢機器內的「螺絲組」時，若店內擁有「零件收納盒」或「螺絲起子」，自動拆下螺絲（優先使用有空間的零件收納盒自動收納螺絲）。"); }, false);
+                _cutPanelsEntry = cfg.Define("cut_structural_panels", true, sec,
+                    delegate { return L("cfg_cut_panels", "雙擊切割結構面板與收納蓋板"); },
+                    delegate { return L("cfg_cut_panels_desc", "雙擊報廢機器的「結構面板」時，自動使用店內的「廢鐵壓縮機」或「電漿切割機」切除（優先使用有空間的廢鐵壓縮機自動收納廢鐵；撬開檢修蓋板時若有空間亦自動壓縮收納）。"); }, false);
+                _cutWiresEntry = cfg.Define("cut_wires_on_double_click", true, sec,
+                    delegate { return L("cfg_cut_wires", "雙擊剪斷報廢機器電線"); },
+                    delegate { return L("cfg_cut_wires_desc", "雙擊報廢機器內的「電線」時，自動使用店內的「捲線器」或「剪線鉗」剪斷（優先使用有空間的捲線器自動收納電線，並遵循捲線器目前的整串／逐段切換狀態；注意剪錯活線仍會依原版規則引爆防拆裝置）。"); }, false);
+                _extractAntiTamperEntry = cfg.Define("extract_antitamper_on_double_click", true, sec,
+                    delegate { return L("cfg_extract_antitamper", "雙擊拆除防拆裝置"); },
+                    delegate { return L("cfg_extract_antitamper_desc", "雙擊報廢機器內的「防拆裝置」時，自動使用店內的「零件收納盒」或「螺絲起子」拆除（優先使用有空間的零件收納盒自動收納電子零件；注意未斷電／未解除就強拆仍會依原版規則引爆自毀）。"); }, false);
                 _extractModulesEntry = cfg.Define("extract_stuck_modules", true, sec,
                     delegate { return L("cfg_extract_modules", "雙擊自動使用模組提取器"); },
                     delegate { return L("cfg_extract_modules_desc", "雙擊報廢機器或設備內「已卡住」的模組時，若店內擁有「模組提取器」，自動解除卡住狀態（優先使用無限次數的高階提取器，其次消耗剩餘次數較少的基礎提取器）。"); }, false);
+                _safeDismantleGuardEntry = cfg.Define("safe_dismantle_guard", false, sec,
+                    delegate { return L("cfg_safe_dismantle_guard", "防拆警報防爆保護（解謎輔助，預設關閉）"); },
+                    delegate { return L("cfg_safe_dismantle_guard_desc", "開啟後，雙擊剪線、切面板、撬蓋板、拆螺絲或拆防拆裝置前，若該動作會引爆仍通電警戒中的防拆裝置，將發出提示音並阻止執行（含解謎提示性質，預設關閉以保留原版拆解樂趣）。"); }, false);
                 _allowCleanEntry = cfg.Define("allow_clean_keycards", true, sec,
                     delegate { return L("cfg_allow_clean", "無贓物卡時使用乾淨門禁卡"); },
                     delegate { return L("cfg_allow_clean_desc", "若店內沒有帶贓物標籤的對應實體門禁卡，是否自動改用一般乾淨的對應實體門禁卡開鎖。"); }, false);
@@ -121,7 +141,7 @@ namespace AutoUnlockWithHotKeycard
                     delegate { return L("cfg_allow_cmd_fallback_desc", "當店內沒有該部門專屬門禁卡或認證次數時，是否允許改用萬用的指揮部門禁卡或指揮認證次數開鎖（預設關閉，避免誤耗指揮權限）。"); }, false);
                 _searchSmugglerBaysEntry = cfg.Define("search_smuggler_bays", true, sec,
                     delegate { return L("cfg_search_smuggler", "包含走私暗格內的門禁卡與工具"); },
-                    delegate { return L("cfg_search_smuggler_desc", "搜尋門禁卡、破解卡、螺絲起子與模組提取器時是否一併包含放在走私暗格裡的物品（同條件時仍優先使用暗格外的物品）。"); }, false);
+                    delegate { return L("cfg_search_smuggler_desc", "搜尋門禁卡、破解卡與各類拆解工具時是否一併包含放在走私暗格裡的物品（同條件時仍優先使用暗格外的物品）。"); }, false);
             }
         }
 
@@ -336,12 +356,12 @@ namespace AutoUnlockWithHotKeycard
             return u > 0 ? u : 0;
         }
 
-        private static bool HasPartsOrganizerScrewRoom(GameItem tool)
+        private static bool HasCompactorRoom(GameItem tool, string compactorId, string materialId)
         {
-            if (tool == null || tool.identifier != "parts_organizer") return false;
+            if (tool == null || string.IsNullOrEmpty(compactorId) || tool.identifier != compactorId) return false;
             try
             {
-                MaterialCompactorHelper.Kind kind = MaterialCompactorHelper.KindOfToolFor(tool, "nuts_metal");
+                MaterialCompactorHelper.Kind kind = MaterialCompactorHelper.KindOfToolFor(tool, materialId);
                 return kind != null && MaterialCompactorHelper.HasRoom(tool, kind, null);
             }
             catch
@@ -391,12 +411,13 @@ namespace AutoUnlockWithHotKeycard
             bool isOrganizerA, bool hasRoomA, bool hiddenA,
             bool isOrganizerB, bool hasRoomB, bool hiddenB)
         {
-            // 1. Parts Organizer with room for metal screws beats standard Screwdriver (auto-absorbs salvaged screws)
+            // 1. Material Compactor tool (Parts Organizer / Scrap Compactor / Wire Spooler) with room
+            //    beats standard single-purpose tool (auto-absorbs salvaged materials)
             bool roomOrgA = (isOrganizerA && hasRoomA);
             bool roomOrgB = (isOrganizerB && hasRoomB);
             if (roomOrgA != roomOrgB) return roomOrgA ? -1 : 1;
 
-            // 2. Standard Screwdriver / Parts Organizer tie-break: Parts Organizer first, then outside Smuggler Bay
+            // 2. Compactor tool tie-break before standard tool, then outside Smuggler Bay
             if (isOrganizerA != isOrganizerB) return isOrganizerA ? -1 : 1;
 
             if (hiddenA != hiddenB) return hiddenA ? 1 : -1;
@@ -422,6 +443,203 @@ namespace AutoUnlockWithHotKeycard
             return 0;
         }
 
+        /// <summary>
+        /// Pure circuit-topology simulator matching RuinedMachineHelper.GetConnectedComponents +
+        /// GetTriggeredAntiTampers + GetWireRun + FireAntiTampers:
+        /// Returns true iff cutting targetWireIdx (or its connected wire run when cutConnectedRun == true)
+        /// leaves at least one connected, currently armed Anti-Tamper still receiving power from a live battery.
+        /// </summary>
+        public static bool WouldWireCutDetonateCircuit(
+            int targetWireIdx,
+            int[][] adj,
+            bool[] isWire,
+            bool[] isLivePower,
+            bool[] isArmedAntiTamper,
+            bool cutConnectedRun)
+        {
+            if (adj == null || isWire == null || isLivePower == null || isArmedAntiTamper == null)
+                return false;
+            int n = adj.Length;
+            if (targetWireIdx < 0 || targetWireIdx >= n || !isWire[targetWireIdx])
+                return false;
+
+            // 1. Identify which armed Anti-Tampers are currently connected to targetWireIdx before the cut
+            List<int> triggered = new List<int>(4);
+            bool[] visited = new bool[n];
+            int[] queue = new int[n];
+
+            for (int at = 0; at < n; at++)
+            {
+                if (!isArmedAntiTamper[at]) continue;
+
+                for (int k = 0; k < n; k++) visited[k] = false;
+                int head = 0;
+                int tail = 0;
+                visited[at] = true;
+                queue[tail++] = at;
+
+                bool reachesTarget = false;
+                while (head < tail)
+                {
+                    int cur = queue[head++];
+                    if (cur != at && !isWire[cur]) continue;
+
+                    int[] neighbors = adj[cur];
+                    if (neighbors == null) continue;
+                    for (int j = 0; j < neighbors.Length; j++)
+                    {
+                        int nb = neighbors[j];
+                        if (nb < 0 || nb >= n || visited[nb]) continue;
+                        if (nb == targetWireIdx)
+                        {
+                            reachesTarget = true;
+                            break;
+                        }
+                        visited[nb] = true;
+                        queue[tail++] = nb;
+                    }
+                    if (reachesTarget) break;
+                }
+
+                if (reachesTarget)
+                {
+                    triggered.Add(at);
+                }
+            }
+
+            if (triggered.Count == 0) return false;
+
+            // 2. Mark wire(s) removed by this cut
+            bool[] removed = new bool[n];
+            removed[targetWireIdx] = true;
+            if (cutConnectedRun)
+            {
+                int head = 0;
+                int tail = 0;
+                queue[tail++] = targetWireIdx;
+                while (head < tail)
+                {
+                    int cur = queue[head++];
+                    int[] neighbors = adj[cur];
+                    if (neighbors == null) continue;
+                    for (int j = 0; j < neighbors.Length; j++)
+                    {
+                        int nb = neighbors[j];
+                        if (nb < 0 || nb >= n || removed[nb] || !isWire[nb]) continue;
+                        removed[nb] = true;
+                        queue[tail++] = nb;
+                    }
+                }
+            }
+
+            // 3. Check whether any triggered Anti-Tamper still reaches a live power cell without removed wires
+            for (int t = 0; t < triggered.Count; t++)
+            {
+                int at = triggered[t];
+                if (removed[at]) continue;
+
+                for (int k = 0; k < n; k++) visited[k] = false;
+                int head = 0;
+                int tail = 0;
+                visited[at] = true;
+                queue[tail++] = at;
+
+                while (head < tail)
+                {
+                    int cur = queue[head++];
+                    if (cur != at && !isWire[cur]) continue;
+
+                    int[] neighbors = adj[cur];
+                    if (neighbors == null) continue;
+                    for (int j = 0; j < neighbors.Length; j++)
+                    {
+                        int nb = neighbors[j];
+                        if (nb < 0 || nb >= n || removed[nb] || visited[nb]) continue;
+                        if (isLivePower[nb])
+                        {
+                            return true;
+                        }
+                        visited[nb] = true;
+                        queue[tail++] = nb;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static bool WouldTriggerAntiTamperDirect(GameItem target, bool includeSelfIfAntiTamper)
+        {
+            if (target == null) return false;
+            if (includeSelfIfAntiTamper && RuinedMachineHelper.IsAntiTamperArmed(target))
+            {
+                return true;
+            }
+            List<GameItem> triggered = RuinedMachineHelper.GetTriggeredAntiTampers(target);
+            return triggered != null && triggered.Count > 0;
+        }
+
+        private static bool WouldTriggerAntiTamperOnWireCut(GameItem wire, bool cutConnectedRun)
+        {
+            if (wire == null) return false;
+            GameInventory grid = wire.parentInventory;
+            if (grid == null) return false;
+
+            List<GameItem> items = grid.childItems;
+            if (items == null || items.Count == 0) return false;
+
+            int n = items.Count;
+            int targetIdx = -1;
+            bool anyArmed = false;
+
+            bool[] isWire = new bool[n];
+            bool[] isLivePower = new bool[n];
+            bool[] isArmedAt = new bool[n];
+
+            for (int i = 0; i < n; i++)
+            {
+                GameItem it = items[i];
+                if (it == null) continue;
+                if (it == wire) targetIdx = i;
+                isWire[i] = it.IsTag("RUINED_WIRE_TAG");
+                if (RuinedMachineHelper.IsAntiTamperArmed(it))
+                {
+                    isArmedAt[i] = true;
+                    anyArmed = true;
+                }
+                if (it.IsTag("power_source_item"))
+                {
+                    TagState ts = it.GetTagReadonly("power_source_item_energy");
+                    if (ts != null && ts.GetInt() > 0)
+                    {
+                        isLivePower[i] = true;
+                    }
+                }
+            }
+
+            if (targetIdx < 0 || !anyArmed) return false;
+
+            int[][] adj = new int[n][];
+            for (int i = 0; i < n; i++)
+            {
+                if (!isWire[i] && !isArmedAt[i]) continue;
+                GameItem it = items[i];
+                if (it == null) continue;
+                List<GameItem> adjItems = it.FindAdjacentType<GameItem>();
+                if (adjItems == null || adjItems.Count == 0) continue;
+
+                List<int> idxs = new List<int>(adjItems.Count);
+                for (int j = 0; j < adjItems.Count; j++)
+                {
+                    int found = items.IndexOf(adjItems[j]);
+                    if (found >= 0) idxs.Add(found);
+                }
+                adj[i] = idxs.ToArray();
+            }
+
+            return WouldWireCutDetonateCircuit(targetIdx, adj, isWire, isLivePower, isArmedAt, cutConnectedRun);
+        }
+
         private static int CompareKeycardCandidates(
             GameItem a, string lockA, bool isHackedA, bool inTrashA,
             GameItem b, string lockB, bool isHackedB, bool inTrashB,
@@ -442,6 +660,51 @@ namespace AutoUnlockWithHotKeycard
                 requiredLockId);
         }
 
+        private static GameItem FindBestDismantleTool(GameItem target, string compactorId, string basicToolId, string yieldMaterialId)
+        {
+            PlayerStore store = PlayerStore.Instance;
+            if (store == null) return null;
+
+            List<GameItem> allOwned = store.FindAllItem(true);
+            if (allOwned == null || allOwned.Count == 0) return null;
+
+            GameItem bestTool = null;
+            bool bestIsCompactor = false;
+            bool bestHasRoom = false;
+            bool bestHidden = false;
+
+            for (int i = 0; i < allOwned.Count; i++)
+            {
+                GameItem tool = allOwned[i];
+                if (tool == null || tool == target) continue;
+                if (tool.unitCount <= 0) continue;
+
+                string id = tool.identifier;
+                bool isCompactor = (!string.IsNullOrEmpty(compactorId) && id == compactorId);
+                bool isBasic = (!string.IsNullOrEmpty(basicToolId) && id == basicToolId);
+                if (!isCompactor && !isBasic) continue;
+
+                if (!GeneralHelper.IsItemOwned(tool)) continue;
+                if (GeneralHelper.IsItemLocked(tool) || tool.IsTag("ITEM_BEHIND_LOCK_TAG")) continue;
+                if (IsBlockedByAncestorLockOrSelf(tool, target)) continue;
+                if (IsInTrash(tool)) continue;
+
+                bool hidden = tool.IsRootedInSmugglerBay();
+                if (!SearchSmugglerBays && hidden) continue;
+
+                bool hasRoom = isCompactor && HasCompactorRoom(tool, compactorId, yieldMaterialId);
+                if (bestTool == null || CompareScrewToolSpecs(isCompactor, hasRoom, hidden, bestIsCompactor, bestHasRoom, bestHidden) < 0)
+                {
+                    bestTool = tool;
+                    bestIsCompactor = isCompactor;
+                    bestHasRoom = hasRoom;
+                    bestHidden = hidden;
+                }
+            }
+
+            return bestTool;
+        }
+
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private static bool IsShopReady()
         {
@@ -458,6 +721,16 @@ namespace AutoUnlockWithHotKeycard
             if (audio != null && audio.ratchet2 != null)
             {
                 audio.ratchet2.Play();
+            }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void PlayBlockedGuardAudio()
+        {
+            EmporiumAudioPlayer audio = EmporiumAudioPlayer.Instance;
+            if (audio != null && audio.audioNegativeTwoBeep != null)
+            {
+                audio.audioNegativeTwoBeep.Play();
             }
         }
 
@@ -587,49 +860,154 @@ namespace AutoUnlockWithHotKeycard
                 if (IsInTrash(screw)) return false;
                 if (IsBlockedByAncestorLockOrSelf(screw, null)) return false;
 
-                PlayerStore store = PlayerStore.Instance;
-                if (store == null) return false;
-
-                List<GameItem> allOwned = store.FindAllItem(true);
-                if (allOwned == null || allOwned.Count == 0) return false;
-
-                GameItem bestTool = null;
-                bool bestIsOrg = false;
-                bool bestHasRoom = false;
-                bool bestHidden = false;
-
-                for (int i = 0; i < allOwned.Count; i++)
-                {
-                    GameItem tool = allOwned[i];
-                    if (tool == null || tool == screw) continue;
-                    if (tool.unitCount <= 0) continue;
-
-                    string id = tool.identifier;
-                    bool isOrg = (id == "parts_organizer");
-                    bool isScrewdriver = (id == "screwdriver");
-                    if (!isOrg && !isScrewdriver) continue;
-
-                    if (!GeneralHelper.IsItemOwned(tool)) continue;
-                    if (GeneralHelper.IsItemLocked(tool) || tool.IsTag("ITEM_BEHIND_LOCK_TAG")) continue;
-                    if (IsBlockedByAncestorLockOrSelf(tool, screw)) continue;
-                    if (IsInTrash(tool)) continue;
-
-                    bool hidden = tool.IsRootedInSmugglerBay();
-                    if (!SearchSmugglerBays && hidden) continue;
-
-                    bool hasRoom = isOrg && HasPartsOrganizerScrewRoom(tool);
-                    if (bestTool == null || CompareScrewToolSpecs(isOrg, hasRoom, hidden, bestIsOrg, bestHasRoom, bestHidden) < 0)
-                    {
-                        bestTool = tool;
-                        bestIsOrg = isOrg;
-                        bestHasRoom = hasRoom;
-                        bestHidden = hidden;
-                    }
-                }
-
+                GameItem bestTool = FindBestDismantleTool(screw, "parts_organizer", "screwdriver", "nuts_metal");
                 if (bestTool != null)
                 {
+                    if (SafeDismantleGuard && WouldTriggerAntiTamperDirect(screw, false))
+                    {
+                        PlayBlockedGuardAudio();
+                        return true;
+                    }
                     RuinedMachineHelper.OnScrewdriverUsed(screw, bestTool);
+                    bestTool.Validate();
+                    return true;
+                }
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
+        public static bool TryAutoCutStructuralPanel(GameItem panel)
+        {
+            if (!Enabled || !CutStructuralPanels || panel == null) return false;
+            try
+            {
+                if (!IsShopReady()) return false;
+                if (!panel.IsTag("RUINED_STRUCTURAL_PANEL_TAG")) return false;
+                if (!GeneralHelper.IsItemOwned(panel)) return false;
+                if (IsInTrash(panel)) return false;
+                if (IsBlockedByAncestorLockOrSelf(panel, null)) return false;
+
+                GameItem bestTool = FindBestDismantleTool(panel, "scrap_compactor", "welder", "scrap_metal");
+                if (bestTool != null)
+                {
+                    if (SafeDismantleGuard && WouldTriggerAntiTamperDirect(panel, false))
+                    {
+                        PlayBlockedGuardAudio();
+                        return true;
+                    }
+                    RuinedMachineHelper.OnWelderUsed(panel, bestTool);
+                    bestTool.Validate();
+                    return true;
+                }
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
+        public static bool IsAccessPanelToPry(GameItem panel)
+        {
+            return panel != null && panel.IsTag("RUINED_ACCESS_PANEL_TAG") && !RuinedMachineHelper.IsRemoved(panel);
+        }
+
+        public static bool TryAutoPryAccessPanel(GameItem panel)
+        {
+            if (!Enabled || panel == null) return false;
+            try
+            {
+                if (!IsShopReady()) return false;
+                if (!IsAccessPanelToPry(panel)) return false;
+                if (!GeneralHelper.IsItemOwned(panel)) return false;
+                if (IsInTrash(panel)) return false;
+                if (IsBlockedByAncestorLockOrSelf(panel, null)) return false;
+                if (RuinedMachineHelper.IsFrozenInPlace(panel)) return false;
+
+                if (SafeDismantleGuard && WouldTriggerAntiTamperDirect(panel, false))
+                {
+                    PlayBlockedGuardAudio();
+                    return true;
+                }
+
+                if (CutStructuralPanels)
+                {
+                    GameItem bestCompactor = FindBestDismantleTool(panel, "scrap_compactor", null, "scrap_metal");
+                    if (bestCompactor != null && HasCompactorRoom(bestCompactor, "scrap_compactor", "scrap_metal"))
+                    {
+                        RuinedMachineHelper.PryAccessPanel(panel, bestCompactor);
+                        bestCompactor.Validate();
+                        return true;
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
+        public static bool TryAutoCutWire(GameItem wire)
+        {
+            if (!Enabled || !CutWiresOnDoubleClick || wire == null) return false;
+            try
+            {
+                if (!IsShopReady()) return false;
+                if (!wire.IsTag("RUINED_WIRE_TAG")) return false;
+                if (!GeneralHelper.IsItemOwned(wire)) return false;
+                if (IsInTrash(wire)) return false;
+                if (IsBlockedByAncestorLockOrSelf(wire, null)) return false;
+
+                GameItem bestTool = FindBestDismantleTool(wire, "wire_spooler", "wire_cutter", "wire");
+                if (bestTool != null)
+                {
+                    bool cutConnectedRun = (bestTool.identifier == "wire_spooler" && MaterialCompactorHelper.CutsConnectedWires(bestTool));
+                    if (SafeDismantleGuard && WouldTriggerAntiTamperOnWireCut(wire, cutConnectedRun))
+                    {
+                        PlayBlockedGuardAudio();
+                        return true;
+                    }
+
+                    if (cutConnectedRun)
+                    {
+                        RuinedMachineHelper.OnWireSpoolerUsed(wire, bestTool);
+                    }
+                    else
+                    {
+                        RuinedMachineHelper.OnWireCutterUsed(wire, bestTool);
+                    }
+                    bestTool.Validate();
+                    return true;
+                }
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
+        public static bool TryAutoExtractAntiTamper(GameItem device)
+        {
+            if (!Enabled || !ExtractAntiTamperOnDoubleClick || device == null) return false;
+            try
+            {
+                if (!IsShopReady()) return false;
+                if (!device.IsTag("RUINED_ANTI_TAMPER_TAG")) return false;
+                if (!GeneralHelper.IsItemOwned(device)) return false;
+                if (IsInTrash(device)) return false;
+                if (IsBlockedByAncestorLockOrSelf(device, null)) return false;
+
+                GameItem bestTool = FindBestDismantleTool(device, "parts_organizer", "screwdriver", "common_electronic");
+                if (bestTool != null)
+                {
+                    if (SafeDismantleGuard && WouldTriggerAntiTamperDirect(device, true))
+                    {
+                        PlayBlockedGuardAudio();
+                        return true;
+                    }
+                    RuinedMachineHelper.OnScrewdriverUsed(device, bestTool);
                     bestTool.Validate();
                     return true;
                 }
@@ -723,12 +1101,12 @@ namespace AutoUnlockWithHotKeycard
         }
     }
 
-    [HarmonyPatch(typeof(ItemMouseDoubleClickHandler), "ClickAction")]
-    public static class Patch_ClickAction
+    [HarmonyPatch(typeof(ItemMouseDoubleClickHandler), "DoubleClickAction")]
+    public static class Patch_DoubleClickAction
     {
-        public static bool Prefix(GameItem newItem, Vector2 mousePosition, bool interact, bool activate)
+        public static bool Prefix(GameItem newItem, Vector2 mousePosition)
         {
-            if (!interact || newItem == null || newItem.contentWindow != null) return true;
+            if (newItem == null || newItem.contentWindow != null) return true;
 
             if (RuinedMachineHelper.IsLockedSwiper(newItem))
             {
@@ -739,6 +1117,30 @@ namespace AutoUnlockWithHotKeycard
             if (RuinedMachineHelper.IsInstalledScrew(newItem))
             {
                 if (ModEntry.TryAutoUnscrew(newItem)) return false;
+                return true;
+            }
+
+            if (newItem.IsTag("RUINED_STRUCTURAL_PANEL_TAG"))
+            {
+                if (ModEntry.TryAutoCutStructuralPanel(newItem)) return false;
+                return true;
+            }
+
+            if (ModEntry.IsAccessPanelToPry(newItem))
+            {
+                if (ModEntry.TryAutoPryAccessPanel(newItem)) return false;
+                return true;
+            }
+
+            if (newItem.IsTag("RUINED_WIRE_TAG"))
+            {
+                if (ModEntry.TryAutoCutWire(newItem)) return false;
+                return true;
+            }
+
+            if (newItem.IsTag("RUINED_ANTI_TAMPER_TAG"))
+            {
+                if (ModEntry.TryAutoExtractAntiTamper(newItem)) return false;
                 return true;
             }
 

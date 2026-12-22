@@ -3,8 +3,8 @@
   <ID>auto_unlock_hot_keycard</ID>
   <Name>雙擊開上鎖箱 | Double-Click Unlock Crate</Name>
   <Author>JackGameMods</Author>
-  <ModVersion>1.1.0</ModVersion>
-  <Description>雙擊擁有的上鎖物資箱或報廢機器內的刷卡鎖、螺絲組與卡住模組時，自動搜尋店內對應門禁卡／「空白門禁卡（已破解）」認證次數（優先消耗贓物度最高的實體卡，相容可疊鑰匙卡）、零件收納盒／螺絲起子或模組提取器一鍵處理。 | Double-clicking owned locked crates, Ruined Machine Card Swipers, screws, or stuck modules automatically uses your hottest matching keycard / Hacked Blank Keycard charge (KeycardStack compatible), Parts Organizer / Screwdriver, or Module Extractor.</Description>
+  <ModVersion>1.2.0</ModVersion>
+  <Description>雙擊擁有的上鎖物資箱或報廢機器內的刷卡鎖、螺絲組、結構面板、電線、防拆裝置與卡死模組時，自動搜尋店內對應門禁卡／「空白門禁卡（已破解）」認證次數（優先消耗贓物度最高的實體卡，相容可疊鑰匙卡）或各類拆解與收納工具一鍵處理。 | Double-clicking owned locked crates or Ruined Machine Card Swipers, screws, structural panels, wires, anti-tamper devices, and stuck modules automatically uses your hottest matching keycard / Hacked Blank Keycard charge or dismantling tools.</Description>
   <GameVersions />
   <Prerequisites />
   <Assemblies>

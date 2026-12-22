@@ -94,13 +94,16 @@ namespace AutoUnlockWithHotKeycardTests
             Console.WriteLine("=== 2. Keycard Identifier -> LockId Mappings (Live ModEntry.GetKeycardLockIdByIdentifier) ===");
             RunKeycardMappingTests(data);
 
-            Console.WriteLine("=== 3. Keycard, Screwdriver & Module Extractor Priority Rules ===");
+            Console.WriteLine("=== 3. Keycard, Compactor Tool & Module Extractor Priority Rules ===");
             RunComparatorTests(data);
 
             Console.WriteLine("=== 4. Keycard & Hacked Keycard Selection, Toggles & Exclusion Edge Cases ===");
             RunSelectionScenarioTests(data);
 
-            Console.WriteLine("=== 5. Compiled IL & Harmony Signature Static Regression Audit ===");
+            Console.WriteLine("=== 5. Anti-Tamper Wire Circuit Detonation Topology Simulator ===");
+            RunCircuitTopologyTests(data);
+
+            Console.WriteLine("=== 6. Compiled IL & Harmony Signature Static Regression Audit ===");
             RunIlAndHarmonyAudit(modDllPath, gameDllPath);
 
             Console.WriteLine("");
@@ -118,7 +121,11 @@ namespace AutoUnlockWithHotKeycardTests
             AssertEqual("ModEntry.UseHackedKeycards default == true", true, ModEntry.UseHackedKeycards);
             AssertEqual("ModEntry.UnlockCardSwipers default == true", true, ModEntry.UnlockCardSwipers);
             AssertEqual("ModEntry.UnscrewOnDoubleClick default == true", true, ModEntry.UnscrewOnDoubleClick);
+            AssertEqual("ModEntry.CutStructuralPanels default == true", true, ModEntry.CutStructuralPanels);
+            AssertEqual("ModEntry.CutWiresOnDoubleClick default == true", true, ModEntry.CutWiresOnDoubleClick);
+            AssertEqual("ModEntry.ExtractAntiTamperOnDoubleClick default == true", true, ModEntry.ExtractAntiTamperOnDoubleClick);
             AssertEqual("ModEntry.ExtractStuckModules default == true", true, ModEntry.ExtractStuckModules);
+            AssertEqual("ModEntry.SafeDismantleGuard (cheat/assist) default == false", false, ModEntry.SafeDismantleGuard);
             AssertEqual("ModEntry.AllowCleanKeycards default == true", true, ModEntry.AllowCleanKeycards);
             AssertEqual("ModEntry.AllowCommandFallback default == false", false, ModEntry.AllowCommandFallback);
             AssertEqual("ModEntry.SearchSmugglerBays default == true", true, ModEntry.SearchSmugglerBays);
@@ -127,7 +134,12 @@ namespace AutoUnlockWithHotKeycardTests
             Pass("TryAutoUnlockBox(null) null-safe");
             AssertEqual("TryAutoUnlockTarget(null) == false", false, ModEntry.TryAutoUnlockTarget(null));
             AssertEqual("TryAutoUnscrew(null) == false", false, ModEntry.TryAutoUnscrew(null));
+            AssertEqual("TryAutoCutStructuralPanel(null) == false", false, ModEntry.TryAutoCutStructuralPanel(null));
+            AssertEqual("TryAutoPryAccessPanel(null) == false", false, ModEntry.TryAutoPryAccessPanel(null));
+            AssertEqual("TryAutoCutWire(null) == false", false, ModEntry.TryAutoCutWire(null));
+            AssertEqual("TryAutoExtractAntiTamper(null) == false", false, ModEntry.TryAutoExtractAntiTamper(null));
             AssertEqual("TryAutoExtractStuckModule(null) == false", false, ModEntry.TryAutoExtractStuckModule(null));
+            AssertEqual("WouldWireCutDetonateCircuit null-safe", false, ModEntry.WouldWireCutDetonateCircuit(0, null, null, null, null, false));
 
             MethodInfo mLockId = typeof(ModEntry).GetMethod("GetKeycardLockId", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
             MethodInfo mTrash = typeof(ModEntry).GetMethod("IsInTrash", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
@@ -142,7 +154,6 @@ namespace AutoUnlockWithHotKeycardTests
             AssertTrue("Locate ModEntry.GetRemainingUses", mUses != null, "Not found");
 
             if (mLockId != null) AssertEqual("GetKeycardLockId(null) == null", (string)null, (string)mLockId.Invoke(null, new object[] { null }));
-            // Note: IsInTrash & IsBlockedByAncestorLockOrSelf reference EmporiumEntry/PixelWindow (Unity C# 8 DIM interfaces), verified via reflection & IL audit
             if (mHeat != null) AssertEqual("GetHeat(null) == 0", 0, (int)mHeat.Invoke(null, new object[] { null }));
             if (mUses != null) AssertEqual("GetRemainingUses(null) == 0", 0, (int)mUses.Invoke(null, new object[] { null }));
         }
@@ -254,6 +265,45 @@ namespace AutoUnlockWithHotKeycardTests
 
                 int sign = cmp < 0 ? -1 : (cmp > 0 ? 1 : 0);
                 AssertEqual(id + " ModEntry.CompareExtractorSpecs sign", Convert.ToInt32(c["expectedSign"]), sign);
+            }
+        }
+
+        private static void RunCircuitTopologyTests(Dictionary<string, object> data)
+        {
+            IList cases = (IList)data["circuitAntiTamperCases"];
+            for (int i = 0; i < cases.Count; i++)
+            {
+                Dictionary<string, object> c = (Dictionary<string, object>)cases[i];
+                string id = (string)c["id"];
+                int targetIdx = Convert.ToInt32(c["targetWireIdx"]);
+                bool cutRun = Convert.ToBoolean(c["cutConnectedRun"]);
+                bool expected = Convert.ToBoolean(c["expectedDetonate"]);
+
+                IList rawAdj = (IList)c["adj"];
+                int n = rawAdj.Count;
+                int[][] adj = new int[n][];
+                for (int u = 0; u < n; u++)
+                {
+                    IList row = (IList)rawAdj[u];
+                    adj[u] = new int[row.Count];
+                    for (int k = 0; k < row.Count; k++) adj[u][k] = Convert.ToInt32(row[k]);
+                }
+
+                IList rawWire = (IList)c["isWire"];
+                IList rawPower = (IList)c["isLivePower"];
+                IList rawAt = (IList)c["isArmedAntiTamper"];
+                bool[] isWire = new bool[n];
+                bool[] isPower = new bool[n];
+                bool[] isAt = new bool[n];
+                for (int u = 0; u < n; u++)
+                {
+                    isWire[u] = Convert.ToBoolean(rawWire[u]);
+                    isPower[u] = Convert.ToBoolean(rawPower[u]);
+                    isAt[u] = Convert.ToBoolean(rawAt[u]);
+                }
+
+                bool actual = ModEntry.WouldWireCutDetonateCircuit(targetIdx, adj, isWire, isPower, isAt, cutRun);
+                AssertEqual(id + " ModEntry.WouldWireCutDetonateCircuit", expected, actual);
             }
         }
 
@@ -374,6 +424,12 @@ namespace AutoUnlockWithHotKeycardTests
             bool callsUseOnLock = false;
             bool callsIsLockedSwiper = false;
             bool callsOnScrewdriverUsed = false;
+            bool callsOnWelderUsed = false;
+            bool callsPryAccessPanel = false;
+            bool callsOnWireCutterUsed = false;
+            bool callsOnWireSpoolerUsed = false;
+            bool callsCutsConnectedWires = false;
+            bool callsExtractAntiTamperViaScrewdriver = false;
             bool callsSetModuleUnstuck = false;
             bool callsUseCountCanUse = false;
             bool callsUseCountUse = false;
@@ -429,6 +485,28 @@ namespace AutoUnlockWithHotKeycardTests
                             callsOnScrewdriverUsed = true;
                         }
 
+                        if (m.Name == "TryAutoCutStructuralPanel" && opStr.Contains("RuinedMachineHelper::OnWelderUsed"))
+                        {
+                            callsOnWelderUsed = true;
+                        }
+
+                        if (m.Name == "TryAutoPryAccessPanel" && opStr.Contains("RuinedMachineHelper::PryAccessPanel"))
+                        {
+                            callsPryAccessPanel = true;
+                        }
+
+                        if (m.Name == "TryAutoCutWire")
+                        {
+                            if (opStr.Contains("RuinedMachineHelper::OnWireCutterUsed")) callsOnWireCutterUsed = true;
+                            if (opStr.Contains("RuinedMachineHelper::OnWireSpoolerUsed")) callsOnWireSpoolerUsed = true;
+                            if (opStr.Contains("MaterialCompactorHelper::CutsConnectedWires")) callsCutsConnectedWires = true;
+                        }
+
+                        if (m.Name == "TryAutoExtractAntiTamper" && opStr.Contains("RuinedMachineHelper::OnScrewdriverUsed"))
+                        {
+                            callsExtractAntiTamperViaScrewdriver = true;
+                        }
+
                         if (m.Name == "TryAutoExtractStuckModule")
                         {
                             if (opStr.Contains("ModuleHelper::SetModuleUnstuck")) callsSetModuleUnstuck = true;
@@ -463,6 +541,12 @@ namespace AutoUnlockWithHotKeycardTests
             AssertTrue("IL: TryAutoUnlockTarget unlocks hacked cards via HackedKeycardHelper.UseOnLock", callsUseOnLock, "Missing UseOnLock");
             AssertTrue("IL: TryAutoUnlockTarget checks RuinedMachineHelper.IsLockedSwiper", callsIsLockedSwiper, "Missing IsLockedSwiper");
             AssertTrue("IL: TryAutoUnscrew calls RuinedMachineHelper.OnScrewdriverUsed", callsOnScrewdriverUsed, "Missing OnScrewdriverUsed");
+            AssertTrue("IL: TryAutoCutStructuralPanel calls RuinedMachineHelper.OnWelderUsed", callsOnWelderUsed, "Missing OnWelderUsed");
+            AssertTrue("IL: TryAutoPryAccessPanel calls RuinedMachineHelper.PryAccessPanel", callsPryAccessPanel, "Missing PryAccessPanel");
+            AssertTrue("IL: TryAutoCutWire calls RuinedMachineHelper.OnWireCutterUsed", callsOnWireCutterUsed, "Missing OnWireCutterUsed");
+            AssertTrue("IL: TryAutoCutWire calls RuinedMachineHelper.OnWireSpoolerUsed", callsOnWireSpoolerUsed, "Missing OnWireSpoolerUsed");
+            AssertTrue("IL: TryAutoCutWire respects MaterialCompactorHelper.CutsConnectedWires", callsCutsConnectedWires, "Missing CutsConnectedWires");
+            AssertTrue("IL: TryAutoExtractAntiTamper calls RuinedMachineHelper.OnScrewdriverUsed", callsExtractAntiTamperViaScrewdriver, "Missing OnScrewdriverUsed");
             AssertTrue("IL: TryAutoExtractStuckModule calls ModuleHelper.SetModuleUnstuck", callsSetModuleUnstuck, "Missing SetModuleUnstuck");
             AssertTrue("IL: TryAutoExtractStuckModule verifies UseCountHelper.CanUse", callsUseCountCanUse, "Missing UseCountHelper.CanUse");
             AssertTrue("IL: TryAutoExtractStuckModule deducts charge via UseCountHelper.Use", callsUseCountUse, "Missing UseCountHelper.Use");

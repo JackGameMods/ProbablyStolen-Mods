@@ -1,8 +1,8 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "modId": "auto_unlock_hot_keycard",
-  "targetModVersion": "1.1.0",
-  "description": "AutoUnlockWithHotKeycard v1.1.0 開發與驗收測試資料集（涵蓋 7 種部門門禁卡對應、已破解空白門禁卡認證次數、報廢機器刷卡鎖、雙擊拆螺絲、雙擊模組提取器、優先序比較器與邊界排除）",
+  "targetModVersion": "1.2.0",
+  "description": "AutoUnlockWithHotKeycard v1.2.0 開發與驗收測試資料集（涵蓋 7 種部門門禁卡對應、已破解空白門禁卡認證次數、報廢機器刷卡鎖、螺絲組、結構面板、檢修蓋板、電線、防拆裝置、卡死模組、防爆電路拓撲模擬與邊界排除）",
   "keycardLockMappings": [
     { "itemId": "sec_keycard",          "expectedLockId": "LOCK_ID_SEC" },
     { "itemId": "sci_keycard",          "expectedLockId": "LOCK_ID_SCI" },
@@ -84,21 +84,21 @@
   "screwToolComparatorCases": [
     {
       "id": "SCR-01",
-      "name": "有空間的零件收納盒優先於一般螺絲起子（可自動收納拆出的螺絲）",
+      "name": "有空間的收納型工具（零件收納盒／廢鐵壓縮機／捲線器）優先於基礎單一工具",
       "a": { "isOrganizer": true,  "hasRoom": true,  "hidden": true },
       "b": { "isOrganizer": false, "hasRoom": false, "hidden": false },
       "expectedSign": -1
     },
     {
       "id": "SCR-02",
-      "name": "有空間的零件收納盒優先於已滿的零件收納盒",
+      "name": "有空間的收納型工具優先於已滿的收納型工具",
       "a": { "isOrganizer": true, "hasRoom": true,  "hidden": true },
       "b": { "isOrganizer": true, "hasRoom": false, "hidden": false },
       "expectedSign": -1
     },
     {
       "id": "SCR-03",
-      "name": "同為螺絲起子時，暗格外優先於暗格內",
+      "name": "同為基礎工具時，暗格外優先於暗格內",
       "a": { "isOrganizer": false, "hasRoom": false, "hidden": false },
       "b": { "isOrganizer": false, "hasRoom": false, "hidden": true },
       "expectedSign": -1
@@ -125,6 +125,74 @@
       "a": { "isAdvanced": false, "uses": 4, "hidden": false },
       "b": { "isAdvanced": false, "uses": 4, "hidden": true },
       "expectedSign": -1
+    }
+  ],
+  "circuitAntiTamperCases": [
+    {
+      "id": "CIR-01",
+      "name": "單電源 -> 單電線 -> 警戒防拆裝置：剪斷該供電線會切斷電源 -> 安全不引爆 (false)",
+      "targetWireIdx": 1,
+      "cutConnectedRun": false,
+      "adj": [ [1], [0, 2], [1] ],
+      "isWire": [ false, true, false ],
+      "isLivePower": [ true, false, false ],
+      "isArmedAntiTamper": [ false, false, true ],
+      "expectedDetonate": false
+    },
+    {
+      "id": "CIR-02",
+      "name": "單電源(0) -> 供電線(1) -> 警戒防拆裝置(2) -> 支線電線(3)：剪斷支線(3)後防拆仍連著電源(0) -> 引爆 (true)",
+      "targetWireIdx": 3,
+      "cutConnectedRun": false,
+      "adj": [ [1], [0, 2], [1, 3], [2] ],
+      "isWire": [ false, true, false, true ],
+      "isLivePower": [ true, false, false, false ],
+      "isArmedAntiTamper": [ false, false, true, false ],
+      "expectedDetonate": true
+    },
+    {
+      "id": "CIR-03",
+      "name": "同一串電線環(1-2-3)雙路供電給防拆裝置(4)：逐段剪斷單格電線(1)後另一路(2-3)仍通電 -> 引爆 (true)",
+      "targetWireIdx": 1,
+      "cutConnectedRun": false,
+      "adj": [ [1, 2], [0, 2, 4], [0, 1, 3], [2, 4], [1, 3] ],
+      "isWire": [ false, true, true, true, false ],
+      "isLivePower": [ true, false, false, false, false ],
+      "isArmedAntiTamper": [ false, false, false, false, true ],
+      "expectedDetonate": true
+    },
+    {
+      "id": "CIR-04",
+      "name": "同一串電線環(1-2-3)雙路供電給防拆裝置(4)：捲線器整串模式一次剪斷整條電線環 -> 兩路同時斷電不引爆 (false)",
+      "targetWireIdx": 1,
+      "cutConnectedRun": true,
+      "adj": [ [1, 2], [0, 2, 4], [0, 1, 3], [2, 4], [1, 3] ],
+      "isWire": [ false, true, true, true, false ],
+      "isLivePower": [ true, false, false, false, false ],
+      "isArmedAntiTamper": [ false, false, false, false, true ],
+      "expectedDetonate": false
+    },
+    {
+      "id": "CIR-05",
+      "name": "兩顆獨立電池透過兩條不相連電線(1 與 3)供電給同一防拆裝置(2)：就算整串剪斷電線(1)，另一側(3-4)仍通電 -> 引爆 (true)",
+      "targetWireIdx": 1,
+      "cutConnectedRun": true,
+      "adj": [ [1], [0, 2], [1, 3], [2, 4], [3] ],
+      "isWire": [ false, true, false, true, false ],
+      "isLivePower": [ true, false, false, false, true ],
+      "isArmedAntiTamper": [ false, false, true, false, false ],
+      "expectedDetonate": true
+    },
+    {
+      "id": "CIR-06",
+      "name": "防拆裝置已解除警戒 (isArmedAntiTamper=false) 時剪斷任何連接電線 -> 安全不引爆 (false)",
+      "targetWireIdx": 3,
+      "cutConnectedRun": false,
+      "adj": [ [1], [0, 2], [1, 3], [2] ],
+      "isWire": [ false, true, false, true ],
+      "isLivePower": [ true, false, false, false ],
+      "isArmedAntiTamper": [ false, false, false, false ],
+      "expectedDetonate": false
     }
   ],
   "selectionScenarios": [
@@ -222,7 +290,11 @@
     "cfg_use_hacked", "cfg_use_hacked_desc",
     "cfg_unlock_swipers", "cfg_unlock_swipers_desc",
     "cfg_unscrew", "cfg_unscrew_desc",
+    "cfg_cut_panels", "cfg_cut_panels_desc",
+    "cfg_cut_wires", "cfg_cut_wires_desc",
+    "cfg_extract_antitamper", "cfg_extract_antitamper_desc",
     "cfg_extract_modules", "cfg_extract_modules_desc",
+    "cfg_safe_dismantle_guard", "cfg_safe_dismantle_guard_desc",
     "cfg_allow_clean", "cfg_allow_clean_desc",
     "cfg_allow_cmd_fallback", "cfg_allow_cmd_fallback_desc",
     "cfg_search_smuggler", "cfg_search_smuggler_desc"

@@ -1,18 +1,26 @@
 # English (en) Localization for Double-Click Unlock Crate
 __locale_probe__,en
-cfg_enabled,Enable Double-Click Unlock & Unscrew
-cfg_enabled_desc,When double-clicking an owned locked crate, Card Swiper, screw set, or stuck module, automatically use a matching keycard or tool in your store.
+cfg_enabled,Enable Double-Click Unlock & Dismantle
+cfg_enabled_desc,When double-clicking an owned locked crate or Ruined Machine Card Swiper, screw, structural panel, wire, anti-tamper device, or stuck module, automatically use a matching keycard or tool in your store.
 cfg_use_hacked,Use Hacked Blank Keycards
 cfg_use_hacked_desc,Allow spending stored department access charges from a Hacked Blank Keycard (stolen physical keycards are still consumed first; works even when parked in the Trashcan or Desequencer).
 cfg_unlock_swipers,Unlock Ruined Machine Card Swipers
 cfg_unlock_swipers_desc,Allow double-clicking locked Card Swipers inside owned ruined machines to unlock them automatically.
 cfg_unscrew,Double-Click to Unscrew
 cfg_unscrew_desc,Double-clicking screws inside owned ruined machines automatically unscrews them if you own a Parts Organizer or Screwdriver (prefers a Parts Organizer with room so salvaged screws pack automatically).
+cfg_cut_panels,Double-Click Structural & Access Panels
+cfg_cut_panels_desc,Double-clicking welded structural panels automatically cuts them if you own a Scrap Compactor or Plasma Cutter (prefers a Scrap Compactor with room so scrap metal packs automatically, including when prying open access panels).
+cfg_cut_wires,Double-Click to Cut Wires
+cfg_cut_wires_desc,Double-clicking wires inside owned ruined machines automatically cuts them if you own a Wire Spooler or Wire Cutter (prefers a Wire Spooler with room and respects its connected-run / single-wire toggle; follows vanilla anti-tamper rules).
+cfg_extract_antitamper,Double-Click Anti-Tamper Devices
+cfg_extract_antitamper_desc,Double-clicking anti-tamper devices inside owned ruined machines automatically extracts them if you own a Parts Organizer or Screwdriver (prefers a Parts Organizer with room; extracting an armed/powered device triggers it per vanilla rules).
 cfg_extract_modules,Double-Click Stuck Modules with Extractor
 cfg_extract_modules_desc,Double-clicking a stuck module automatically unsticks it if you own a Module Extractor (prefers infinite-use Advanced Module Extractors first, then Basic Module Extractors with fewer remaining uses).
+cfg_safe_dismantle_guard,Anti-Tamper Blast Guard (Puzzle Assist, Off by Default)
+cfg_safe_dismantle_guard_desc,When enabled, blocks double-click actions on wires, panels, screws, or anti-tamper devices that would detonate a live armed anti-tamper and plays a warning beep (off by default to preserve vanilla puzzle challenge).
 cfg_allow_clean,Fallback to Clean Physical Keycards
 cfg_allow_clean_desc,If no stolen matching physical keycard is available, allow using a clean matching physical keycard to unlock.
 cfg_allow_cmd_fallback,Allow Command Access Fallback
 cfg_allow_cmd_fallback_desc,When no department-specific keycard or stored charge is available, allow using a Command master keycard or stored Command charge (off by default).
 cfg_search_smuggler,Include Cards & Tools in Smuggler Bays
-cfg_search_smuggler_desc,Include keycards, screwdrivers, and module extractors stored inside Smuggler Bays when searching (items outside Smuggler Bays are still preferred on ties).
+cfg_search_smuggler_desc,Include keycards and dismantling tools stored inside Smuggler Bays when searching (items outside Smuggler Bays are still preferred on ties).

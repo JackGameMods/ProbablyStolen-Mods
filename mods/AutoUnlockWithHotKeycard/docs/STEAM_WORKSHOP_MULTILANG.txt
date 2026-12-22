@@ -3,31 +3,34 @@
    ※ 標題務必保留「中英雙語」，因為 Steam 預設列表與搜尋會顯示此槽位！
 ======================================================================
 Title:
-雙擊開上鎖箱 · 刷卡鎖 · 拆螺絲 · 拔模組 | Double-Click Unlock Crate
+雙擊開上鎖箱 · 報廢機器全拆解 | Double-Click Unlock & Dismantle
 
 Description:
-[b]Tired of digging through storage bays to drag keycards, screwdrivers, and module extractors one by one every time you open crates or dismantle ruined machines?[/b]
-Now just [b]double-click[/b] any owned locked crate, Card Swiper, screw, or stuck module — this mod automatically finds and uses the optimal matching card or tool across your shop!
+[b]Tired of digging through storage bays to drag keycards, plasma cutters, wire cutters, screwdrivers, and module extractors one by one every time you open crates or dismantle ruined machines?[/b]
+Now just [b]double-click[/b] any owned locked crate or ruined-machine part — this mod automatically finds and uses the optimal matching keycard or tool across your shop!
 
 [h2]Key Features[/h2]
 [list]
 [*][b]Double-Click Locked Crates & Ruined Machine Card Swipers[/b]:
   — Double-click (or right-click → Open) any owned locked supply crate to unlock and open it in one motion.
   — Double-click locked [b]Card Swipers[/b] inside ruined machines to swipe them open immediately and unfreeze adjacent internal parts.
-[*][b]Full "Hacked Blank Keycard" Support[/b]:
-  — Automatically spends stored department access charges from your [b]Hacked Blank Keycard[/b] — works seamlessly even when your hacked card is parked in the Trashcan for Underground Exchange deals or sitting idle in a Desequencer!
-[*][b]Hottest Stolen Keycard First & KeycardStack Compatible[/b]:
-  — Prioritizes stolen physical keycards with the [b]highest stolen heat and contraband tier first[/b] to help burn off raid risk before touching clean cards or stored hacked-card charges.
-  — Fully compatible with keycard-stacking mods (precisely consumes only 1 card per unlock).
-[*][b]Double-Click to Unscrew (Parts Organizer Priority)[/b]:
-  — Double-click installed screws on ruined machines to remove them automatically whenever you own a [b]Parts Organizer[/b] or [b]Screwdriver[/b].
-  — Automatically prefers a Parts Organizer with available room so salvaged screws pack straight into the organizer!
+[*][b]Full "Hacked Blank Keycard" Support & Hottest Stolen Card First[/b]:
+  — Prioritizes stolen physical keycards with the [b]highest stolen heat and contraband tier first[/b] to reduce raid risk (fully compatible with keycard-stacking mods, consuming only 1 card per unlock).
+  — Automatically spends stored department access charges from your [b]Hacked Blank Keycard[/b] — works seamlessly even when parked in the Trashcan for Underground Exchange deals or sitting idle in a Desequencer!
+[*][b]Double-Click Structural Panels & Access Panels (Scrap Compactor Priority)[/b]:
+  — Double-click welded [b]Structural Panels[/b] to cut them automatically whenever you own a [b]Scrap Compactor[/b] or [b]Plasma Cutter[/b].
+  — Automatically prefers a Scrap Compactor with room so salvaged scrap metal packs straight inside — including when double-clicking to pry open unfrozen [b]Access Panels[/b]!
+[*][b]Double-Click Wires (Wire Spooler & Mode Toggle Support)[/b]:
+  — Double-click [b]Wires[/b] inside ruined machines to cut them automatically whenever you own a [b]Wire Spooler[/b] or [b]Wire Cutter[/b].
+  — Prefers a Wire Spooler with room to auto-wind salvaged wire, and respects your Wire Spooler's current [b]connected-run vs. single-wire[/b] mode toggle!
+[*][b]Double-Click Screws & Anti-Tamper Devices (Parts Organizer Priority)[/b]:
+  — Double-click installed [b]Screws[/b] or [b]Anti-Tamper Devices[/b] to remove them automatically whenever you own a [b]Parts Organizer[/b] or [b]Screwdriver[/b] (prefers a Parts Organizer with room so salvaged screws and electronic parts pack straight inside).
 [*][b]Double-Click Stuck Modules (Smart Extractor Priority)[/b]:
-  — Double-click stuck modules inside ruined machines or chemistry equipment to unstick them in place (leaves the module in its socket so you never accidentally trigger armed anti-tamper circuits before disarming them).
-  — Prefers infinite-use [b]Advanced Module Extractors[/b] first; if using [b]Basic Module Extractors[/b], consumes partially used extractors first to keep brand-new 6/6 extractors pristine.
-[*][b]Independent Settings & Safe Guards[/b]:
-  — Every feature (Hacked Keycards, Card Swipers, Unscrew, Stuck Modules, Clean Keycards, Smuggler's Bay search, and optional Command Master Keycard fallback) can be toggled independently in Mod Settings.
-  — Never consumes disposable keycards or tools tossed in the Trashcan.
+  — Double-click [b]Stuck Modules[/b] inside ruined machines or chemistry equipment to unstick them in place without pulling them out of their socket prematurely.
+  — Prefers infinite-use [b]Advanced Module Extractors[/b] first, then [b]Basic Module Extractors[/b] with fewer remaining charges to keep 6/6 extractors pristine.
+[*][b]Fair Vanilla Defaults + Optional Anti-Tamper Blast Guard[/b]:
+  — [b]Zero cheating by default[/b]: preserves vanilla puzzle rules (cutting a wrong live wire or extracting a still-armed anti-tamper triggers it just like vanilla) and strictly fires on double-click only (never accidental single-clicks).
+  — Includes an optional [b]Anti-Tamper Blast Guard[/b] toggle in Mod Settings ([b]off by default[/b]) that warns and blocks actions that would detonate a live armed anti-tamper. Every feature can be toggled independently!
 [/list]
 
 [list]
@@ -45,31 +48,30 @@ If you enjoy this mod, please consider giving the repository a ⭐ Star on GitHu
 2. 簡體中文 (Simplified Chinese) — Steam 網頁後台「简体中文」欄位
 ======================================================================
 標題：
-双击开上锁箱 · 刷卡锁 · 拆螺丝 · 拔模组 | Double-Click Unlock Crate
+双击开上锁箱 · 报废机器全拆解 | Double-Click Unlock & Dismantle
 
 描述：
-[b]每次开箱或拆解报废机器，都要翻遍十几个储藏箱把门禁卡、螺丝刀、模组提取器一个个拖出来对准？[/b]
-现在只要对着上锁箱、刷卡锁、螺丝或卡死模组[b]直接双击[/b]，模组就会自动搜寻全店最合适的门禁卡与工具一键搞定！
+[b]每次开箱或拆解报废机器，都要翻遍十几个储藏箱把门禁卡、等离子切割机、剪线钳、螺丝刀、模组提取器一个个拖出来对准？[/b]
+现在只要对着上锁箱或报废机器内的任何零件[b]直接双击[/b]，模组就会自动搜寻全店最合适的门禁卡与收纳／拆解工具一键搞定！
 
 [h2]核心特色[/h2]
 [list]
 [*][b]双击秒开上锁箱 ＆ 报废机器「刷卡锁」[/b]：
-  — 对着已拥有的上锁物资箱[b]直接双击[/b]（或右键点「打开」），即可自动刷卡解锁并直接开箱。
-  — 拆解报废机器时，对着内部上锁的[b]刷卡锁[/b]直接双击即可刷卡解锁，立刻解除相邻零件冻结。
-[*][b]完整支持新版「空白门禁卡（已破解）」[/b]：
-  — 自动感应并消耗「空白门禁卡（已破解）」内储存的对应部门认证次数——即使你把已破解门禁卡常驻放在垃圾桶内供地下黑市交易使用，或放在闲置的密码解序器里，也都能直接感应刷卡！
-[*][b]优先消耗最烫赃卡 ＆ 兼容钥匙卡堆叠[/b]：
-  — 优先消耗[b]赃物热度与违禁等级最高[/b]的实体门禁卡帮仓库消热度，没有赃卡时才会动用干净卡或已破解门禁卡次数。
-  — 完美兼容钥匙卡堆叠模组（每次开锁精准只扣 1 张，绝不整叠吃掉）。
-[*][b]双击拆除螺丝（零件收纳盒优先吸纳）[/b]：
-  — 只要店内拥有[b]零件收纳盒[/b]或[b]螺丝刀[/b]，双击报废机器上的螺丝即可直接拆下。
-  — 同时拥有两者时，优先使用内部还有空间的零件收纳盒，拆下来的螺丝零件会自动收进盒内不散落！
-[*][b]双击拔除卡死模组（智能提取器顺位）[/b]：
-  — 双击报废机器或化学设备内处于「卡死」状态的模组，即可自动使用[b]模组提取器[/b]原地解除卡死（仅解除卡死而不强行拖出插槽，避免尚未拆线时误触报废机器的防拆警报）。
-  — 优先使用无限次数的[b]高阶模组提取器[/b]；若使用[b]基础模组提取器[/b]，则会优先消耗用过、剩余次数较少的旧品，帮你保留 6/6 满次数新品。
-[*][b]全功能独立开关 ＆ 贴心防呆[/b]：
-  — 每项功能（已破解门禁卡、刷卡锁、双击拆螺丝、双击拔模组、是否动用非赃物卡、暗格搜寻、指挥部万能卡替补等）皆可在模组设置中独立开关。
-  — 自动排除丢在垃圾桶里准备销毁的实体卡与工具，绝不误扣。
+  — 对着已拥有的上锁物资箱[b]直接双击[/b]（或右键点「打开」），即可自动刷卡解锁并直接开箱；拆解报废机器时双击内部[b]刷卡锁[/b]也能立刻解锁并解除相邻零件冻结。
+[*][b]完整支持「空白门禁卡（已破解）」＆ 优先消最烫赃卡[/b]：
+  — 优先消耗[b]赃物热度与违禁等级最高[/b]的实体门禁卡帮仓库消热度（完美兼容钥匙卡堆叠模组，每次精准只扣 1 张）。
+  — 自动感应并消耗「空白门禁卡（已破解）」内的对应部门认证次数——即使常驻放在垃圾桶内供地下黑市交易使用，或放在闲置的密码解序器里也能直接刷卡！
+[*][b]双击切割「结构面板」＆ 撬开「检修盖板」自动压缩[/b]：
+  — 拥有[b]废铁压缩机[/b]或[b]等离子切割机[/b]时，双击结构面板直接切除；优先使用有空间的废铁压缩机，连双击撬开检修盖板掉出的废铁也会一并自动压缩收纳！
+[*][b]双击剪断「电线」（自动配合卷线器整串／逐段切换）[/b]：
+  — 拥有[b]卷线器[/b]或[b]剪线钳[/b]时，双击电线直接剪断；优先使用有空间的卷线器自动收纳电线，并完整遵循卷线器当前的「整串剪断／逐段剪断」模式！
+[*][b]双击拆除「螺丝组」与「防拆装置」（零件收纳盒优先）[/b]：
+  — 拥有[b]零件收纳盒[/b]或[b]螺丝刀[/b]时，双击螺丝组或防拆装置直接拆除，拆下的螺丝与电子零件会自动收进有空间的零件收纳盒。
+[*][b]双击拔除「卡死模组」（智能提取器顺位）[/b]：
+  — 双击处于「卡死」状态的模组自动原地解除卡死（优先使用无限次数的[b]高阶模组提取器[/b]，其次消耗剩余次数较少的[b]基础模组提取器[/b]以保留 6/6 满次数新品）。
+[*][b]默认不作弊保留原版解谜 ＆ 可选防爆保护开关[/b]：
+  — [b]默认完全遵循原版电路规则[/b]（剪错活线或未断电强拆防拆装置仍会引爆自毁），且严格仅在双击时触发（开启原版单击互动也绝不误触）。
+  — 模组设置内另附可选的[b]「防拆警报防爆保护」[/b]（[b]默认关闭[/b]），开启后若双击动作会引爆警戒中的防拆装置，将发出提示音并自动拦截。所有功能皆可独立开关！
 [/list]
 
 [list]
@@ -87,31 +89,30 @@ If you enjoy this mod, please consider giving the repository a ⭐ Star on GitHu
 3. 繁體中文 (Traditional Chinese) — Steam 網頁後台「繁體中文」欄位
 ======================================================================
 標題：
-雙擊開上鎖箱 · 刷卡鎖 · 拆螺絲 · 拔模組 | Double-Click Unlock Crate
+雙擊開上鎖箱 · 報廢機器全拆解 | Double-Click Unlock & Dismantle
 
 描述：
-[b]每次開箱或拆解報廢機器，都要翻遍十幾個儲藏箱把門禁卡、螺絲起子、模組提取器一個個拖出來對準？[/b]
-現在只要對著上鎖箱、刷卡鎖、螺絲或卡死模組[b]直接雙擊[/b]，模組就會自動搜尋全店最合適的門禁卡與工具一鍵搞定！
+[b]每次開箱或拆解報廢機器，都要翻遍十幾個儲藏箱把門禁卡、電漿切割機、剪線鉗、螺絲起子、模組提取器一個個拖出來對準？[/b]
+現在只要對著上鎖箱或報廢機器內的任何零件[b]直接雙擊[/b]，模組就會自動搜尋全店最合適的門禁卡與收納／拆解工具一鍵搞定！
 
 [h2]核心特色[/h2]
 [list]
 [*][b]雙擊秒開上鎖箱 ＆ 報廢機器「刷卡鎖」[/b]：
-  — 對著已擁有的上鎖物資箱[b]直接雙擊[/b]（或右鍵點「打開」），即可自動刷卡解鎖並直接開箱。
-  — 拆解報廢機器時，對著內部上鎖的[b]刷卡鎖[/b]直接雙擊即可刷卡解鎖，立刻解除相鄰零件凍結。
-[*][b]完整支援新版「空白門禁卡（已破解）」[/b]：
-  — 自動感應並消耗「空白門禁卡（已破解）」內儲存的對應部門認證次數——即使你把已破解門禁卡常駐放在垃圾桶內供地下黑市交易使用，或放在閒置的密碼解序器裡，也都能直接感應刷卡！
-[*][b]優先消耗最燙贓卡 ＆ 相容鑰匙卡堆疊[/b]：
-  — 優先消耗[b]贓物熱度與違禁等級最高[/b]的實體門禁卡幫倉庫消熱度，沒有贓卡時才會動用乾淨卡或已破解門禁卡次數。
-  — 完美相容鑰匙卡堆疊模組（每次開鎖精準只扣 1 張，絕不整疊吃掉）。
-[*][b]雙擊拆除螺絲（零件收納盒優先吸納）[/b]：
-  — 只要店內擁有[b]零件收納盒[/b]或[b]螺絲起子[/b]，雙擊報廢機器上的螺絲即可直接拆下。
-  — 同時擁有兩者時，優先使用內部還有空間的零件收納盒，拆下來的螺絲零件會自動收進盒內不散落！
-[*][b]雙擊拔除卡死模組（智慧提取器順位）[/b]：
-  — 雙擊報廢機器或化學設備內處於「卡死」狀態的模組，即可自動使用[b]模組提取器[/b]原地解除卡死（僅解除卡死而不強行拖出插槽，避免尚未拆線時誤觸報廢機器的防拆警報）。
-  — 優先使用無限次數的[b]高階模組提取器[/b]；若使用[b]基礎模組提取器[/b]，則會優先消耗用過、剩餘次數較少的舊品，幫你保留 6/6 滿次數新品。
-[*][b]全功能獨立開關 ＆ 貼心防呆[/b]：
-  — 每項功能（已破解門禁卡、刷卡鎖、雙擊拆螺絲、雙擊拔模組、是否動用非贓物卡、暗格搜尋、指揮部萬能卡替補等）皆可在模組設定中獨立開關。
-  — 自動排除丟在垃圾桶裡準備銷毀的實體卡與工具，絕不誤扣。
+  — 對著已擁有的上鎖物資箱[b]直接雙擊[/b]（或右鍵點「打開」），即可自動刷卡解鎖並直接開箱；拆解報廢機器時雙擊內部[b]刷卡鎖[/b]也能立刻解鎖並解除相鄰零件凍結。
+[*][b]完整支援「空白門禁卡（已破解）」＆ 優先消最燙贓卡[/b]：
+  — 優先消耗[b]贓物熱度與違禁等級最高[/b]的實體門禁卡幫倉庫消熱度（完美相容鑰匙卡堆疊模組，每次精準只扣 1 張）。
+  — 自動感應並消耗「空白門禁卡（已破解）」內的對應部門認證次數——即使常駐放在垃圾桶內供地下黑市交易使用，或放在閒置的密碼解序器裡也能直接刷卡！
+[*][b]雙擊切割「結構面板」＆ 撬開「檢修蓋板」自動壓縮[/b]：
+  — 擁有[b]廢鐵壓縮機[/b]或[b]電漿切割機[/b]時，雙擊結構面板直接切除；優先使用有空間的廢鐵壓縮機，連雙擊撬開檢修蓋板掉出的廢鐵也會一併自動壓縮收納！
+[*][b]雙擊剪斷「電線」（自動配合捲線器整串／逐段切換）[/b]：
+  — 擁有[b]捲線器[/b]或[b]剪線鉗[/b]時，雙擊電線直接剪斷；優先使用有空間的捲線器自動收納電線，並完整遵循捲線器目前的「整串剪斷／逐段剪斷」模式！
+[*][b]雙擊拆除「螺絲組」與「防拆裝置」（零件收納盒優先）[/b]：
+  — 擁有[b]零件收納盒[/b]或[b]螺絲起子[/b]時，雙擊螺絲組或防拆裝置直接拆除，拆下的螺絲與電子零件會自動收進有空間的零件收納盒。
+[*][b]雙擊拔除「卡死模組」（智慧提取器順位）[/b]：
+  — 雙擊處於「卡死」狀態的模組自動原地解除卡死（優先使用無限次數的[b]高階模組提取器[/b]，其次消耗剩餘次數較少的[b]基礎模組提取器[/b]以保留 6/6 滿次數新品）。
+[*][b]預設不作弊保留原版解謎 ＆ 可選防爆保護開關[/b]：
+  — [b]預設完全遵循原版電路規則[/b]（剪錯活線或未斷電強拆防拆裝置仍會引爆自毀），且嚴格僅在雙擊時觸發（開啟原版單擊互動也絕不誤觸）。
+  — 模組設定內另附可選的[b]「防拆警報防爆保護」[/b]（[b]預設關閉[/b]），開啟後若雙擊動作會引爆警戒中的防拆裝置，將發出提示音並自動攔截。所有功能皆可獨立開關！
 [/list]
 
 [list]
