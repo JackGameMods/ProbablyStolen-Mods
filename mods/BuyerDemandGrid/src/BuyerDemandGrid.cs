@@ -5693,12 +5693,55 @@ namespace BuyerDemandGrid
             return containers;
         }
 
+        private static bool IsOwnerGameplayLocked(GameItem owner)
+        {
+            if (owner == null) return false;
+            if (GeneralHelper.IsItemLocked(owner)) return true;
+            if (LockHelper.IsCurrentlyLocked(owner)) return true;
+            if (owner.IsTag("ITEM_BEHIND_LOCK_TAG")) return true;
+            if (HiddenStashHelper.IsStash(owner) && !HiddenStashHelper.IsRepaired(owner)) return true;
+            if (owner.IsTag(AmmoBoxHelper.AMMO_BOX_PACKAGED_TAG)) return true;
+            if (owner.IsTag(SecuredContainerHelper.LOCK_TYPE)) return true;
+            return false;
+        }
+
+        private static bool IsWindowLockedForGameplay(PixelWindow pw)
+        {
+            if (pw == null || !pw.isLocked) return false;
+            if (pw.parentItems != null)
+            {
+                for (int i = 0; i < pw.parentItems.Count; i++)
+                {
+                    GameItem owner = pw.parentItems[i];
+                    if (owner != null && owner.contentWindow == pw)
+                    {
+                        GameSlotInventory slotInv = owner.parentInventory as GameSlotInventory;
+                        if (slotInv != null && slotInv.stealUI && !IsOwnerGameplayLocked(owner))
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        private static bool IsStealUiEmbeddedContainer(GameItem container)
+        {
+            if (container == null || container.contentWindow == null) return false;
+            GameSlotInventory slotInv = container.parentInventory as GameSlotInventory;
+            return slotInv != null && slotInv.stealUI && !IsOwnerGameplayLocked(container);
+        }
+
         private static bool IsInsideLockedContainer(GameItem item)
         {
+            if (item == null || IsOwnerGameplayLocked(item)) return true;
             List<GameItem> ancestors = FindAncestorContainers(item);
             for (int i = 0; i < ancestors.Count; i++)
             {
-                if (LockHelper.IsCurrentlyLocked(ancestors[i])) return true;
+                GameItem anc = ancestors[i];
+                if (IsOwnerGameplayLocked(anc) || IsWindowLockedForGameplay(anc.contentWindow))
+                    return true;
             }
             return false;
         }
@@ -5757,16 +5800,23 @@ namespace BuyerDemandGrid
 
         private static bool ContainsContrabandOrStolenInside(GameItem item)
         {
-            if (item == null || item.contentWindow == null || GeneralHelper.IsItemLocked(item)) return false;
+            if (item == null || item.contentWindow == null || IsOwnerGameplayLocked(item) || IsWindowLockedForGameplay(item.contentWindow))
+                return false;
             try
             {
-                List<GameItem> inner = GraphUtils.FindAllChildrenType<GameItem>(item, null, null);
+                List<GameItem> inner = GraphUtils.FindAllChildrenType<GameItem>(
+                    item,
+                    null,
+                    delegate (GameItem node)
+                    {
+                        return node != null && !IsOwnerGameplayLocked(node) && !IsWindowLockedForGameplay(node.contentWindow);
+                    });
                 if (inner != null)
                 {
                     for (int i = 0; i < inner.Count; i++)
                     {
                         GameItem child = inner[i];
-                        if (child != null && child != item && (IsActiveContraband(child) || StolenHelper.IsStolenItem(child)))
+                        if (child != null && child != item && !IsOwnerGameplayLocked(child) && (IsActiveContraband(child) || StolenHelper.IsStolenItem(child)))
                             return true;
                     }
                 }
@@ -5867,6 +5917,11 @@ namespace BuyerDemandGrid
                 GameItem container = ancestors[i];
                 if (container != null && container.contentWindow != null)
                 {
+                    // Skip stealUI-embedded pouches (e.g. Modular Backpack pouches whose contentWindow is inline-embedded
+                    // and pw.isLocked == true) so right-click opens the enclosing floating Modular Backpack window cleanly!
+                    if (IsStealUiEmbeddedContainer(container))
+                        continue;
+
                     SelectContainerTabForItem(container, item);
                     PixelWindow win = container.contentWindow;
                     if (win.IsVisible())

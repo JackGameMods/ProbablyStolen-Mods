@@ -340,7 +340,7 @@ namespace JackGameMods.TraditionalChineseTW
                 );
             }
 
-            // 7. SaveSlotElement.OnLoadClick (suppress zh <-> zh-TW / zh-Hant / zh-CN locale mismatch popup)
+            // 7. SaveSlotElement.OnLoadClick & LoadGameUI.OnLoadClicked (suppress zh <-> zh-TW / zh-Hant / zh-CN locale mismatch popup)
             var saveLoadClick = AccessTools.Method(typeof(SaveSlotElement), "OnLoadClick");
             if (saveLoadClick != null)
             {
@@ -349,8 +349,26 @@ namespace JackGameMods.TraditionalChineseTW
                     prefix: new HarmonyMethod(typeof(TraditionalChineseTWPatches), "SaveSlotElement_OnLoadClick_Prefix")
                 );
             }
+            var loadGameUiClick = AccessTools.Method(typeof(LoadGameUI), "OnLoadClicked", new Type[] { typeof(int), typeof(string), typeof(string) });
+            if (loadGameUiClick != null)
+            {
+                HarmonyInstance.Patch(
+                    loadGameUiClick,
+                    prefix: new HarmonyMethod(typeof(TraditionalChineseTWPatches), "LoadGameUI_OnLoadClicked_Prefix")
+                );
+            }
 
-            // 8. RecorderUIManager.RefreshUI (trim stray leading half-width space prepended to CJK dialogue log lines)
+            // 8. LocHelper.ResolveStartupLocale (remap leftover zh-TW / zh-Hant from other TC mods -> zh so game won't fall back to English)
+            var resolveLocale = AccessTools.Method(typeof(LocHelper), "ResolveStartupLocale");
+            if (resolveLocale != null)
+            {
+                HarmonyInstance.Patch(
+                    resolveLocale,
+                    postfix: new HarmonyMethod(typeof(TraditionalChineseTWPatches), "LocHelper_ResolveStartupLocale_Postfix")
+                );
+            }
+
+            // 9. RecorderUIManager.RefreshUI (trim stray leading half-width space prepended to CJK dialogue log lines)
             var recorderRefresh = AccessTools.Method(typeof(RecorderUIManager), "RefreshUI");
             if (recorderRefresh != null)
             {
@@ -523,9 +541,18 @@ namespace JackGameMods.TraditionalChineseTW
         internal static bool IsActiveZh()
         {
             if (!IsEnabled) return false;
-            Locale loc = LocalizationSettings.SelectedLocale;
-            if (loc == null) return false;
-            return IsZhLocaleCode(loc.Identifier.Code);
+            try
+            {
+                if (!LocalizationSettings.InitializationOperation.IsDone)
+                    return false;
+                Locale loc = LocalizationSettings.SelectedLocale;
+                if (loc == null) return false;
+                return IsZhLocaleCode(loc.Identifier.Code);
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         internal static string ConvertS2TW(string input)
@@ -687,7 +714,13 @@ namespace JackGameMods.TraditionalChineseTW
         internal static void RefreshStaticLocalizedCaches(bool force)
         {
             Locale loc = null;
-            try { loc = LocalizationSettings.SelectedLocale; } catch { }
+            try
+            {
+                if (!LocalizationSettings.InitializationOperation.IsDone)
+                    return;
+                loc = LocalizationSettings.SelectedLocale;
+            }
+            catch { }
             if (loc == null) return;
 
             string code = loc.Identifier.Code;
@@ -1180,14 +1213,14 @@ namespace JackGameMods.TraditionalChineseTW
     {
         internal static void LocHelper_Get_Prefix(string table)
         {
-            if (!TraditionalChineseTWMod.IsActiveZh()) return;
-            if (!TraditionalChineseTWMod.DataLoaded)
-                TraditionalChineseTWMod.EnsureDataLoaded();
-            if (string.IsNullOrEmpty(table)) return;
-
-            // Ensure the requested StringTable is patched before formatting
             try
             {
+                if (!TraditionalChineseTWMod.IsActiveZh()) return;
+                if (!TraditionalChineseTWMod.DataLoaded)
+                    TraditionalChineseTWMod.EnsureDataLoaded();
+                if (string.IsNullOrEmpty(table)) return;
+
+                // Ensure the requested StringTable is patched before formatting
                 Locale loc = LocalizationSettings.SelectedLocale;
                 if (loc != null)
                 {
@@ -1203,137 +1236,177 @@ namespace JackGameMods.TraditionalChineseTW
 
         internal static void LocHelper_Get_Postfix(ref string __result)
         {
-            if (!TraditionalChineseTWMod.IsActiveZh()) return;
-            if (string.IsNullOrEmpty(__result)) return;
-            __result = TraditionalChineseTWMod.ConvertS2TW(__result);
+            try
+            {
+                if (!TraditionalChineseTWMod.IsActiveZh()) return;
+                if (string.IsNullOrEmpty(__result)) return;
+                __result = TraditionalChineseTWMod.ConvertS2TW(__result);
+            }
+            catch { }
         }
 
         internal static bool ModHelper_GetLocalized_Prefix(string modId, string key, object[] args, ref string __result)
         {
-            TraditionalChineseTWMod.NativeZhTwHit = false;
-            if (!TraditionalChineseTWMod.IsActiveZh()) return true;
-            if (string.IsNullOrEmpty(modId) || string.IsNullOrEmpty(key)) return true;
-
-            List<LoadedMod> mods = ModLoader.Mods;
-            if (mods == null) return true;
-            LoadedMod target = null;
-            for (int i = 0; i < mods.Count; i++)
+            try
             {
-                if (mods[i] != null && mods[i].Manifest != null &&
-                    string.Equals(mods[i].Manifest.ID, modId, StringComparison.Ordinal))
+                TraditionalChineseTWMod.NativeZhTwHit = false;
+                if (!TraditionalChineseTWMod.IsActiveZh()) return true;
+                if (string.IsNullOrEmpty(modId) || string.IsNullOrEmpty(key)) return true;
+
+                List<LoadedMod> mods = ModLoader.Mods;
+                if (mods == null) return true;
+                LoadedMod target = null;
+                for (int i = 0; i < mods.Count; i++)
                 {
-                    target = mods[i];
-                    break;
+                    if (mods[i] != null && mods[i].Manifest != null &&
+                        string.Equals(mods[i].Manifest.ID, modId, StringComparison.Ordinal))
+                    {
+                        target = mods[i];
+                        break;
+                    }
                 }
+
+                if (target == null || target.Localization == null) return true;
+
+                Dictionary<string, string> twDict;
+                if (!target.Localization.TryGetValue("zh-TW", out twDict) &&
+                    !target.Localization.TryGetValue("zh_TW", out twDict))
+                {
+                    return true;
+                }
+
+                string raw;
+                if (twDict == null || !twDict.TryGetValue(key, out raw))
+                    return true;
+
+                if (args != null && args.Length > 0)
+                {
+                    try { __result = string.Format(raw, args); }
+                    catch { __result = raw; }
+                }
+                else
+                {
+                    __result = raw;
+                }
+
+                TraditionalChineseTWMod.NativeZhTwHit = true;
+                return false;
             }
-
-            if (target == null || target.Localization == null) return true;
-
-            Dictionary<string, string> twDict;
-            if (!target.Localization.TryGetValue("zh-TW", out twDict) &&
-                !target.Localization.TryGetValue("zh_TW", out twDict))
+            catch
             {
+                TraditionalChineseTWMod.NativeZhTwHit = false;
                 return true;
             }
-
-            string raw;
-            if (twDict == null || !twDict.TryGetValue(key, out raw))
-                return true;
-
-            if (args != null && args.Length > 0)
-            {
-                try { __result = string.Format(raw, args); }
-                catch { __result = raw; }
-            }
-            else
-            {
-                __result = raw;
-            }
-
-            TraditionalChineseTWMod.NativeZhTwHit = true;
-            return false;
         }
 
         internal static void ModHelper_GetLocalized_Postfix(ref string __result)
         {
-            if (TraditionalChineseTWMod.NativeZhTwHit)
+            try
             {
-                TraditionalChineseTWMod.NativeZhTwHit = false;
-                return;
-            }
-            if (!TraditionalChineseTWMod.IsActiveZh()) return;
-            if (string.IsNullOrEmpty(__result)) return;
+                if (TraditionalChineseTWMod.NativeZhTwHit)
+                {
+                    TraditionalChineseTWMod.NativeZhTwHit = false;
+                    return;
+                }
+                if (!TraditionalChineseTWMod.IsActiveZh()) return;
+                if (string.IsNullOrEmpty(__result)) return;
 
-            __result = TraditionalChineseTWMod.ConvertS2TW(__result);
+                __result = TraditionalChineseTWMod.ConvertS2TW(__result);
+            }
+            catch { }
         }
 
         internal static void TMP_Text_SetText_Prefix(ref string value)
         {
-            if (!TraditionalChineseTWMod.IsActiveZh()) return;
-            if (string.IsNullOrEmpty(value)) return;
-            value = TraditionalChineseTWMod.ConvertS2TW(value);
+            try
+            {
+                if (!TraditionalChineseTWMod.IsActiveZh()) return;
+                if (string.IsNullOrEmpty(value)) return;
+                value = TraditionalChineseTWMod.ConvertS2TW(value);
+            }
+            catch { }
         }
 
         internal static void TMP_Text_SetTextMethod_Prefix(ref string sourceText)
         {
-            if (!TraditionalChineseTWMod.IsActiveZh()) return;
-            if (string.IsNullOrEmpty(sourceText)) return;
-            sourceText = TraditionalChineseTWMod.ConvertS2TW(sourceText);
+            try
+            {
+                if (!TraditionalChineseTWMod.IsActiveZh()) return;
+                if (string.IsNullOrEmpty(sourceText)) return;
+                sourceText = TraditionalChineseTWMod.ConvertS2TW(sourceText);
+            }
+            catch { }
         }
 
         internal static void TMP_PopulateString_Prefix(ref string sourceText)
         {
-            if (!TraditionalChineseTWMod.IsActiveZh()) return;
-            if (string.IsNullOrEmpty(sourceText)) return;
-            sourceText = TraditionalChineseTWMod.ConvertS2TW(sourceText);
+            try
+            {
+                if (!TraditionalChineseTWMod.IsActiveZh()) return;
+                if (string.IsNullOrEmpty(sourceText)) return;
+                sourceText = TraditionalChineseTWMod.ConvertS2TW(sourceText);
+            }
+            catch { }
         }
 
         internal static void TMP_PopulateStringRange_Prefix(ref string sourceText, ref int start, ref int length)
         {
-            if (!TraditionalChineseTWMod.IsActiveZh()) return;
-            if (string.IsNullOrEmpty(sourceText) || length <= 0) return;
-            if (start == 0 && length == sourceText.Length)
+            try
             {
-                string conv = TraditionalChineseTWMod.ConvertS2TW(sourceText);
-                if (!object.ReferenceEquals(conv, sourceText))
+                if (!TraditionalChineseTWMod.IsActiveZh()) return;
+                if (string.IsNullOrEmpty(sourceText) || length <= 0) return;
+                if (start == 0 && length == sourceText.Length)
                 {
-                    sourceText = conv;
-                    length = conv.Length;
+                    string conv = TraditionalChineseTWMod.ConvertS2TW(sourceText);
+                    if (!object.ReferenceEquals(conv, sourceText))
+                    {
+                        sourceText = conv;
+                        length = conv.Length;
+                    }
                 }
             }
+            catch { }
         }
 
         internal static void ItemFeature_Display_Postfix(ref string __result)
         {
-            if (!TraditionalChineseTWMod.IsActiveZh()) return;
-            if (string.IsNullOrEmpty(__result)) return;
-            __result = TraditionalChineseTWMod.ConvertS2TW(__result);
+            try
+            {
+                if (!TraditionalChineseTWMod.IsActiveZh()) return;
+                if (string.IsNullOrEmpty(__result)) return;
+                __result = TraditionalChineseTWMod.ConvertS2TW(__result);
+            }
+            catch { }
         }
 
         internal static void FontLoader_GetFontByRole_Postfix(FontLoader.FontRole role, Locale locale, ref TMP_FontAsset __result)
         {
-            if (!TraditionalChineseTWMod.IsEnabled) return;
-            if (locale == null || !TraditionalChineseTWMod.IsZhLocaleCode(locale.Identifier.Code)) return;
+            try
+            {
+                if (!TraditionalChineseTWMod.IsEnabled) return;
+                if (locale == null || !TraditionalChineseTWMod.IsZhLocaleCode(locale.Identifier.Code)) return;
 
-            if (role == FontLoader.FontRole.Caveat)
-            {
-                if (TraditionalChineseTWMod.TcHandwrittenFont != null)
-                    __result = TraditionalChineseTWMod.TcHandwrittenFont;
+                if (role == FontLoader.FontRole.Caveat)
+                {
+                    if (TraditionalChineseTWMod.TcHandwrittenFont != null)
+                        __result = TraditionalChineseTWMod.TcHandwrittenFont;
+                }
+                else if (role == FontLoader.FontRole.Lubrifont ||
+                         role == FontLoader.FontRole.Tektur ||
+                         role == FontLoader.FontRole.Tektur_Bold ||
+                         role == FontLoader.FontRole.Noto_Sans_Bold ||
+                         role == FontLoader.FontRole.Noto_Serif_Bold)
+                {
+                    if (TraditionalChineseTWMod.TcDisplayFont != null)
+                        __result = TraditionalChineseTWMod.TcDisplayFont;
+                }
+                else
+                {
+                    if (TraditionalChineseTWMod.TcBodyFont != null)
+                        __result = TraditionalChineseTWMod.TcBodyFont;
+                }
             }
-            else if (role == FontLoader.FontRole.Lubrifont ||
-                     role == FontLoader.FontRole.Tektur ||
-                     role == FontLoader.FontRole.Tektur_Bold ||
-                     role == FontLoader.FontRole.Noto_Sans_Bold ||
-                     role == FontLoader.FontRole.Noto_Serif_Bold)
-            {
-                if (TraditionalChineseTWMod.TcDisplayFont != null)
-                    __result = TraditionalChineseTWMod.TcDisplayFont;
-            }
-            else
-            {
-                if (TraditionalChineseTWMod.TcBodyFont != null)
-                    __result = TraditionalChineseTWMod.TcBodyFont;
-            }
+            catch { }
         }
 
         internal static void MainMenu_HandleLocaleDropdown_Postfix(MainMenuUIController __instance)
@@ -1348,21 +1421,61 @@ namespace JackGameMods.TraditionalChineseTW
 
         internal static void FontLoader_Awake_Postfix()
         {
-            if (!TraditionalChineseTWMod.IsEnabled) return;
-            TraditionalChineseTWMod.ApplyFontsToLoader();
+            try
+            {
+                if (!TraditionalChineseTWMod.IsEnabled) return;
+                TraditionalChineseTWMod.ApplyFontsToLoader();
+            }
+            catch { }
         }
 
         internal static void SaveSlotElement_OnLoadClick_Prefix(SaveSlotElement __instance)
         {
-            if (!TraditionalChineseTWMod.IsActiveZh() || __instance == null) return;
-            if (TraditionalChineseTWMod.IsAnyChineseLocaleCode(__instance.startLocale))
+            try
             {
-                string cur = LocHelper.GetCurrentLocaleCode();
-                if (!string.IsNullOrEmpty(cur))
+                if (!TraditionalChineseTWMod.IsActiveZh() || __instance == null) return;
+                if (TraditionalChineseTWMod.IsAnyChineseLocaleCode(__instance.startLocale))
                 {
-                    __instance.startLocale = cur;
+                    string cur = LocHelper.GetCurrentLocaleCode();
+                    if (!string.IsNullOrEmpty(cur))
+                    {
+                        __instance.startLocale = cur;
+                    }
                 }
             }
+            catch { }
+        }
+
+        internal static void LoadGameUI_OnLoadClicked_Prefix(int slotId)
+        {
+            try
+            {
+                if (!TraditionalChineseTWMod.IsActiveZh()) return;
+                SavePreviewData data = SaveUIManager.GetPreview(slotId);
+                if (data != null && TraditionalChineseTWMod.IsAnyChineseLocaleCode(data.startLocale))
+                {
+                    string cur = LocHelper.GetCurrentLocaleCode();
+                    if (!string.IsNullOrEmpty(cur))
+                    {
+                        data.startLocale = cur;
+                    }
+                }
+            }
+            catch { }
+        }
+
+        internal static void LocHelper_ResolveStartupLocale_Postfix(ref string __result)
+        {
+            try
+            {
+                if (!TraditionalChineseTWMod.IsEnabled) return;
+                if (TraditionalChineseTWMod.IsAnyChineseLocaleCode(__result) &&
+                    !string.Equals(__result, "zh", StringComparison.Ordinal))
+                {
+                    __result = "zh";
+                }
+            }
+            catch { }
         }
 
         internal static void RecorderUIManager_RefreshUI_Postfix(RecorderUIManager __instance)

@@ -27,13 +27,60 @@ namespace SmugglerPriorityTransfer
         {
             try
             {
+                string locale = LocHelper.GetCurrentLocaleCode();
+                if (!string.IsNullOrEmpty(locale))
+                {
+                    if (locale.StartsWith("zh-TW", StringComparison.OrdinalIgnoreCase)
+                        || locale.StartsWith("zh_TW", StringComparison.OrdinalIgnoreCase)
+                        || locale.StartsWith("zh-Hant", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+
                 List<LoadedMod> mods = ModLoader.Mods;
                 if (mods == null) return false;
                 for (int i = 0; i < mods.Count; i++)
                 {
                     LoadedMod m = mods[i];
-                    if (m != null && m.IsEnabled && m.Manifest != null && m.Manifest.ID == "seacucu.zh-tw")
+                    if (m != null && m.IsEnabled && m.Manifest != null && !string.IsNullOrEmpty(m.Manifest.ID))
+                    {
+                        string id = m.Manifest.ID;
+                        if (id == "jackgamemods.zh_tw"
+                            || id == "seacucu.zh-tw"
+                            || id == "elio.lang.zh-TW"
+                            || id.IndexOf("zh-tw", StringComparison.OrdinalIgnoreCase) >= 0
+                            || id.IndexOf("zh_tw", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private static bool ShouldYieldToAllInOneStorage()
+        {
+            try
+            {
+                List<LoadedMod> mods = ModLoader.Mods;
+                if (mods == null) return false;
+                for (int i = 0; i < mods.Count; i++)
+                {
+                    LoadedMod m = mods[i];
+                    if (m != null && m.IsEnabled && m.Manifest != null && m.Manifest.ID == "jackgamemods.all_in_one_storage")
+                    {
+                        ModConfig aioCfg = ModConfig.Find("jackgamemods.all_in_one_storage");
+                        if (aioCfg != null)
+                        {
+                            ConfigEntry<bool> smugCfg = aioCfg.Get("smuggler_enabled") as ConfigEntry<bool>;
+                            if (smugCfg != null && !smugCfg.Value)
+                                return false;
+                        }
                         return true;
+                    }
                 }
             }
             catch { }
@@ -178,6 +225,49 @@ namespace SmugglerPriorityTransfer
             return flagged;
         }
 
+        private static bool IsOwnerGameplayLocked(GameItem owner)
+        {
+            if (owner == null) return false;
+            if (GeneralHelper.IsItemLocked(owner)) return true;
+            if (LockHelper.IsCurrentlyLocked(owner)) return true;
+            if (owner.IsTag("ITEM_BEHIND_LOCK_TAG")) return true;
+            if (HiddenStashHelper.IsStash(owner) && !HiddenStashHelper.IsRepaired(owner)) return true;
+            if (owner.IsTag(AmmoBoxHelper.AMMO_BOX_PACKAGED_TAG)) return true;
+            if (owner.IsTag(SecuredContainerHelper.LOCK_TYPE)) return true;
+            return false;
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static bool IsWindowLockedForGameplay(PixelWindow pw)
+        {
+            if (pw == null || !pw.isLocked) return false;
+            if (pw.parentItems != null)
+            {
+                for (int i = 0; i < pw.parentItems.Count; i++)
+                {
+                    GameItem owner = pw.parentItems[i];
+                    if (owner != null && owner.contentWindow == pw)
+                    {
+                        GameSlotInventory slotInv = owner.parentInventory as GameSlotInventory;
+                        if (slotInv != null && slotInv.stealUI && !IsOwnerGameplayLocked(owner))
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static bool IsSealedOrLockedContainer(GameItem item)
+        {
+            if (item == null) return false;
+            if (IsOwnerGameplayLocked(item)) return true;
+            if (IsWindowLockedForGameplay(item.contentWindow)) return true;
+            return false;
+        }
+
         public static bool ShouldRouteToSmugglerBay(GameItem item, out int totalScore)
         {
             totalScore = 0;
@@ -190,15 +280,15 @@ namespace SmugglerPriorityTransfer
                 totalScore = selfScore;
             }
 
-            // Do not inspect inside locked containers or smuggler bays themselves
-            if (CheckContainers && !GeneralHelper.IsItemLocked(item) && !IsSmugglerCompartment(item))
+            // Do not inspect inside sealed/locked containers (matching ContrabandHelper.IsConcealedFromInspection) or smuggler bays themselves
+            if (CheckContainers && !GeneralHelper.IsItemLocked(item) && !IsSealedOrLockedContainer(item) && !IsSmugglerCompartment(item))
             {
                 List<GameItem> innerItems = GraphUtils.FindAllChildrenType<GameItem>(
                     item,
                     null,
                     delegate (GameItem node)
                     {
-                        return node != null && !GeneralHelper.IsItemLocked(node) && !IsSmugglerCompartment(node);
+                        return node != null && !IsSealedOrLockedContainer(node) && !IsSmugglerCompartment(node);
                     });
 
                 if (innerItems != null)
@@ -207,7 +297,7 @@ namespace SmugglerPriorityTransfer
                     {
                         GameItem child = innerItems[i];
                         if (child == null || child == item) continue;
-                        if (GeneralHelper.IsItemLocked(child)) continue;
+                        if (IsOwnerGameplayLocked(child)) continue;
 
                         int childScore;
                         if (IsSingleItemFlagged(child, out childScore))
@@ -249,28 +339,121 @@ namespace SmugglerPriorityTransfer
             if (bay == null) return 99;
             string id = bay.identifier;
             if (id == "smuggler_bay_mod") return 0;
-            if (id == "smuggler_bay") return 1;
-            if (id == "be_compact_smuggler_bay") return 2;
-            if (id == "smuggler_bay_mini") return 3;
-            return 4;
+            if (id == "be_multi_storage") return 1;
+            if (id == "smuggler_bay") return 2;
+            if (id == "be_compact_smuggler_bay") return 3;
+            if (id == "smuggler_bay_mini") return 4;
+            return 5;
+        }
+
+        private static GameInventory GetLiveTrashcanGrid(EmporiumEntry entry)
+        {
+            if (entry == null) return null;
+            try
+            {
+                if (entry.trashcan != null && entry.trashcan.contentWindow != null)
+                {
+                    GameInventory live = entry.trashcan.contentWindow.child as GameInventory;
+                    if (live == null)
+                        live = entry.trashcan.contentWindow.childElement as GameInventory;
+                    if (live != null)
+                    {
+                        GameGridInventory liveGrid = live as GameGridInventory;
+                        if (liveGrid != null && entry.trashcanInvElement != liveGrid)
+                        {
+                            entry.trashcanInvElement = liveGrid;
+                        }
+                        return live;
+                    }
+                }
+            }
+            catch { }
+            return entry.trashcanInvElement;
+        }
+
+        private static bool IsNeverClearedFromTrash(GameItem item)
+        {
+            if (item == null) return false;
+            if (item.identifier == "smuggler_bay_mod") return true;
+            if (HackedKeycardHelper.IsHackedKeycard(item)) return true;
+            return false;
+        }
+
+        private static bool IsInDiscardedTrash(GameItem item, EmporiumEntry entry)
+        {
+            if (item == null) return true;
+            if (entry == null) return false;
+            if (entry.trashcan != null && item == entry.trashcan) return true;
+            if (IsNeverClearedFromTrash(item)) return false;
+
+            GameInventory liveTrash = GetLiveTrashcanGrid(entry);
+            GameItem cur = item;
+            int depth = 0;
+            while (cur != null && depth++ < 16)
+            {
+                if (IsNeverClearedFromTrash(cur))
+                    return false;
+
+                GameInventory inv = cur.parentInventory;
+                if (inv == null) break;
+
+                if ((liveTrash != null && inv == liveTrash)
+                    || (entry.trashcanInvElement != null && inv == entry.trashcanInvElement)
+                    || (entry.trashInvElement != null && inv == entry.trashInvElement))
+                {
+                    return true;
+                }
+
+                GameItem parentItem = inv.GetParentItem();
+                if (parentItem == null && inv.parent != null)
+                {
+                    PixelWindow pw = inv.parent as PixelWindow;
+                    if (pw != null && pw.parentItems != null && pw.parentItems.Count > 0)
+                        parentItem = pw.parentItems[0];
+                }
+                if (parentItem == cur) break;
+                cur = parentItem;
+            }
+            return false;
+        }
+
+        private static bool IsProtectedCounterItem(GameItem item)
+        {
+            if (item == null) return true;
+            if (ItemPinHelper.IsPinned(item)) return true;
+            if (item.identifier == "jgm_sales_jug" || item.IsTag("JGM_SALES_JUG_TAG")) return true;
+            return false;
+        }
+
+        private static void CollectSmugglerBaysFromRoot(GraphNodeStorage root, EmporiumEntry entry, HashSet<GameItem> seen, List<GameItem> bays)
+        {
+            if (root == null) return;
+            List<GameItem> items = GraphUtils.FindAllChildrenType<GameItem>(root, null, null);
+            if (items == null) return;
+            for (int i = 0; i < items.Count; i++)
+            {
+                GameItem it = items[i];
+                if (it == null || seen.Contains(it)) continue;
+                if (!IsSmugglerCompartment(it)) continue;
+                if (IsSealedOrLockedContainer(it)) continue;
+                if (IsInDiscardedTrash(it, entry)) continue;
+                seen.Add(it);
+                bays.Add(it);
+            }
         }
 
         private static List<GameItem> FindOwnedSmugglerBays(EmporiumEntry entry)
         {
             List<GameItem> bays = new List<GameItem>();
-            if (entry == null || entry.invElement == null) return bays;
+            if (entry == null) return bays;
 
-            List<GameItem> allStoreItems = GraphUtils.FindAllChildrenType<GameItem>(entry.invElement, null, null);
-            if (allStoreItems == null) return bays;
-
-            for (int i = 0; i < allStoreItems.Count; i++)
-            {
-                GameItem it = allStoreItems[i];
-                if (IsSmugglerCompartment(it))
-                {
-                    bays.Add(it);
-                }
-            }
+            HashSet<GameItem> seen = new HashSet<GameItem>();
+            // Upgraded smuggler_bay_mod permanently lives inside the Trashcan (PlayerStore.IsNeverCleared)!
+            CollectSmugglerBaysFromRoot(GetLiveTrashcanGrid(entry), entry, seen, bays);
+            CollectSmugglerBaysFromRoot(entry.invElement, entry, seen, bays);
+            CollectSmugglerBaysFromRoot(entry.backInvinvElement, entry, seen, bays);
+            CollectSmugglerBaysFromRoot(entry.hiddenElement, entry, seen, bays);
+            CollectSmugglerBaysFromRoot(entry.showcaseElement, entry, seen, bays);
 
             if (bays.Count > 1)
             {
@@ -345,6 +528,10 @@ namespace SmugglerPriorityTransfer
             {
                 return true; // Run vanilla
             }
+            if (ShouldYieldToAllInOneStorage())
+            {
+                return true;
+            }
 
             if (!RouteContraband && !RouteStolen)
             {
@@ -361,6 +548,8 @@ namespace SmugglerPriorityTransfer
                 {
                     GameItem it = snapshot[i];
                     if (it == null || !GeneralHelper.IsItemOwned(it))
+                        continue;
+                    if (IsProtectedCounterItem(it))
                         continue;
 
                     int score;
@@ -432,6 +621,7 @@ namespace SmugglerPriorityTransfer
         {
             if (!Enabled || item == null) return true;
             if (!RouteContraband && !RouteStolen) return true;
+            if (ShouldYieldToAllInOneStorage()) return true;
             try
             {
                 if (!EmporiumOption.MoveBoughtItemsToInventory) return true;

@@ -140,6 +140,13 @@ namespace AutoUnlockWithHotKeycardTests
             AssertEqual("TryAutoExtractAntiTamper(null) == false", false, ModEntry.TryAutoExtractAntiTamper(null));
             AssertEqual("TryAutoExtractStuckModule(null) == false", false, ModEntry.TryAutoExtractStuckModule(null));
             AssertEqual("WouldWireCutDetonateCircuit null-safe", false, ModEntry.WouldWireCutDetonateCircuit(0, null, null, null, null, false));
+            AssertEqual("IsOwnerGameplayLocked(null) == false", false, ModEntry.IsOwnerGameplayLocked(null));
+            AssertEqual("ShouldTreatWindowLockAsGameplayLock(unlocked, false) == false", false, ModEntry.ShouldTreatWindowLockAsGameplayLock(false, false));
+            AssertEqual("ShouldTreatWindowLockAsGameplayLock(locked, stealUI unlocked owner) == false", false, ModEntry.ShouldTreatWindowLockAsGameplayLock(true, true));
+            AssertEqual("ShouldTreatWindowLockAsGameplayLock(locked, genuine lock) == true", true, ModEntry.ShouldTreatWindowLockAsGameplayLock(true, false));
+
+            MethodInfo mWinLock = typeof(ModEntry).GetMethod("IsWindowLockedForGameplay", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            AssertTrue("Locate ModEntry.IsWindowLockedForGameplay", mWinLock != null, "Not found");
 
             MethodInfo mLockId = typeof(ModEntry).GetMethod("GetKeycardLockId", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
             MethodInfo mTrash = typeof(ModEntry).GetMethod("IsInTrash", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
@@ -266,6 +273,21 @@ namespace AutoUnlockWithHotKeycardTests
                 int sign = cmp < 0 ? -1 : (cmp > 0 ? 1 : 0);
                 AssertEqual(id + " ModEntry.CompareExtractorSpecs sign", Convert.ToInt32(c["expectedSign"]), sign);
             }
+
+            // Outside / Dumping Ground (inReach) priority tie-breaker checks
+            AssertEqual("DG-01 Backpack compactor with room beats shop compactor with room",
+                -1, Math.Sign(ModEntry.CompareScrewToolSpecs(true, true, true, false, true, true, false, false)));
+            AssertEqual("DG-02 Shop compactor with room beats backpack basic tool (absorbs salvage)",
+                -1, Math.Sign(ModEntry.CompareScrewToolSpecs(true, true, false, false, false, false, true, false)));
+            AssertEqual("DG-03 Backpack basic tool beats shop basic tool",
+                -1, Math.Sign(ModEntry.CompareScrewToolSpecs(false, false, true, false, false, false, false, false)));
+            AssertEqual("DG-04 Backpack Advanced Extractor beats shop Advanced Extractor",
+                -1, Math.Sign(ModEntry.CompareExtractorSpecs(true, 999, true, false, true, 999, false, false)));
+            AssertEqual("DG-05 Backpack keycard beats identical shop keycard when outside",
+                -1, Math.Sign(ModEntry.CompareCandidateSpecs(
+                    "LOCK_ID_SEC", false, true, 2, 1, true, false, false,
+                    "LOCK_ID_SEC", false, true, 2, 1, false, false, false,
+                    "LOCK_ID_SEC")));
         }
 
         private static void RunCircuitTopologyTests(Dictionary<string, object> data)
@@ -438,6 +460,8 @@ namespace AutoUnlockWithHotKeycardTests
             bool checksLiveTrashcanWindow = false;
             bool checksSmugglerBayModExemption = false;
             bool readsStolenValueInt = false;
+            bool checksStealUiEmbeddedWindow = false;
+            bool checksIsOutsideReach = false;
 
             for (int tIdx = 0; tIdx < allModTypes.Count; tIdx++)
             {
@@ -528,6 +552,16 @@ namespace AutoUnlockWithHotKeycardTests
                         {
                             readsStolenValueInt = true;
                         }
+
+                        if (m.Name == "IsWindowLockedForGameplay" && opStr.Contains("GameSlotInventory::stealUI"))
+                        {
+                            checksStealUiEmbeddedWindow = true;
+                        }
+
+                        if (m.Name == "IsInLocalReach" && opStr.Contains("MapUIManager::get_isOutside"))
+                        {
+                            checksIsOutsideReach = true;
+                        }
                     }
                 }
             }
@@ -555,6 +589,8 @@ namespace AutoUnlockWithHotKeycardTests
             AssertTrue("IL: Live trashcan resolution checks entry.trashcan.contentWindow", checksLiveTrashcanWindow, "Missing live trashcan resolution");
             AssertTrue("IL: IsInTrash exempts permanent trash-resident smuggler_bay_mod", checksSmugglerBayModExemption, "Missing smuggler_bay_mod exemption");
             AssertTrue("IL: GetHeat reads STOLEN_VALUE_INT tag", readsStolenValueInt, "Missing STOLEN_VALUE_INT read");
+            AssertTrue("IL: IsWindowLockedForGameplay exempts GameSlotInventory.stealUI embedded open containers (Dumping Ground backpack / Modular pouches / Trashcan)", checksStealUiEmbeddedWindow, "Missing GameSlotInventory.stealUI check");
+            AssertTrue("IL: IsInLocalReach checks MapUIManager.isOutside for afterhour tool/keycard priority", checksIsOutsideReach, "Missing MapUIManager.isOutside check");
 
             VerifyHarmonyPatches(modAsm, gameAsm, 2);
         }

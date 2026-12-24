@@ -1,7 +1,7 @@
 # 雙擊開上鎖箱與全拆解 | Double-Click Unlock Crate
 
 > **Author**: `JackGameMods`  
-> **Version**: `1.2.0`  
+> **Version**: `1.2.1`  
 > **Game**: *Probably Stolen*（《深空當鋪：可能是偷的》, Steam AppID `4348910`）  
 > **Steam Workshop**: [Workshop #3852826646](https://steamcommunity.com/sharedfiles/filedetails/?id=3852826646)  
 > **License**: [MIT License](./LICENSE)

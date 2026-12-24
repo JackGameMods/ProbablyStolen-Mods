@@ -1,7 +1,7 @@
 # 贓物與違禁品優先入暗格 | Smuggler Priority Transfer
 
 > **Author**: `JackGameMods`  
-> **Version**: `1.3.0`  
+> **Version**: `1.3.1`  
 > **Game**: *Probably Stolen*（《深空當鋪：可能是偷的》, Steam AppID `4348910`）  
 > **Steam Workshop**: [Workshop #3852826480](https://steamcommunity.com/sharedfiles/filedetails/?id=3852826480)  
 > **License**: [MIT License](./LICENSE)

@@ -1,7 +1,7 @@
 # 櫃檯防抄家：贓物暫停自動叫客 | Anti-Raid Auto-Call Guard
 
 > **Author**: `JackGameMods`  
-> **Version**: `1.0.0`  
+> **Version**: `1.0.1`  
 > **Game**: *Probably Stolen*（《深空當鋪：可能是偷的》, Steam AppID `4348910`）  
 > **Steam Workshop**: [Workshop #3852826392](https://steamcommunity.com/sharedfiles/filedetails/?id=3852826392)  
 > **License**: [MIT License](./LICENSE)

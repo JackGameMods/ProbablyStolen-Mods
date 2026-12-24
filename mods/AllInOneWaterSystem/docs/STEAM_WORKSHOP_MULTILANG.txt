@@ -7,34 +7,42 @@ Title:
 
 Description:
 [b]Tired of manually refilling bottles, checking purifiers one by one, and calculating how much water fits a customer's budget?[/b]
-[b]All-in-One Water System[/b] connects your entire water business — from [b]faucet purification & auto-refill[/b], [b]expanded Water Tanks & 4-machine overnight logistics[/b], to a [b]budget-matched Quantitative Sales Jug[/b] — into one smooth, automated pipeline!
+[b]All-in-One Water System[/b] connects your entire water business — from [b]faucet purification & auto-refill[/b], [b]expanded Water Tanks & 4-machine overnight logistics[/b], to a [b]budget-matched Quantitative Sales Jug[/b] — into one smooth automated pipeline, while [b]working seamlessly alongside other popular Workshop water mods[/b]!
 
 [h2]Key Features[/h2]
 [list]
 [*][b]Wall Faucet Purification, Auto-Manage & Live Output Preview[/b]:
-  — Double-click the wall faucet to equip a [b]UV Lamp[/b], [b]Water Filters[/b] (expanded [b]6×6 grid = 12 filters[/b] by default, configurable live from 3 to 12 columns; supports Hydroreed Filters and overnight Advanced Filter durability regen), plus an [b]Auto-Manage[/b] panel (auto-ejects spent expendable filters and auto-pulls fresh Hydroreed Filters).
+  — Double-click the wall faucet to equip a [b]UV Lamp[/b] and [b]Water Filters[/b] (expanded [b]6×6 grid = 12 filters[/b] by default, adjustable live from 3 to 12 columns up to 24 filters; supports Hydroreed Filters and overnight Advanced Filter durability recovery), plus an [b]Auto-Manage[/b] panel that auto-ejects spent disposable filters and auto-pulls fresh Hydroreed Filters from Hydroponics.
   — Automatically purifies tap water in order: [b]Filters → UV[/b].
-  — Hover over the faucet to see a [b]live post-filter water quality & remaining contaminants preview[/b] without consuming any durability.
-  — Emptying a bottle into a Water Tank automatically refills and purifies it from your unlocked tap (overnight/batch refills play the faucet sound just once).
+  — Hover over the faucet to see a [b]live post-filter water quality & remaining contaminants preview[/b] without consuming durability.
+  — Emptying a bottle into a Water Tank automatically refills and purifies it from your unlocked tap (overnight and batch refills play the faucet sound just once).
 [*][b]Vanilla Water Tanks: Auto-Receive & Higher Upgrade Cap[/b]:
-  — Double-click any vanilla Water Tank to set [b]Auto-Receive[/b] across all 6 tiers ([b]Pure → High Quality → Base → Ghostwater → Rustwater → Gutterflow[/b]) + a [b]Collect Now[/b] button, with a clear 10-step level gauge.
+  — Double-click any vanilla Water Tank to set [b]Auto-Receive[/b] across all 6 tiers ([b]Pure → High Quality → Base → Ghostwater → Rustwater → Gutterflow[/b]) + a [b]Collect Now[/b] button, complete with a 10-step front level gauge.
   — Raises the Scrap Metal / Ingot upgrade capacity cap from vanilla 50L to [b]500L by default[/b] (configurable from [b]50L to 2000L[/b]).
 [*][b]4-Machine Overnight Auto-Ship & Auto-Refill[/b]:
   — Adds an [b]Auto-Ship[/b] panel & [b]Ship Now[/b] button to [b]Water Purifiers[/b], [b]Moisture Farms[/b], [b]Evaporators[/b] (100% Pure Water distillation), and [b]Hydroponics[/b] (Hydroreed purification).
   — Routes finished water into matching tanks overnight without ever mixing tiers, and automatically refills eligible bottles from the faucet.
 [*][b]Quantitative Sales Jug (Budget-Matched Water Selling)[/b]:
-  — Automatically spawns on the counter when a water-buying customer arrives and stays put even when you click [b]Transfer All Items[/b].
-  — Dynamically matches the customer's remaining budget across bargain discounts/markups (e.g. -10% / +10%).
-  — [b]Double-click[/b] to auto-fill from Water Tanks matching the tiers the current buyer actually accepts right up to the budget cap — or return excess water if a markup pushed it over budget. Unsold water automatically returns to your tanks when the customer leaves.
+  — Automatically appears on the counter when a water-buying customer arrives and stays protected even when clicking [b]Transfer All Items[/b].
+  — Dynamically matches the customer's remaining budget across bargain discounts/markups (e.g. -10% / +10%), perfumes, and market events.
+  — [b]Double-click[/b] to auto-fill from your Water Tanks using only the water tiers the current buyer actually accepts right up to their budget cap — or double-click again to return excess water if a markup pushed it over budget. Unsold water automatically returns to your tanks when the customer leaves.
 [*][b]Direct Pour, Drag-to-Use Supplies & Optional 6-Tier Vivid Colors[/b]:
   — Drag machines directly onto tanks or the sales jug to pour without opening machine windows; drag a [b]Water Testing Kit[/b] or [b]Purification Tablet Bottle[/b] directly onto water containers to test or purify on the spot.
   — Keeps [b]official vanilla water colors by default[/b]; optionally enable [b]6-tier vivid water colors[/b] individually for bottles, tanks, sales jug, and each machine in Mod Settings.
 [/list]
 
+[h2]Works Seamlessly with Other Water Mods[/h2]
+[list]
+[*][b]Water Faucet Upgrade (水龙头升级扩展)[/b]: Deeply integrated! Once higher supply lines are unlocked in Wild's network, a [b]Water Source[/b] switcher panel appears right inside this mod's faucet window (supporting Gutterflow through High-Quality Water, plus [b]Pure & 100% Ultrapure Water[/b] if enabled in that mod's settings). Live purity previews, manual draws, and all auto-refills immediately use your selected water line — and source switching still works even if you turn off this mod's faucet purification panel.
+[*][b]Faucet Filter (更好的水龙头)[/b]: Smart auto-yield so you get the best of both mods! When [i]Faucet Filter[/i] is installed, this mod automatically hands the faucet window over to it (safely returning any UV lamp and filters stored in our faucet back to your inventory/counter) while keeping [b]500L–2000L expanded Water Tanks, 4-machine overnight logistics, the Quantitative Sales Jug, and optional 6-tier water visuals[/b] running smoothly.
+[*][b]Better Bottle Printer, Better Liquid Scanner, Brewing Expansion & Storage/Trade Mods[/b]: All printed bottles, jugs, and Water Tanks work natively with auto-refill, raised tank caps, and 6-tier auto-receive. Containers mixed with chemicals or alcohol preserve their native liquid colors, and trade tools like [i]Buyer Demand Grid[/i] leave the counter Sales Jug untouched when clearing deals.
+[/list]
+
 [list]
 [*]🌐 Built-in [b]English / 繁體中文 / 简体中文[/b] localization
-[*]⚙️ [b]27 live settings across 5 categories[/b] — toggle any feature on or off anytime without restarting
-[*]🛡️ Passes game security checks with zero warnings and plays nicely with storage/UI mods
+[*]⚙️ [b]27 live settings across 5 categories[/b] — toggle or tune any feature anytime without restarting
+[*]💾 [b]Save-safe[/b]: safely install or remove at any time with zero item loss
+[*]🛡️ Passes game security checks with zero warnings
 [/list]
 
 📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]Browse all JackGameMods QoL Mods (One-Click Collection)[/url]
@@ -50,34 +58,41 @@ If you enjoy this mod, please consider giving the repository a ⭐ Star on GitHu
 
 描述：
 [b]每天卖水都要反复接水、逐台打开净水器收水，还要自己心算顾客预算能买多少毫升？[/b]
-[b]水商一条龙[/b]把深空当铺的整个水商产线——从[b]水龙头自动净化补水[/b]、[b]储水槽扩容与四台机器过夜归仓[/b]，到[b]自动对齐预算的定量售水专用桶[/b]——完整串联成顺手的一条龙自动化流程！
+[b]《水商一条龙》[/b]把深空当铺的整个水商产线——从[b]水龙头自动净化补水[/b]、[b]储水槽扩容与四台机器过夜归仓[/b]，到[b]自动对齐预算的定量售水专用桶[/b]——串联成最顺手的自动化流程，并[b]完美支持与创意工坊其他热门水模组搭配使用[/b]！
 
 [h2]核心特色[/h2]
 [list]
 [*][b]水龙头净水装备、扩容滤芯槽、自动管理与滤后水质预览[/b]：
-  — 双击墙上水龙头打开装备视窗，可放入[b]紫外线灯[/b]、[b]滤水器[/b]（默认扩大为 [b]6×6＝12 支[/b]，支持设置 3～12 栏即时调整；兼容水芦苇滤芯与高级滤水器过夜回耐久），并内建[b]自动管理[/b]面板（自动退还 0 耐久耗尽滤芯、自动接收新鲜水芦苇滤芯）。
-  — 接水时自动按 [b]过滤 → 紫外线杀菌[/b] 顺序处理。
-  — 鼠标悬停在水龙头上即可[b]实时预览滤后出水水质与残留杂质[/b]（纯模拟不扣耐久）。
-  — 水瓶倒入储水槽清空后自动从已解锁水龙头补满净化；过夜或批量收集补水时，接水音效合并仅播放 1 次不爆音。
+  — 双击墙上水龙头打开装备视窗，可放入[b]紫外线灯[/b]与[b]滤水器[/b]（默认扩大为 [b]6×6＝12 支[/b]，可在设置中实时调整 3～12 栏最高容纳 24 支；兼容水培芦苇滤芯与高级滤水器过夜回耐久），并内建[b]自动管理[/b]面板（自动退还 0 耐久耗尽滤芯、自动从水耕箱补入新鲜水培芦苇滤芯）。
+  — 接水时自动按 [b]过滤 → 紫外线杀菌[/b] 顺序处理；鼠标悬停在水龙头上即可[b]实时预览滤后出水水质与残留杂质[/b]（不扣耐久）。
+  — 水瓶倒入储水槽清空后自动从已解锁水龙头补满净化；过夜或批量收集补水时，接水音效自动合并仅播放 1 次不爆音。
 [*][b]原生储水槽自动接收 ＆ 金属升级扩容上限提高[/b]：
-  — 直接赋予原生储水槽双击设定视窗，支持[b]纯水 → 优质水 → 基础水 → 幽灵水 → 铁锈水 → 沟渠水[/b]全 6 阶自动接收与「立即收集」按钮，正面自带 10 段式水位计。
+  — 直接赋予原生储水槽双击设置视窗，支持[b]纯水 → 优质水 → 基础水 → 幽灵水 → 铁锈水 → 沟渠水[/b]全 6 阶自动接收与「立即收集」按钮，正面自带 10 段式水位计。
   — 提高以废金属／金属锭升级储水槽的容量上限：由原版 50L 默认提高至 [b]500L[/b]（可自由设置 [b]50L～2000L[/b]）。
 [*][b]净水器／产水器／蒸发器／水耕箱过夜自动收发[/b]：
   — 四款水资源机器视窗皆附加「自动出货」面板与「立即出货」按钮，过夜自动送入对应水质储水槽、绝不混水，并自动替符合条件的机器水瓶补满新水。
   — 支持[b]蒸发器蒸馏 100% 纯水[/b]自动归仓，以及[b]水耕箱水芦苇净水[/b]达标自动收水补水。
 [*][b]定量售水专用桶（精准对齐顾客预算）[/b]：
-  — 收购水的顾客（含囤水客与一般商人）到访时自动放置于柜台，按下「转移所有物品」按钮时也不会误收进背包。
+  — 收购水的顾客（含囤水客与一般商人）到访时自动放置于柜台，点击「转移所有物品」也不会误收进背包。
   — 随议价折数（如 -10%／+10%）、香水与事件倍率动态对齐顾客剩余预算并截断水量。
-  — [b]双击一键从储水槽精准抽水[/b]至预算上限（自动过滤当前顾客实际收购的水质，不抽错水）；调高议价超额时再双击一次即可自动退水，顾客离开时余水自动退回储水槽并回收空桶。
+  — [b]双击一键从储水槽精准抽水[/b]至预算上限（自动筛选当前顾客实际收购的水质，绝不抽错水）；调高议价超额时再双击一次即可自动退水，顾客离开时余水自动退回储水槽并回收空桶。
 [*][b]直觉倒水、直接拖拽检水／投片 ＆ 可选 6 阶鲜明配色[/b]：
   — 无需打开机器视窗，直接拖拽机器对准储水槽或售水桶即可倒水；直接拖拽[b]水质检验组[/b]或[b]瓶装净水锭[/b]到水瓶上即可检水或投片。
-  — [b]默认保留官方原版水色[/b]（储水槽与售水桶水位计同步采用官方液色），想更直观区分水质时，可在设置中自由勾选各容器与机器的 [b]6 阶鲜明水质配色[/b]。
+  — [b]默认保留官方原版水色[/b]（储水槽与售水桶水位计同步采用官方液色），想一眼区分水质时，可在设置中自由勾选各容器与机器的 [b]6 阶鲜明水质配色[/b]。
+[/list]
+
+[h2]全面支持其他热门水模组（无缝整合 · 智能礼让）[/h2]
+[list]
+[*][b]《水龙头升级扩展》[/b]：[b]深度整合！[/b]在王尔德人脉网络解锁高阶供水管线后，本模组的水龙头视窗内会自动嵌入[b]「供水水源」切换面板[/b]（支持切换沟渠水～优质水；开启该模组「纯水直供」时亦完整支持[b]纯水与 100% 超纯水[/b]）。水龙头悬停水质预览、手动接水与所有自动补水都会实时同步当前所选水源；即使关闭本模组的水龙头净水装备，双击水龙头依然能正常切换水源！
+[*][b]《更好的水龙头（Faucet Filter）》[/b]：[b]自动礼让、两边优势兼得！[/b]检测到已安装《更好的水龙头》时，本模组会自动将水龙头面板交由其接管（原本放在本模组水龙头内的紫外线灯与滤芯会自动安全退回物品栏或柜台，绝不吞物品），让你可以完整使用它的三段开关与矿物质回收面板，[b]同时继续享受本模组的储水槽 500L～2000L 扩容与自动接收、四机过夜自动收发、柜台定量售水专用桶与水质配色[/b]！
+[*][b]《水瓶打印机增强》、《更好的液体扫描仪》、《酿酒拓展》与各类仓储／交易模组[/b]：打印出的各类水瓶、水桶、循环水箱与储水罐完整支持自动补水、储水槽上限扩容与 6 阶自动接收；水瓶混入化学药剂或酒类时自动保留原版液体颜色不覆盖，搭配《买家需求虚拟物品栏》一键取消时也会自动保护柜台售水桶！
 [/list]
 
 [list]
 [*]🌐 内置 [b]简体中文 / 繁體中文 / English[/b] 三语界面
 [*]⚙️ [b]5 大分类、27 项独立设置[/b]，所有功能皆可在游戏内模组设置实时调整（免重启）
-[*]🛡️ 完全通过游戏安全扫描，无警告弹窗，与各类仓储／界面模组和平共存
+[*]💾 [b]不影响存档[/b]，物品零遗失，随时可安心安装或移除
+[*]🛡️ 完全通过游戏安全扫描，无警告弹窗
 [/list]
 
 📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]点此查看作者全系列实用 QoL 模组（一键订阅合集）[/url]
@@ -93,15 +108,14 @@ If you enjoy this mod, please consider giving the repository a ⭐ Star on GitHu
 
 描述：
 [b]每天賣水都要反覆接水、逐台打開淨水器收水，還要自己心算顧客預算能買多少毫升？[/b]
-[b]水商一條龍[/b]把深空當鋪的整個水商產線——從[b]水龍頭自動淨化補水[/b]、[b]儲水槽擴容與四台機器過夜歸倉[/b]，到[b]自動對齊預算的定量售水專用桶[/b]——完整串聯成順手的一條龍自動化流程！
+[b]《水商一條龍》[/b]把深空當鋪的整個水商產線——從[b]水龍頭自動淨化補水[/b]、[b]儲水槽擴容與四台機器過夜歸倉[/b]，到[b]自動對齊預算的定量售水專用桶[/b]——串聯成最順手的自動化流程，並[b]完美支援與工作坊其他熱門水模組搭配使用[/b]！
 
 [h2]核心特色[/h2]
 [list]
 [*][b]水龍頭淨水裝備、擴容濾芯槽、自動管理與濾後水質預覽[/b]：
-  — 雙擊牆上水龍頭開啟裝備視窗，可放入[b]紫外線燈[/b]、[b]濾水器[/b]（預設擴大為 [b]6×6＝12 支[/b]，支援設定 3～12 欄即時調整；相容水蘆葦濾芯與高級濾水器過夜回耐久），並內建[b]自動管理[/b]面板（自動退還 0 耐久耗盡濾芯、自動接收新鮮水蘆葦濾芯）。
-  — 接水時自動依 [b]過濾 → 紫外線殺菌[/b] 順序處理。
-  — 滑鼠懸停在水龍頭上即可[b]即時預覽濾後出水水質與殘留雜質[/b]（純模擬不扣耐久）。
-  — 水瓶倒入儲水槽清空後自動從已解鎖水龍頭補滿淨化；過夜或批次蒐集補水時，接水音效合併僅播放 1 次不爆音。
+  — 雙擊牆上水龍頭開啟裝備視窗，可放入[b]紫外線燈[/b]與[b]濾水器[/b]（預設擴大為 [b]6×6＝12 支[/b]，可在設定中即時調整 3～12 欄最高容納 24 支；相容水培蘆葦濾芯與高級濾水器過夜回耐久），並內建[b]自動管理[/b]面板（自動退還 0 耐久耗盡濾芯、自動從水耕箱補入新鮮水培蘆葦濾芯）。
+  — 接水時自動依 [b]過濾 → 紫外線殺菌[/b] 順序處理；滑鼠懸停在水龍頭上即可[b]即時預覽濾後出水水質與殘留雜質[/b]（不扣耐久）。
+  — 水瓶倒入儲水槽清空後自動從已解鎖水龍頭補滿淨化；過夜或批次蒐集補水時，接水音效自動合併僅播放 1 次不爆音。
 [*][b]原生儲水槽自動接收 ＆ 金屬升級擴容上限提高[/b]：
   — 直接賦予原生儲水槽雙擊設定視窗，支援[b]純水 → 優質水 → 基礎水 → 幽靈水 → 鐵鏽水 → 溝渠水[/b]全 6 階自動接收與「立即蒐集」按鈕，正面自帶 10 段式水位計。
   — 提高以廢金屬／金屬錠升級儲水槽的容量上限：由原版 50L 預設提高至 [b]500L[/b]（可自由設定 [b]50L～2000L[/b]）。
@@ -109,18 +123,26 @@ If you enjoy this mod, please consider giving the repository a ⭐ Star on GitHu
   — 四款水資源機器視窗皆附加「自動出貨」面板與「立即出貨」按鈕，過夜自動送入對應水質儲水槽、絕不混水，並自動替符合條件的機器水瓶補滿新水。
   — 支援[b]蒸發器蒸餾 100% 純水[/b]自動歸倉，以及[b]水耕箱水蘆葦淨水[/b]達標自動收水補水。
 [*][b]定量售水專用桶（精準對齊顧客預算）[/b]：
-  — 收購水的顧客（含囤水客與一般商人）到訪時自動放置於櫃檯，按下「轉移所有物品」按鈕時也不會誤收進包包。
+  — 收購水的顧客（含囤水客與一般商人）到訪時自動放置於櫃檯，點擊「轉移所有物品」也不會誤收進包包。
   — 隨議價折數（如 -10%／+10%）、香水與事件倍率動態對齊顧客剩餘預算並截斷水量。
-  — [b]雙擊一鍵從儲水槽精準抽水[/b]至預算上限（自動過濾當前顧客實際收購的水質，不抽錯水）；調高議價超額時再雙擊一次即可自動退水，顧客離開時餘水自動退回儲水槽並回收空桶。
+  — [b]雙擊一鍵從儲水槽精準抽水[/b]至預算上限（自動篩選當前顧客實際收購的水質，絕不抽錯水）；調高議價超額時再雙擊一次即可自動退水，顧客離開時餘水自動退回儲水槽並回收空桶。
 [*][b]直覺倒水、直接拖曳檢水／投片 ＆ 可選 6 階鮮明配色[/b]：
   — 無須打開機器視窗，直接拖曳機器對準儲水槽或售水桶即可倒水；直接拖曳[b]水質檢驗組[/b]或[b]瓶裝淨水錠[/b]到水瓶上即可檢水或投片。
-  — [b]預設保留官方原版水色[/b]（儲水槽與售水桶水位計同步採用官方液色），想更直覺區分水質時，可在設定中自由勾選各容器與機器的 [b]6 階鮮明水質配色[/b]。
+  — [b]預設保留官方原版水色[/b]（儲水槽與售水桶水位計同步採用官方液色），想一眼區分水質時，可在設定中自由勾選各容器與機器的 [b]6 階鮮明水質配色[/b]。
+[/list]
+
+[h2]全面支援其他熱門水模組（無縫整合 · 智慧禮讓）[/h2]
+[list]
+[*][b]《水龍頭升級擴展》[/b]：[b]深度整合！[/b]在王爾德人脈網路解鎖高階供水管線後，本模組的水龍頭視窗內會自動嵌入[b]「供水水源」切換面板[/b]（支援切換溝渠水～優質水；開啟該模組「純水直供」時亦完整支援[b]純水與 100% 超純水[/b]）。水龍頭懸停水質預覽、手動接水與所有自動補水都會即時同步當前所選水源；就算關閉本模組的水龍頭淨水裝備，雙擊水龍頭依然能正常切換水源！
+[*][b]《更好的水龍頭（Faucet Filter）》[/b]：[b]自動禮讓、兩邊優勢兼得！[/b]偵測到已安裝《更好的水龍頭》時，本模組會自動將水龍頭面板交由其接管（原本放在本模組水龍頭內的紫外線燈與濾芯會自動安全退回物品欄或櫃檯，絕不吃裝），讓你可以完整使用它的三段開關與礦物質回收面板，[b]同時繼續享受本模組的儲水槽 500L～2000L 擴容與自動接收、四機過夜自動收發、櫃檯定量售水專用桶與水質配色[/b]！
+[*][b]《水瓶印表機增強》、《更好的液體掃描儀》、《釀酒拓展》與各類倉儲／交易模組[/b]：列印出的各類水瓶、水桶、循環水箱與儲水槽完整支援自動補水、儲水槽上限擴容與 6 階自動接收；水瓶混入化學藥劑或酒類時自動保留原版液體顏色不覆蓋，搭配《買家需求虛擬物品欄》一鍵取消時也會自動保護櫃檯售水桶！
 [/list]
 
 [list]
 [*]🌐 內建 [b]繁體中文 / 簡體中文 / English[/b] 三語介面
 [*]⚙️ [b]5 大分類、27 項獨立設定[/b]，所有功能皆可在遊戲內模組設定即時調整（免重開遊戲）
-[*]🛡️ 完全通過遊戲安全掃描，無警告視窗，與各類倉儲／介面模組和平共存
+[*]💾 [b]不影響存檔[/b]，物品零遺失，隨時可安心安裝或移除
+[*]🛡️ 完全通過遊戲安全掃描，無警告視窗
 [/list]
 
 📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]點此查看作者全系列實用 QoL 模組（一鍵訂閱合集）[/url]

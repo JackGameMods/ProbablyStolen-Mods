@@ -88,16 +88,16 @@ namespace AutoFillAppraisalTests
             JavaScriptSerializer serializer = new JavaScriptSerializer();
             Dictionary<string, object> data = serializer.Deserialize<Dictionary<string, object>>(File.ReadAllText(testDataPath));
 
-            Console.WriteLine("=== 1. Live ModEntry Defaults & Null Guards ===");
-            RunLiveDefaultsTests();
+            Console.WriteLine("=== 1. Live ModEntry Defaults, Null Guards & Dialogue Consequence Checks ===");
+            RunLiveDefaultsAndDialogueTests();
 
             Console.WriteLine("=== 2. +5% Optimal Floor & Exact Base Quote Math (Live RNG.CalculatePercentage) ===");
             RunQuoteCalculationTests(data);
 
-            Console.WriteLine("=== 3. isEditingAppraisalField Guard & Ultimate Lazy Mode ===");
+            Console.WriteLine("=== 3. Appraisal Commission Guard & Ultimate Lazy Mode ===");
             RunEditingAndLazyModeTests(data);
 
-            Console.WriteLine("=== 4. Magnifier Double-Click Isolation ===");
+            Console.WriteLine("=== 4. Magnifier Double-Click Isolation (incl. SingleClickInteract & Decoupled Enabled) ===");
             RunMagnifierDoubleClickTests(data);
 
             Console.WriteLine("=== 5. Cigarette / Stamp / Injector Strictly Single-Select Confront Pre-Check ===");
@@ -114,15 +114,56 @@ namespace AutoFillAppraisalTests
             return _failed == 0 ? 0 : 1;
         }
 
-        private static void RunLiveDefaultsTests()
+        private static void RunLiveDefaultsAndDialogueTests()
         {
             AssertEqual("MOD_ID constant", "auto_fill_appraisal", ModEntry.MOD_ID);
             AssertEqual("Default Enabled == true", true, ModEntry.Enabled);
             AssertEqual("Default UseOptimalQuote == true", true, ModEntry.UseOptimalQuote);
             AssertEqual("Default UltimateLazyMode == true", true, ModEntry.UltimateLazyMode);
+            AssertEqual("Default AutoPreselectConfront == true", true, ModEntry.AutoPreselectConfront);
             AssertEqual("Default DoubleClickInspectWithMagnifier == true", true, ModEntry.DoubleClickInspectWithMagnifier);
             AssertEqual("CalculateQuoteValue(null) == 0", 0, ModEntry.CalculateQuoteValue(null));
+            AssertEqual("IsActiveAppraisalCommission(null) == false", false, ModEntry.IsActiveAppraisalCommission(null));
             AssertEqual("TryUltimateLazyAppraise(null, null) == false", false, ModEntry.TryUltimateLazyAppraise(null, null));
+            AssertEqual("TryDoubleClickInspect(null, true) == false", false, ModEntry.TryDoubleClickInspect(null, true));
+
+            // Live tests of ModEntry.HasDialogueConsequences against real Assembly-CSharp Dialogue objects
+            AssertEqual("DLG-01 HasDialogueConsequences(null) == false", false, ModEntry.HasDialogueConsequences(null));
+
+            Dialogue plainChain = new Dialogue();
+            plainChain.nextDialogue = new Dialogue();
+            AssertEqual("DLG-02 Plain appraisal thank-you chain is safely interruptible (false)", false, ModEntry.HasDialogueConsequences(plainChain));
+
+            Dialogue highPriority = new Dialogue();
+            highPriority.priority = Dialogue.IMPORTANT_PRIORITY;
+            AssertEqual("DLG-03 High-priority dialogue is NOT interruptible (true)", true, ModEntry.HasDialogueConsequences(highPriority));
+
+            Dialogue withEndAction = new Dialogue();
+            withEndAction.endAction = delegate { };
+            AssertEqual("DLG-04 Unexecuted endAction on current dialogue is NOT interruptible (true)", true, ModEntry.HasDialogueConsequences(withEndAction));
+
+            Dialogue executedEndAction = new Dialogue();
+            executedEndAction.endAction = delegate { };
+            executedEndAction.isEndActionExecuted = true;
+            AssertEqual("DLG-05 Already-executed endAction is safely interruptible (false)", false, ModEntry.HasDialogueConsequences(executedEndAction));
+
+            Dialogue nextHasEndAction = new Dialogue();
+            nextHasEndAction.nextDialogue = new Dialogue();
+            nextHasEndAction.nextDialogue.endAction = delegate { };
+            AssertEqual("DLG-06 Pending endAction on nextDialogue (e.g. DismissCurrentClient) is NOT interruptible (true)", true, ModEntry.HasDialogueConsequences(nextHasEndAction));
+
+            Dialogue nextHasStartAction = new Dialogue();
+            nextHasStartAction.nextDialogue = new Dialogue();
+            nextHasStartAction.nextDialogue.startAction = delegate { };
+            AssertEqual("DLG-07 Pending startAction on nextDialogue is NOT interruptible (true)", true, ModEntry.HasDialogueConsequences(nextHasStartAction));
+
+            Dialogue withChoice = new Dialogue();
+            withChoice.choices.Add(new ValueTuple<GameItem, Dialogue, Action>(null, null, null));
+            AssertEqual("DLG-08 Dialogue with player choices is NOT interruptible (true)", true, ModEntry.HasDialogueConsequences(withChoice));
+
+            Dialogue cyclic = new Dialogue();
+            cyclic.nextDialogue = cyclic;
+            AssertEqual("DLG-09 Cyclic dialogue link terminates cleanly via loop guard (false)", false, ModEntry.HasDialogueConsequences(cyclic));
         }
 
         private static void RunQuoteCalculationTests(Dictionary<string, object> data)
@@ -142,7 +183,6 @@ namespace AutoFillAppraisalTests
                     actual = baseVal;
                     if (useOpt)
                     {
-                        // Call actual Assembly-CSharp RNG.CalculatePercentage(baseVal, 105)
                         int opt = RNG.CalculatePercentage(baseVal, 105);
                         if (opt > baseVal) actual = opt;
                     }
@@ -168,9 +208,10 @@ namespace AutoFillAppraisalTests
                 bool enabled = Convert.ToBoolean(c["enabled"]);
                 bool isEditing = Convert.ToBoolean(c["isEditing"]);
                 bool panelActive = Convert.ToBoolean(c["panelActive"]);
+                bool isCommission = Convert.ToBoolean(c["isCommission"]);
                 int quote = Convert.ToInt32(c["quote"]);
 
-                bool shouldFill = enabled && !isEditing && panelActive && quote > 0;
+                bool shouldFill = enabled && !isEditing && panelActive && isCommission && quote > 0;
                 AssertEqual(id + " shouldFill", Convert.ToBoolean(c["expectedShouldFill"]), shouldFill);
             }
 
@@ -181,10 +222,11 @@ namespace AutoFillAppraisalTests
                 string id = (string)c["id"];
                 bool enabled = Convert.ToBoolean(c["enabled"]);
                 bool lazyMode = Convert.ToBoolean(c["lazyMode"]);
-                bool isAppraisalItem = Convert.ToBoolean(c["isAppraisalItem"]);
+                bool isCommission = Convert.ToBoolean(c["isCommission"]);
+                bool dialogueSafe = Convert.ToBoolean(c["dialogueSafe"]);
                 int quote = Convert.ToInt32(c["quote"]);
 
-                bool directEstimate = enabled && lazyMode && isAppraisalItem && quote > 0;
+                bool directEstimate = enabled && lazyMode && isCommission && dialogueSafe && quote > 0;
                 AssertEqual(id + " directEstimate", Convert.ToBoolean(c["expectedDirectEstimate"]), directEstimate);
             }
         }
@@ -196,15 +238,18 @@ namespace AutoFillAppraisalTests
             {
                 Dictionary<string, object> c = (Dictionary<string, object>)cases[i];
                 string id = (string)c["id"];
+                bool dblClickEnabled = Convert.ToBoolean(c["dblClickEnabled"]);
                 bool hasTag = Convert.ToBoolean(c["hasInspectableTag"]);
                 bool hasContentWin = Convert.ToBoolean(c["hasContentWindow"]);
-                bool canActivate = c.ContainsKey("canActivateSlotItem") && Convert.ToBoolean(c["canActivateSlotItem"]);
+                bool canActivate = Convert.ToBoolean(c["canActivateSlotItem"]);
+                bool canSelect = Convert.ToBoolean(c["canSelectSlotItem"]);
                 bool magOwned = Convert.ToBoolean(c["magnifierOwned"]);
                 bool magLocked = Convert.ToBoolean(c["magnifierLocked"]);
                 bool magTrash = Convert.ToBoolean(c["magnifierInTrash"]);
 
                 bool ownsValidMagnifier = magOwned && !magLocked && !magTrash;
-                bool triggers = hasTag && !hasContentWin && !canActivate && ownsValidMagnifier;
+                // Must NOT depend on autoQuoteEnabled or activateArg!
+                bool triggers = dblClickEnabled && hasTag && !hasContentWin && !canActivate && !canSelect && ownsValidMagnifier;
 
                 AssertEqual(id + " doubleClickInspect", Convert.ToBoolean(c["expectedTrigger"]), triggers);
             }
@@ -223,7 +268,6 @@ namespace AutoFillAppraisalTests
                 HashSet<int> flaws = new HashSet<int>();
                 for (int k = 0; k < rawFlaws.Count; k++) flaws.Add(Convert.ToInt32(rawFlaws[k]));
 
-                // Mirrors AutoPreselect*Issue + SelectSingleToggle
                 bool[] toggles = new bool[5];
                 int selectedIdx = -1;
                 if (fiveMode)
@@ -282,14 +326,33 @@ namespace AutoFillAppraisalTests
 
             bool foundRng105 = false;
             bool foundIsEditingGuard = false;
+            bool foundModifyAppraisalDefault = false;
+            bool foundSetTextWithoutNotify = false;
+            bool foundApplyCommissionGuard = false;
+            bool foundLazyCommissionGuard = false;
+            bool foundLazyDialoguePrepare = false;
+            bool foundLazyClearHighlight = false;
+            bool foundClearHighlightImpl = false;
             bool foundOnEstimate = false;
+            bool foundClientIntentAppraisal = false;
             bool foundInspectableTag = false;
             bool foundCanActivateGuard = false;
+            bool foundCanSelectGuard = false;
+            bool dblClickDependsOnEnabled = false;
+            bool foundRealConditionCheck = false;
+            bool foundJackZhTwSupport = false;
+            bool foundLocaleCodeCheck = false;
+            bool foundUpdateAppraisalPatch = false;
             int singleToggleCallers = 0;
 
             for (int tIdx = 0; tIdx < allModTypes.Count; tIdx++)
             {
                 TypeDefinition t = allModTypes[tIdx];
+                if (t.Name == "Patch_UpdateAppraisalPanel")
+                {
+                    foundUpdateAppraisalPatch = true;
+                }
+
                 foreach (MethodDefinition m in t.Methods)
                 {
                     if (!m.HasBody) continue;
@@ -326,24 +389,49 @@ namespace AutoFillAppraisalTests
                             }
                         }
 
-                        if (m.Name == "ApplyCorrectAppraisalValue" && opStr.Contains("InspectionUIManager::isEditingAppraisalField"))
+                        if (m.Name == "ApplyCorrectAppraisalValue")
                         {
-                            foundIsEditingGuard = true;
+                            if (opStr.Contains("InspectionUIManager::isEditingAppraisalField")) foundIsEditingGuard = true;
+                            if (ins.OpCode == OpCodes.Ldstr && opStr == "APPRAISAL_DEFAULT_VALUE") foundModifyAppraisalDefault = true;
+                            if (opStr.Contains("TMP_InputField::SetTextWithoutNotify")) foundSetTextWithoutNotify = true;
+                            if (opStr.Contains("ModEntry::IsActiveAppraisalCommission")) foundApplyCommissionGuard = true;
                         }
 
-                        if (m.Name == "TryUltimateLazyAppraise" && opStr.Contains("AppraisalServiceHelper::OnEstimate"))
+                        if (m.Name == "IsActiveAppraisalCommission" && opStr.Contains("StoreClient::clientIntent"))
                         {
-                            foundOnEstimate = true;
+                            foundClientIntentAppraisal = true;
                         }
 
-                        if (m.Name == "TryDoubleClickInspect" && ins.OpCode == OpCodes.Ldstr && opStr == "INSPECTABLE_TAG")
+                        if (m.Name == "TryUltimateLazyAppraise")
                         {
-                            foundInspectableTag = true;
+                            if (opStr.Contains("AppraisalServiceHelper::OnEstimate")) foundOnEstimate = true;
+                            if (opStr.Contains("ModEntry::IsActiveAppraisalCommission")) foundLazyCommissionGuard = true;
+                            if (opStr.Contains("ModEntry::TryPrepareDialogueForEstimate")) foundLazyDialoguePrepare = true;
+                            if (opStr.Contains("ModEntry::ClearFrontInventoryHighlight")) foundLazyClearHighlight = true;
                         }
 
-                        if (m.Name == "TryDoubleClickInspect" && opStr.Contains("GameItem::CanActivateSlotItem"))
+                        if (m.Name == "ClearFrontInventoryHighlight" && opStr.Contains("GameInventory::ClearHighlight"))
                         {
-                            foundCanActivateGuard = true;
+                            foundClearHighlightImpl = true;
+                        }
+
+                        if (m.Name == "TryDoubleClickInspect")
+                        {
+                            if (ins.OpCode == OpCodes.Ldstr && opStr == "INSPECTABLE_TAG") foundInspectableTag = true;
+                            if (opStr.Contains("GameItem::CanActivateSlotItem")) foundCanActivateGuard = true;
+                            if (opStr.Contains("GameItem::CanSelectSlotItem")) foundCanSelectGuard = true;
+                            if (opStr.Contains("ModEntry::get_Enabled")) dblClickDependsOnEnabled = true;
+                        }
+
+                        if (m.Name == "IsGenuineByFeatureOrFallback" && opStr.Contains("ItemFeature::realCondition"))
+                        {
+                            foundRealConditionCheck = true;
+                        }
+
+                        if (m.Name == "IsTraditionalChineseModActive")
+                        {
+                            if (ins.OpCode == OpCodes.Ldstr && opStr == "jackgamemods.zh_tw") foundJackZhTwSupport = true;
+                            if (opStr.Contains("LocHelper::GetCurrentLocaleCode")) foundLocaleCodeCheck = true;
                         }
 
                         if ((m.Name == "AutoPreselectCigaretteIssue" || m.Name == "AutoPreselectStampIssue" || m.Name == "AutoPreselectInjectorIssue")
@@ -361,16 +449,32 @@ namespace AutoFillAppraisalTests
                 badTextureApplies.Count == 0, string.Join("; ", badTextureApplies.ToArray()));
             AssertTrue("IL: Zero StartCoroutine/Invoke on MonoBehaviour (threads safe)",
                 foreignCoroutines.Count == 0, string.Join("; ", foreignCoroutines.ToArray()));
+            AssertTrue("IL: No per-frame Patch_UpdateAppraisalPanel (preserves manual edits & +/- buttons)",
+                !foundUpdateAppraisalPatch, "Patch_UpdateAppraisalPanel must not exist");
             AssertTrue("IL: CalculateQuoteValue calls RNG.CalculatePercentage(..., 105)",
                 foundRng105, "Missing RNG.CalculatePercentage(..., 105)");
             AssertTrue("IL: ApplyCorrectAppraisalValue guards isEditingAppraisalField",
                 foundIsEditingGuard, "Missing isEditingAppraisalField guard");
-            AssertTrue("IL: TryUltimateLazyAppraise invokes AppraisalServiceHelper.OnEstimate",
-                foundOnEstimate, "Missing AppraisalServiceHelper.OnEstimate call");
+            AssertTrue("IL: ApplyCorrectAppraisalValue writes APPRAISAL_DEFAULT_VALUE once",
+                foundModifyAppraisalDefault && foundSetTextWithoutNotify && foundApplyCommissionGuard,
+                "modifyTag=" + foundModifyAppraisalDefault + ", setText=" + foundSetTextWithoutNotify + ", guard=" + foundApplyCommissionGuard);
+            AssertTrue("IL: IsActiveAppraisalCommission verifies StoreClient.clientIntent",
+                foundClientIntentAppraisal, "Missing clientIntent check");
+            AssertTrue("IL: TryUltimateLazyAppraise guards commission + prepares dialogue + clears highlight + calls OnEstimate",
+                foundOnEstimate && foundLazyCommissionGuard && foundLazyDialoguePrepare && foundLazyClearHighlight && foundClearHighlightImpl,
+                "onEstimate=" + foundOnEstimate + ", guard=" + foundLazyCommissionGuard + ", dlg=" + foundLazyDialoguePrepare + ", clearHL=" + foundLazyClearHighlight + ", clearHLImpl=" + foundClearHighlightImpl);
             AssertTrue("IL: TryDoubleClickInspect checks INSPECTABLE_TAG",
                 foundInspectableTag, "Missing INSPECTABLE_TAG check");
-            AssertTrue("IL: TryDoubleClickInspect yields to CanActivateSlotItem (e.g. owned food_stamp redemption)",
-                foundCanActivateGuard, "Missing CanActivateSlotItem guard");
+            AssertTrue("IL: TryDoubleClickInspect yields to CanActivateSlotItem & CanSelectSlotItem",
+                foundCanActivateGuard && foundCanSelectGuard,
+                "canActivate=" + foundCanActivateGuard + ", canSelect=" + foundCanSelectGuard);
+            AssertTrue("IL: TryDoubleClickInspect is decoupled from auto-appraisal Enabled flag",
+                !dblClickDependsOnEnabled, "TryDoubleClickInspect must not check ModEntry.Enabled");
+            AssertTrue("IL: Confront single-option mode checks ItemFeature.realCondition directly",
+                foundRealConditionCheck, "Missing ItemFeature.realCondition check");
+            AssertTrue("IL: Zh-TW detection supports jackgamemods.zh_tw and LocHelper.GetCurrentLocaleCode",
+                foundJackZhTwSupport && foundLocaleCodeCheck,
+                "jackZhTw=" + foundJackZhTwSupport + ", localeCode=" + foundLocaleCodeCheck);
             AssertEqual("IL: All 3 confront pre-select methods route through SelectSingleToggle", 3, singleToggleCallers);
 
             // Harmony Patch Target & Parameter Name Audit
@@ -441,7 +545,7 @@ namespace AutoFillAppraisalTests
             }
 
             AssertTrue("Harmony: Verified " + patchClassCount + " patch classes against Assembly-CSharp.dll",
-                patchClassCount == 6 && harmonyErrors.Count == 0,
+                patchClassCount == 5 && harmonyErrors.Count == 0,
                 "count=" + patchClassCount + " | " + string.Join(" | ", harmonyErrors.ToArray()));
         }
     }

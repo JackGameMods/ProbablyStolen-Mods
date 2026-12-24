@@ -1,8 +1,8 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "modId": "auto_fill_appraisal",
-  "targetModVersion": "1.3.0",
-  "description": "AutoFillAppraisal 開發與驗收測試資料集（涵蓋 +5% 整數下取整邊界、原價模式、手動編輯鎖定、究極偷懶免開介面、放大鏡雙擊權限隔離與三類對質面板嚴格單選預勾）",
+  "targetModVersion": "1.4.0",
+  "description": "AutoFillAppraisal 開發與驗收測試資料集（涵蓋 +5% 整數下取整邊界、原價模式、一次性預填不干擾手動編輯／加減鈕、究極偷懶客戶守衛與多件連點對話安全、放大鏡雙擊權限隔離含 SingleClickInteract 情境、三類對質面板嚴格單選預勾與真實條件比對）",
   "quoteCalculationCases": [
     { "id": "QUO-01", "baseValue": 0,      "useOptimal": true,  "expectedQuote": 0,       "note": "0 元異常值回傳 0 不預填" },
     { "id": "QUO-02", "baseValue": 1,      "useOptimal": true,  "expectedQuote": 1,       "note": "1 * 105 / 100 = 1（整數下取整不低於原價）" },
@@ -18,46 +18,51 @@
     { "id": "QUO-12", "baseValue": -50,    "useOptimal": true,  "expectedQuote": 0,       "note": "負數標價防禦回傳 0" }
   ],
   "editingFieldGuardCases": [
-    { "id": "EDT-01", "enabled": true,  "isEditing": true,  "panelActive": true,  "quote": 105, "expectedShouldFill": false, "note": "玩家正在手動輸入估價框（isEditingAppraisalField=true）必須跳過，絕不覆蓋" },
-    { "id": "EDT-02", "enabled": true,  "isEditing": false, "panelActive": true,  "quote": 105, "expectedShouldFill": true,  "note": "非編輯狀態且面板開啟時正常預填" },
-    { "id": "EDT-03", "enabled": true,  "isEditing": false, "panelActive": false, "quote": 105, "expectedShouldFill": false, "note": "面板未開啟時不預填" },
-    { "id": "EDT-04", "enabled": false, "isEditing": false, "panelActive": true,  "quote": 105, "expectedShouldFill": false, "note": "總開關關閉時不預填" },
-    { "id": "EDT-05", "enabled": true,  "isEditing": false, "panelActive": true,  "quote": 0,   "expectedShouldFill": false, "note": "估價為 0（非鑑定委託品）時不預填" }
+    { "id": "EDT-01", "enabled": true,  "isEditing": true,  "panelActive": true,  "isCommission": true,  "quote": 105, "expectedShouldFill": false, "note": "玩家正在手動輸入估價框（isEditingAppraisalField=true）必須跳過" },
+    { "id": "EDT-02", "enabled": true,  "isEditing": false, "panelActive": true,  "isCommission": true,  "quote": 105, "expectedShouldFill": true,  "note": "開啟面板且為鑑定委託品時一次性寫入 APPRAISAL_DEFAULT_VALUE" },
+    { "id": "EDT-03", "enabled": true,  "isEditing": false, "panelActive": false, "isCommission": true,  "quote": 105, "expectedShouldFill": false, "note": "面板未開啟時不預填" },
+    { "id": "EDT-04", "enabled": false, "isEditing": false, "panelActive": true,  "isCommission": true,  "quote": 105, "expectedShouldFill": false, "note": "自動估價開關關閉時不預填" },
+    { "id": "EDT-05", "enabled": true,  "isEditing": false, "panelActive": true,  "isCommission": true,  "quote": 0,   "expectedShouldFill": false, "note": "估價為 0 時不預填" },
+    { "id": "EDT-06", "enabled": true,  "isEditing": false, "panelActive": true,  "isCommission": false, "quote": 105, "expectedShouldFill": false, "note": "非進行中的鑑定委託品（無鑑定客或已擁有）不預填" }
   ],
   "ultimateLazyModeCases": [
-    { "id": "LAZ-01", "enabled": true,  "lazyMode": true,  "isAppraisalItem": true,  "quote": 105, "expectedDirectEstimate": true,  "note": "究極偷懶開啟＋委託品：直接呼叫 OnEstimate 並關閉 UI（跳過開啟面板）" },
-    { "id": "LAZ-02", "enabled": true,  "lazyMode": false, "isAppraisalItem": true,  "quote": 105, "expectedDirectEstimate": false, "note": "究極偷懶關閉：維持一般開啟面板＋自動預填" },
-    { "id": "LAZ-03", "enabled": true,  "lazyMode": true,  "isAppraisalItem": false, "quote": 0,   "expectedDirectEstimate": false, "note": "非委託品（如香菸／郵票／注射器）：不可攔截，須照常開啟對質檢視介面" },
-    { "id": "LAZ-04", "enabled": false, "lazyMode": true,  "isAppraisalItem": true,  "quote": 105, "expectedDirectEstimate": false, "note": "總開關關閉時停用究極偷懶模式" }
+    { "id": "LAZ-01", "enabled": true,  "lazyMode": true,  "isCommission": true,  "dialogueSafe": true,  "quote": 105, "expectedDirectEstimate": true,  "note": "究極偷懶開啟＋進行中委託品＋對話可安全中斷：直接 OnEstimate 秒結算" },
+    { "id": "LAZ-02", "enabled": true,  "lazyMode": false, "isCommission": true,  "dialogueSafe": true,  "quote": 105, "expectedDirectEstimate": false, "note": "究極偷懶關閉：維持開啟面板＋一次性自動預填" },
+    { "id": "LAZ-03", "enabled": true,  "lazyMode": true,  "isCommission": false, "dialogueSafe": true,  "quote": 105, "expectedDirectEstimate": false, "note": "非進行中委託品（無鑑定客／一般客／已擁有物品）：絕不可誤刪物品或刷錢" },
+    { "id": "LAZ-04", "enabled": false, "lazyMode": true,  "isCommission": true,  "dialogueSafe": true,  "quote": 105, "expectedDirectEstimate": false, "note": "自動估價開關關閉時停用究極偷懶模式" },
+    { "id": "LAZ-05", "enabled": true,  "lazyMode": true,  "isCommission": true,  "dialogueSafe": false, "quote": 105, "expectedDirectEstimate": false, "note": "有重要或附帶後果的對話進行中時不可打斷，回退由原版開啟面板" }
   ],
   "magnifierDoubleClickCases": [
-    { "id": "MAG-01", "hasInspectableTag": true,  "hasContentWindow": false, "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": true,  "note": "持有合法放大鏡＋可檢視物品＋非容器：雙擊直接開啟檢視" },
-    { "id": "MAG-02", "hasInspectableTag": false, "hasContentWindow": false, "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "無 INSPECTABLE_TAG：不攔截雙擊" },
-    { "id": "MAG-03", "hasInspectableTag": true,  "hasContentWindow": true,  "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "帶內容視窗的容器物品：優先保留原版雙擊開啟容器行為" },
-    { "id": "MAG-04", "hasInspectableTag": true,  "hasContentWindow": false, "magnifierOwned": false, "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "未購買商店展示中的放大鏡：不算持有" },
-    { "id": "MAG-05", "hasInspectableTag": true,  "hasContentWindow": false, "canActivateSlotItem": false, "magnifierOwned": true,  "magnifierLocked": true,  "magnifierInTrash": false, "expectedTrigger": false, "note": "上鎖狀態的放大鏡：不可使用" },
-    { "id": "MAG-06", "hasInspectableTag": true,  "hasContentWindow": false, "canActivateSlotItem": false, "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": true,  "expectedTrigger": false, "note": "垃圾桶內的放大鏡：不可使用" },
-    { "id": "MAG-07", "hasInspectableTag": true,  "hasContentWindow": false, "canActivateSlotItem": true,  "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "已購入正版食物券（MayActivateSlotItem/CanActivateSlotItem=true）：優先保留原版雙擊兌換行為" }
+    { "id": "MAG-01", "autoQuoteEnabled": true,  "dblClickEnabled": true,  "hasInspectableTag": true,  "hasContentWindow": false, "canActivateSlotItem": false, "canSelectSlotItem": false, "activateArg": true,  "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": true,  "note": "持有合法放大鏡＋可檢視物品＋非容器：雙擊直接開啟檢視" },
+    { "id": "MAG-02", "autoQuoteEnabled": false, "dblClickEnabled": true,  "hasInspectableTag": true,  "hasContentWindow": false, "canActivateSlotItem": false, "canSelectSlotItem": false, "activateArg": true,  "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": true,  "note": "關閉自動估價（enabled=false）時，雙擊檢視仍須獨立運作" },
+    { "id": "MAG-03", "autoQuoteEnabled": true,  "dblClickEnabled": true,  "hasInspectableTag": false, "hasContentWindow": false, "canActivateSlotItem": false, "canSelectSlotItem": false, "activateArg": true,  "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "無 INSPECTABLE_TAG：不攔截雙擊" },
+    { "id": "MAG-04", "autoQuoteEnabled": true,  "dblClickEnabled": true,  "hasInspectableTag": true,  "hasContentWindow": true,  "canActivateSlotItem": false, "canSelectSlotItem": false, "activateArg": true,  "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "帶內容視窗的容器物品：優先保留原版雙擊開啟容器行為" },
+    { "id": "MAG-05", "autoQuoteEnabled": true,  "dblClickEnabled": true,  "hasInspectableTag": true,  "hasContentWindow": false, "canActivateSlotItem": false, "canSelectSlotItem": false, "activateArg": true,  "magnifierOwned": false, "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "未購買商店展示中的放大鏡：不算持有" },
+    { "id": "MAG-06", "autoQuoteEnabled": true,  "dblClickEnabled": true,  "hasInspectableTag": true,  "hasContentWindow": false, "canActivateSlotItem": false, "canSelectSlotItem": false, "activateArg": true,  "magnifierOwned": true,  "magnifierLocked": true,  "magnifierInTrash": false, "expectedTrigger": false, "note": "上鎖狀態的放大鏡：不可使用" },
+    { "id": "MAG-07", "autoQuoteEnabled": true,  "dblClickEnabled": true,  "hasInspectableTag": true,  "hasContentWindow": false, "canActivateSlotItem": false, "canSelectSlotItem": false, "activateArg": true,  "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": true,  "expectedTrigger": false, "note": "垃圾桶內的放大鏡：不可使用" },
+    { "id": "MAG-08", "autoQuoteEnabled": true,  "dblClickEnabled": true,  "hasInspectableTag": true,  "hasContentWindow": false, "canActivateSlotItem": true,  "canSelectSlotItem": false, "activateArg": true,  "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "已購入正版食物券／香菸／疫苗針（CanActivateSlotItem=true）：優先保留原版兌換／使用行為" },
+    { "id": "MAG-09", "autoQuoteEnabled": true,  "dblClickEnabled": true,  "hasInspectableTag": true,  "hasContentWindow": false, "canActivateSlotItem": true,  "canSelectSlotItem": false, "activateArg": false, "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "SingleClickInteract=true 且 activate=false 時，已購入可啟動物品仍須避讓，絕不可在第一下點擊搶開檢視面板" },
+    { "id": "MAG-10", "autoQuoteEnabled": true,  "dblClickEnabled": true,  "hasInspectableTag": true,  "hasContentWindow": false, "canActivateSlotItem": false, "canSelectSlotItem": true,  "activateArg": true,  "magnifierOwned": true,  "magnifierLocked": false, "magnifierInTrash": false, "expectedTrigger": false, "note": "具選取行為的物品（CanSelectSlotItem=true）：優先保留原版選取行為" }
   ],
   "confrontPreselectCases": [
     { "id": "CNF-01", "itemType": "cigarette", "fiveOptionMode": true,  "flawIndices": [],        "expectedSelectedIndex": -1, "expectedSelectedCount": 0, "note": "香菸 5 選項模式－無瑕疵（真品）：不勾任何瑕疵" },
     { "id": "CNF-02", "itemType": "cigarette", "fiveOptionMode": true,  "flawIndices": [2],       "expectedSelectedIndex": 2,  "expectedSelectedCount": 1, "note": "香菸 5 選項模式－單一瑕疵（封條 index 2）：精準單選 index 2" },
     { "id": "CNF-03", "itemType": "cigarette", "fiveOptionMode": true,  "flawIndices": [1, 3, 4], "expectedSelectedIndex": 1,  "expectedSelectedCount": 1, "note": "香菸 5 選項模式－多重瑕疵：必須嚴格單選（僅勾首個匹配 index 1，總勾選數 == 1）" },
-    { "id": "CNF-04", "itemType": "cigarette", "fiveOptionMode": false, "flawIndices": [],        "expectedSelectedIndex": 0,  "expectedSelectedCount": 1, "note": "香菸單選項模式－無瑕疵（真品）：勾選 index 0" },
-    { "id": "CNF-05", "itemType": "cigarette", "fiveOptionMode": false, "flawIndices": [0],       "expectedSelectedIndex": -1, "expectedSelectedCount": 0, "note": "香菸單選項模式－有瑕疵：不勾選" },
+    { "id": "CNF-04", "itemType": "cigarette", "fiveOptionMode": false, "flawIndices": [],        "expectedSelectedIndex": 0,  "expectedSelectedCount": 1, "note": "香菸單選項模式－真品：勾選 index 0" },
+    { "id": "CNF-05", "itemType": "cigarette", "fiveOptionMode": false, "flawIndices": [0],       "expectedSelectedIndex": -1, "expectedSelectedCount": 0, "note": "香菸單選項模式－假貨：不勾選" },
     { "id": "CNF-06", "itemType": "stamp",     "fiveOptionMode": true,  "flawIndices": [],        "expectedSelectedIndex": -1, "expectedSelectedCount": 0, "note": "郵票 5 選項模式－真品：不勾任何瑕疵" },
     { "id": "CNF-07", "itemType": "stamp",     "fiveOptionMode": true,  "flawIndices": [4],       "expectedSelectedIndex": 4,  "expectedSelectedCount": 1, "note": "郵票 5 選項模式－單一瑕疵（晶片 index 4）：精準單選 index 4" },
     { "id": "CNF-08", "itemType": "stamp",     "fiveOptionMode": true,  "flawIndices": [0, 2],    "expectedSelectedIndex": 0,  "expectedSelectedCount": 1, "note": "郵票 5 選項模式－多重瑕疵：嚴格單選首個匹配 index 0" },
     { "id": "CNF-09", "itemType": "injector",  "fiveOptionMode": true,  "flawIndices": [],        "expectedSelectedIndex": -1, "expectedSelectedCount": 0, "note": "注射器 5 選項模式－真品：不勾任何瑕疵" },
     { "id": "CNF-10", "itemType": "injector",  "fiveOptionMode": true,  "flawIndices": [3],       "expectedSelectedIndex": 3,  "expectedSelectedCount": 1, "note": "注射器 5 選項模式－單一瑕疵（管身 index 3）：精準單選 index 3" },
-    { "id": "CNF-11", "itemType": "injector",  "fiveOptionMode": true,  "flawIndices": [2, 4],    "expectedSelectedIndex": 2,  "expectedSelectedCount": 1, "note": "注射器 5 選項模式－多重瑕疵：嚴格單選首個匹配 index 2" },
-    { "id": "CNF-12", "itemType": "injector",  "fiveOptionMode": false, "flawIndices": [],        "expectedSelectedIndex": 0,  "expectedSelectedCount": 1, "note": "注射器單選項模式－真品：勾選 index 0" }
+    { "id": "CNF-11", "itemType": "injector",  "fiveOptionMode": true,  "flawIndices": [2, 4],    "expectedSelectedIndex": 2,  "expectedSelectedCount": 1, "note": "注射器 5 選項模式－多重瑕疵：嚴格單選首個匹配 index 2" }
   ],
   "requiredLocalizationKeys": [
     "__locale_probe__",
     "cfg_enabled", "cfg_enabled_desc",
     "cfg_optimal", "cfg_optimal_desc",
     "cfg_ultimate_lazy", "cfg_ultimate_lazy_desc",
+    "cfg_auto_preselect_confront", "cfg_auto_preselect_confront_desc",
     "cfg_dblclick_inspect", "cfg_dblclick_inspect_desc"
   ]
 }

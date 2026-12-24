@@ -1,7 +1,7 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.2.1",
   "modId": "auto_unlock_hot_keycard",
-  "targetModVersion": "1.2.0",
+  "targetModVersion": "1.2.1",
   "description": "AutoUnlockWithHotKeycard v1.2.0 開發與驗收測試資料集（涵蓋 7 種部門門禁卡對應、已破解空白門禁卡認證次數、報廢機器刷卡鎖、螺絲組、結構面板、檢修蓋板、電線、防拆裝置、卡死模組、防爆電路拓撲模擬與邊界排除）",
   "keycardLockMappings": [
     { "itemId": "sec_keycard",          "expectedLockId": "LOCK_ID_SEC" },

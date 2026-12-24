@@ -1,7 +1,7 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.0.1",
   "modId": "counter_risk_autocall_guard",
-  "targetModVersion": "1.0.0",
+  "targetModVersion": "1.0.1",
   "description": "CounterRiskAutoCallGuard 開發與驗收測試資料集（涵蓋櫃檯前後區、未上鎖／上鎖容器、走私暗格隔離、違禁品無效等級與開關組合邊緣測資）",
   "contrabandActiveCases": [
     { "id": "CB-01", "hasContrabandTag": false, "levelInt": 0, "levelString": "", "expectedActive": false, "note": "一般乾淨物品（無 CONTRABAND_ITEM_TAG）" },

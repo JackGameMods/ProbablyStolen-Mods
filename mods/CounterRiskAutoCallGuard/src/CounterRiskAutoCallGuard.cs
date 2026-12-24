@@ -23,13 +23,28 @@ namespace CounterRiskAutoCallGuard
         {
             try
             {
+                string locale = LocHelper.GetCurrentLocaleCode();
+                if (!string.IsNullOrEmpty(locale))
+                {
+                    if (locale.StartsWith("zh-TW", StringComparison.OrdinalIgnoreCase)
+                        || locale.StartsWith("zh_TW", StringComparison.OrdinalIgnoreCase)
+                        || locale.StartsWith("zh-Hant", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+
                 List<LoadedMod> mods = ModLoader.Mods;
                 if (mods == null) return false;
                 for (int i = 0; i < mods.Count; i++)
                 {
                     LoadedMod m = mods[i];
-                    if (m != null && m.IsEnabled && m.Manifest != null && m.Manifest.ID == "seacucu.zh-tw")
-                        return true;
+                    if (m != null && m.IsEnabled && m.Manifest != null && !string.IsNullOrEmpty(m.Manifest.ID))
+                    {
+                        string id = m.Manifest.ID;
+                        if (id == "jackgamemods.zh_tw" || id == "seacucu.zh-tw")
+                            return true;
+                    }
                 }
             }
             catch { }
@@ -152,6 +167,57 @@ namespace CounterRiskAutoCallGuard
             return false;
         }
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static bool IsShopReady()
+        {
+            EmporiumEntry entry = EmporiumEntry.Instance;
+            RenderHandler rh = RenderHandler.current;
+            return entry != null && entry.isActiveAndEnabled && rh != null && rh.tempRoot != null;
+        }
+
+        private static bool IsOwnerGameplayLocked(GameItem owner)
+        {
+            if (owner == null) return false;
+            if (GeneralHelper.IsItemLocked(owner)) return true;
+            if (LockHelper.IsCurrentlyLocked(owner)) return true;
+            if (owner.IsTag("ITEM_BEHIND_LOCK_TAG")) return true;
+            if (HiddenStashHelper.IsStash(owner) && !HiddenStashHelper.IsRepaired(owner)) return true;
+            if (owner.IsTag(AmmoBoxHelper.AMMO_BOX_PACKAGED_TAG)) return true;
+            if (owner.IsTag(SecuredContainerHelper.LOCK_TYPE)) return true;
+            return false;
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static bool IsWindowLockedForGameplay(PixelWindow pw)
+        {
+            if (pw == null || !pw.isLocked) return false;
+            if (pw.parentItems != null)
+            {
+                for (int i = 0; i < pw.parentItems.Count; i++)
+                {
+                    GameItem owner = pw.parentItems[i];
+                    if (owner != null && owner.contentWindow == pw)
+                    {
+                        GameSlotInventory slotInv = owner.parentInventory as GameSlotInventory;
+                        if (slotInv != null && slotInv.stealUI && !IsOwnerGameplayLocked(owner))
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static bool IsSealedOrLockedContainer(GameItem item)
+        {
+            if (item == null) return false;
+            if (IsOwnerGameplayLocked(item)) return true;
+            if (IsWindowLockedForGameplay(item.contentWindow)) return true;
+            return false;
+        }
+
         private static bool InventoryHasCounterRisk(GameInventory inv, bool checkStolen, bool checkContraband)
         {
             if (inv == null || inv.childItems == null || inv.childItems.Count == 0) return false;
@@ -164,21 +230,23 @@ namespace CounterRiskAutoCallGuard
                 if (checkStolen && StolenHelper.IsStolenItem(it)) return true;
                 if (checkContraband && IsActiveContraband(it)) return true;
 
-                if (CheckContainers && !GeneralHelper.IsItemLocked(it))
+                // Contraband/stolen items inside sealed keycard crates are concealed from inspection
+                // (ContrabandHelper.IsConcealedFromInspection), whereas unlocked containers (including stealUI pouches) remain risky.
+                if (CheckContainers && !GeneralHelper.IsItemLocked(it) && !IsSealedOrLockedContainer(it))
                 {
                     List<GameItem> inner = GraphUtils.FindAllChildrenType<GameItem>(
                         it,
                         null,
                         delegate (GameItem node)
                         {
-                            return node != null && !GeneralHelper.IsItemLocked(node) && !IsSmugglerCompartment(node);
+                            return node != null && !IsSealedOrLockedContainer(node) && !IsSmugglerCompartment(node);
                         });
                     if (inner != null)
                     {
                         for (int j = 0; j < inner.Count; j++)
                         {
                             GameItem c = inner[j];
-                            if (c == null || c == it || GeneralHelper.IsItemLocked(c)) continue;
+                            if (c == null || c == it || IsOwnerGameplayLocked(c)) continue;
                             if (checkStolen && StolenHelper.IsStolenItem(c)) return true;
                             if (checkContraband && IsActiveContraband(c)) return true;
                         }
@@ -194,6 +262,7 @@ namespace CounterRiskAutoCallGuard
             if (!PauseOnStolen && !PauseOnContraband) return;
             try
             {
+                if (!IsShopReady()) return;
                 PlayerStore store = PlayerStore.Instance;
                 if (store == null || !store.callNextWhenPossible) return;
 

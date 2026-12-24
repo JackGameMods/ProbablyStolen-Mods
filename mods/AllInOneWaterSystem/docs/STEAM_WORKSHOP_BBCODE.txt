@@ -1,32 +1,40 @@
 [b]Tired of manually refilling bottles, checking purifiers one by one, and calculating how much water fits a customer's budget?[/b]
-[b]All-in-One Water System[/b] connects your entire water business — from [b]faucet purification & auto-refill[/b], [b]expanded Water Tanks & 4-machine overnight logistics[/b], to a [b]budget-matched Quantitative Sales Jug[/b] — into one smooth, automated pipeline!
+[b]All-in-One Water System[/b] connects your entire water business — from [b]faucet purification & auto-refill[/b], [b]expanded Water Tanks & 4-machine overnight logistics[/b], to a [b]budget-matched Quantitative Sales Jug[/b] — into one smooth automated pipeline, while [b]working seamlessly alongside other popular Workshop water mods[/b]!
 
 [h2]Key Features[/h2]
 [list]
 [*][b]Wall Faucet Purification, Auto-Manage & Live Output Preview[/b]:
-  — Double-click the wall faucet to equip a [b]UV Lamp[/b], [b]Water Filters[/b] (expanded [b]6×6 grid = 12 filters[/b] by default, configurable live from 3 to 12 columns; supports Hydroreed Filters and overnight Advanced Filter durability regen), plus an [b]Auto-Manage[/b] panel (auto-ejects spent expendable filters and auto-pulls fresh Hydroreed Filters).
+  — Double-click the wall faucet to equip a [b]UV Lamp[/b] and [b]Water Filters[/b] (expanded [b]6×6 grid = 12 filters[/b] by default, adjustable live from 3 to 12 columns up to 24 filters; supports Hydroreed Filters and overnight Advanced Filter durability recovery), plus an [b]Auto-Manage[/b] panel that auto-ejects spent disposable filters and auto-pulls fresh Hydroreed Filters from Hydroponics.
   — Automatically purifies tap water in order: [b]Filters → UV[/b].
-  — Hover over the faucet to see a [b]live post-filter water quality & remaining contaminants preview[/b] without consuming any durability.
-  — Emptying a bottle into a Water Tank automatically refills and purifies it from your unlocked tap (overnight/batch refills play the faucet sound just once).
+  — Hover over the faucet to see a [b]live post-filter water quality & remaining contaminants preview[/b] without consuming durability.
+  — Emptying a bottle into a Water Tank automatically refills and purifies it from your unlocked tap (overnight and batch refills play the faucet sound just once).
 [*][b]Vanilla Water Tanks: Auto-Receive & Higher Upgrade Cap[/b]:
-  — Double-click any vanilla Water Tank to set [b]Auto-Receive[/b] across all 6 tiers ([b]Pure → High Quality → Base → Ghostwater → Rustwater → Gutterflow[/b]) + a [b]Collect Now[/b] button, with a clear 10-step level gauge.
+  — Double-click any vanilla Water Tank to set [b]Auto-Receive[/b] across all 6 tiers ([b]Pure → High Quality → Base → Ghostwater → Rustwater → Gutterflow[/b]) + a [b]Collect Now[/b] button, complete with a 10-step front level gauge.
   — Raises the Scrap Metal / Ingot upgrade capacity cap from vanilla 50L to [b]500L by default[/b] (configurable from [b]50L to 2000L[/b]).
 [*][b]4-Machine Overnight Auto-Ship & Auto-Refill[/b]:
   — Adds an [b]Auto-Ship[/b] panel & [b]Ship Now[/b] button to [b]Water Purifiers[/b], [b]Moisture Farms[/b], [b]Evaporators[/b] (100% Pure Water distillation), and [b]Hydroponics[/b] (Hydroreed purification).
   — Routes finished water into matching tanks overnight without ever mixing tiers, and automatically refills eligible bottles from the faucet.
 [*][b]Quantitative Sales Jug (Budget-Matched Water Selling)[/b]:
-  — Automatically spawns on the counter when a water-buying customer arrives and stays put even when you click [b]Transfer All Items[/b].
-  — Dynamically matches the customer's remaining budget across bargain discounts/markups (e.g. -10% / +10%).
-  — [b]Double-click[/b] to auto-fill from Water Tanks matching the tiers the current buyer actually accepts right up to the budget cap — or return excess water if a markup pushed it over budget. Unsold water automatically returns to your tanks when the customer leaves.
+  — Automatically appears on the counter when a water-buying customer arrives and stays protected even when clicking [b]Transfer All Items[/b].
+  — Dynamically matches the customer's remaining budget across bargain discounts/markups (e.g. -10% / +10%), perfumes, and market events.
+  — [b]Double-click[/b] to auto-fill from your Water Tanks using only the water tiers the current buyer actually accepts right up to their budget cap — or double-click again to return excess water if a markup pushed it over budget. Unsold water automatically returns to your tanks when the customer leaves.
 [*][b]Direct Pour, Drag-to-Use Supplies & Optional 6-Tier Vivid Colors[/b]:
   — Drag machines directly onto tanks or the sales jug to pour without opening machine windows; drag a [b]Water Testing Kit[/b] or [b]Purification Tablet Bottle[/b] directly onto water containers to test or purify on the spot.
   — Keeps [b]official vanilla water colors by default[/b]; optionally enable [b]6-tier vivid water colors[/b] individually for bottles, tanks, sales jug, and each machine in Mod Settings.
 [/list]
 
+[h2]Works Seamlessly with Other Water Mods[/h2]
+[list]
+[*][b]Water Faucet Upgrade (水龙头升级扩展)[/b]: Deeply integrated! Once higher supply lines are unlocked in Wild's network, a [b]Water Source[/b] switcher panel appears right inside this mod's faucet window (supporting Gutterflow through High-Quality Water, plus [b]Pure & 100% Ultrapure Water[/b] if enabled in that mod's settings). Live purity previews, manual draws, and all auto-refills immediately use your selected water line — and source switching still works even if you turn off this mod's faucet purification panel.
+[*][b]Faucet Filter (更好的水龙头)[/b]: Smart auto-yield so you get the best of both mods! When [i]Faucet Filter[/i] is installed, this mod automatically hands the faucet window over to it (safely returning any UV lamp and filters stored in our faucet back to your inventory/counter) while keeping [b]500L–2000L expanded Water Tanks, 4-machine overnight logistics, the Quantitative Sales Jug, and optional 6-tier water visuals[/b] running smoothly.
+[*][b]Better Bottle Printer, Better Liquid Scanner, Brewing Expansion & Storage/Trade Mods[/b]: All printed bottles, jugs, and Water Tanks work natively with auto-refill, raised tank caps, and 6-tier auto-receive. Containers mixed with chemicals or alcohol preserve their native liquid colors, and trade tools like [i]Buyer Demand Grid[/i] leave the counter Sales Jug untouched when clearing deals.
+[/list]
+
 [list]
 [*]🌐 Built-in [b]English / 繁體中文 / 简体中文[/b] localization
-[*]⚙️ [b]27 live settings across 5 categories[/b] — toggle any feature on or off anytime without restarting
-[*]🛡️ Passes game security checks with zero warnings and plays nicely with storage/UI mods
+[*]⚙️ [b]27 live settings across 5 categories[/b] — toggle or tune any feature anytime without restarting
+[*]💾 [b]Save-safe[/b]: safely install or remove at any time with zero item loss
+[*]🛡️ Passes game security checks with zero warnings
 [/list]
 
 📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]Browse all JackGameMods QoL Mods (One-Click Collection)[/url]

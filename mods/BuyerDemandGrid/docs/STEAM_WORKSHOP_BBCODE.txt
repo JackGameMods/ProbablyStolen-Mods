@@ -1,22 +1,28 @@
 [h1]買家需求虛擬物品欄 · 一鍵按預算上貨 | Buyer Demand Grid[/h1]
 
-[b]每次買家上門都要翻遍十幾個儲藏箱找貨？[/b]
+[b]每次買家上門都要翻遍十幾個儲藏箱找貨，還要自己心算怎麼湊滿預算？[/b]
 現在右側自動彈出[b]買家需求欄[/b]，直接把全店符合條件的庫存列成格子，[b]按一下「上貨」自動精算預算擺滿櫃台[/b]！
 
 [h2]核心特色[/h2]
 [list]
-[*][b]全店自動彙整買家需求[/b]：買家到店時於畫面右側彈出虛擬物品欄，只顯示全店符合該買家需求與限制的商品，並直接標示預估售價與堆疊數量；支援原版懸停詳情。
-[*][b]一鍵按預算自動上貨[/b]：提供兩種策略即時切換：
+[*][b]全店自動彙整買家需求 ＆ 精準同步售價[/b]：
+  — 買家到店時於畫面右側彈出虛擬物品欄，自動蒐集全店符合該買家興趣與限制的商品——涵蓋桌面、各類儲藏區、[b]冰箱冷藏／冷凍區與整箱啤酒箱[/b]、酒架、海報密室，以及[b]放進垃圾桶內永久駐留的「改良走私客暗格」（含擴充與 2合1 分頁）[/b]，同時自動排除真實垃圾桶廢品並保護使用中的機器與儲藏箱。
+  — 格內直接顯示[b]與實際上櫃完全一致的預估售價[/b]（即時同步香水 +15%/+25%、議價折數、活躍市場事件、小費／特質、遊客加成與違禁加價）、堆疊數量、[b]市價漲跌角標（↑ / ↓）[/b]，並支援原版懸停詳情。
+[*][b]彩色預算進度條 ＆ 一鍵按預算自動上貨[/b]：
+  — 獨立預算列搭配彩色進度條，一眼掌握買家預算、目前櫃台金額與剩餘額度，並提供兩種策略隨時切換：
   — [b]高價優先[/b]：自動挑出最接近買家預算上限的最佳組合，賺滿每一塊錢。
-  — [b]清倉優先[/b]：優先賣出佔空間的低價雜物，幫倉庫騰出空間。
-[*][b]智慧避雷防呆[/b]：自動上貨會[b]主動略過[/b]會被該買家拆穿的假貨／瑕疵品、會扣聲望的高風險過純藥品、低於進價的虧損商品，並預設保護功能香水（費洛蒙／自動回充／神經活性香水）；同時會優先賣出此買家拆不穿的假標籤商品。
-[*][b]順手操作體驗[/b]：
-  — [b]左鍵[/b]：單件上櫃台／收回原容器（[b]Shift＋左鍵[/b]整組收回）
-  — [b]左鍵拖曳[/b]：直接框選多格批次上櫃台
-  — [b]中鍵[/b]：鎖定珍藏物品，避免自動上貨誤賣
-  — [b]右鍵[/b]：直接開啟該物品原本所在的儲藏容器
-  — [b]取消／鈴鐺[/b]：一鍵把本單櫃台商品全數退回原容器，或直接按綠色鈴鐺叫下一位客人
-[*][b]靈活篩選與個人化設定[/b]：面板上方可即時開關 [b]展示櫃 / 暗格 / 贓物 / 違禁品[/b]，切換 [b]價高↓ / 價低↑ / 來源 / 低坪效[/b] 排序；支援 [b]自動彈出 / 固定常駐 / 手動 (F6)[/b] 三種模式，並可自由調整視窗縮放比例與不透明度。
+  — [b]清倉優先[/b]：優先賣出單格價值最低、佔空間的低價雜物，快速幫倉庫騰出空間。
+[*][b]智慧避雷防呆[/b]：
+  — 自動上貨會[b]主動略過[/b]會被該買家拆穿的假貨／瑕疵品、會扣聲望的高風險過純藥品、低於進價的虧損商品，並預設保護功能香水（費洛蒙／自動回充／神經活性香水）；同時優先賣出此買家拆不穿的假標籤商品。商品擺上櫃台後亦保留風險警示紅框。
+[*][b]順手快捷操作[/b]：
+  — [b]左鍵[/b]：單件上櫃台／收回原容器（[b]Shift 或 Alt＋左鍵[/b]整組移動）
+  — [b]左鍵拖曳[/b]：直接框選多格批次上櫃台／收回
+  — [b]中鍵[/b]：鎖定／解鎖珍藏物品，避免自動上貨誤賣
+  — [b]右鍵[/b]：直接開啟該物品原本所在的容器，[b]多分頁儲藏區與暗格會自動跳轉至該商品所在分頁[/b]
+  — [b]取消／鈴鐺[/b]：一鍵把本單櫃台商品全數退回原容器（自動保護原版釘選物與定量售水專用桶）；按綠色鈴鐺直接叫下一位客人，亦可在設定開啟[b]鈴鐺連動拉起／拉下鐵門（開店／打烊）[/b]。
+[*][b]5 大篩選、4 種排序與彈性視窗設定[/b]：
+  — 面板上方可即時切換 [b]展示櫃（預設關閉防誤賣）/ 暗格（預設開啟）/ 贓物 / 違禁品 / 市價（全部 · 漲價↑ · 不降 · 降價↓）[/b] 5 顆篩選頁籤，以及 [b]價高↓ / 價低↑ / 來源 / 清空間[/b] 4 種排序。
+  — 支援 [b]自動彈出 / 固定常駐 / 手動（預設 F6，可自訂快捷鍵，無買家時也可隨時開啟）[/b] 三種模式；具備依商品數自動伸縮高度、捲動條、拖曳位置記憶（雙擊標題列重設），並可自由調整視窗縮放比例與背景不透明度（進入槍戰、放大鏡、外出或休店畫面時自動收起不擋視線）。
 [/list]
 
 [i]※ 截圖說明：本模組僅新增右側「買家需求欄」面板；展示圖左側的角色立繪與中間交易面板為其他工作坊模組，僅用於示範共存相容效果。[/i]
@@ -24,7 +30,7 @@
 [list]
 [*]🌐 內建 [b]繁體中文 / 簡體中文 / English[/b] 三語介面
 [*]💾 [b]不影響存檔[/b]，隨時可安心安裝或移除
-[*]🛡️ 完全通過遊戲安全掃描，無警告視窗、可與立繪／介面類模組共存
+[*]🛡️ 完全通過遊戲安全掃描，無警告視窗，可與各類倉儲／立繪／介面模組和平共存
 [/list]
 
 📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]點此查看作者全系列實用 QoL 模組（一鍵訂閱合集）[/url]
@@ -35,23 +41,29 @@
 
 [h1]Buyer Demand Grid — One-Click Budget Auto-Stock[/h1]
 
-[b]Tired of digging through a dozen storage bays every time a buyer walks in?[/b]
-This mod opens a sleek [b]Buyer Demand Grid[/b] on the right side of the screen listing every matching item in your shop, with [b]one-click smart auto-stocking[/b] that fills the counter right up to the buyer's budget!
+[b]Tired of digging through a dozen storage bays every time a buyer walks in — and doing mental math to fill their budget?[/b]
+This mod opens a sleek [b]Buyer Demand Grid[/b] on the right side of the screen listing every matching item across your shop, with [b]one-click smart auto-stocking[/b] that fills the counter right up to the buyer's budget!
 
 [h2]Key Features[/h2]
 [list]
-[*][b]Shop-Wide Matching Inventory[/b]: Automatically gathers all items matching the current buyer's interests and restrictions with estimated prices, stack counts, and native hover tooltips.
-[*][b]One-Click Budget Auto-Stock[/b]: Switch between two strategies anytime:
-  — [b]High Value[/b]: Picks the optimal combination to maximize the buyer's budget.
-  — [b]Clearance[/b]: Prioritizes bulky, low-value items to free up storage space.
-[*][b]Smart Safety Guards[/b]: Auto-stock automatically skips fake/flawed items this buyer would expose, reputation-risk overpure chems, loss-making items, and protected utility perfumes (pheromone / self-refill / neuroactive) — while prioritizing safe fake-labeled items this buyer cannot detect.
-[*][b]Fast Controls[/b]:
-  — [b]Left-Click[/b]: Send 1 item to counter / return to original container ([b]Shift+Click[/b] to return full group)
-  — [b]Click & Drag[/b]: Box-select multiple items to send to counter at once
-  — [b]Middle-Click[/b]: Pin/lock items so auto-stock skips them
-  — [b]Right-Click[/b]: Open the item's source container
-  — [b]Cancel / Bell[/b]: Return all counter items in one click, or ring the bell for the next customer
-[*][b]Filters, Sorting & Display Modes[/b]: Toggle [b]Showcase / Smuggler / Stolen / Contraband[/b] on the fly, sort by [b]Price High / Low / Source / Low Density[/b], choose [b]Auto / Pinned / Manual (F6)[/b] display modes, and customize window scale & opacity.
+[*][b]Shop-Wide Matching Inventory & Exact Price Preview[/b]:
+  — Automatically gathers every owned item matching the current buyer's interests and restrictions — across desk storage, Storage Bays, [b]Fridge chill/freeze zones & full Beer Cases[/b], wine racks, behind-poster stashes, and [b]Trashcan-resident Modified Smuggler's Bays[/b] (including expanded & 2-in-1 tabs), while excluding actual trash and protecting occupied machines/bays.
+  — Displays [b]exact counter-synced estimated prices[/b] (live perfume +15%/+25%, bargain %, active market events, tips/perks, tourist bonus, and contraband markups), stack counts, [b]market surge/discount badges (↑ / ↓)[/b], and native hover tooltips.
+[*][b]Budget Progress Bar & One-Click Auto-Stock[/b]:
+  — Features a color-coded budget bar showing total budget, current counter total, and remaining budget at a glance, with two instant auto-stock strategies:
+  — [b]High Value[/b]: Picks the optimal combination to get as close to the buyer's budget cap as possible.
+  — [b]Clearance[/b]: Prioritizes bulky, low value-per-slot items first to free up storage space fast.
+[*][b]Smart Safety Guards[/b]:
+  — Auto-stock automatically skips fake/flawed items this buyer would expose, reputation-risk overpure chems, loss-making items below purchase cost, and protected utility perfumes (pheromone / self-refilling / neuroactive) — while prioritizing safe fake-labeled items this buyer cannot detect. Risk borders remain visible even on counter items.
+[*][b]Fast Mouse Controls[/b]:
+  — [b]Left-Click[/b]: Send 1 item to counter / return to original container ([b]Shift or Alt + Click[/b] moves the whole group)
+  — [b]Click & Drag[/b]: Box-select multiple cells to batch-move items at once
+  — [b]Middle-Click[/b]: Lock/unlock prized items so auto-stock skips them
+  — [b]Right-Click[/b]: Open the item's source container — [b]automatically switching to the exact tab[/b] on multi-tab Storage & Smuggler's Bays
+  — [b]Cancel / Bell[/b]: Return this deal's counter items in one click (safely leaving vanilla-pinned items and the Quantitative Sales Jug untouched); click the green bell to call the next customer, with an optional setting for [b]bell-linked shutter open/close[/b] at the start and end of the day.
+[*][b]5 Filter Tabs, 4 Sort Modes & Flexible UI[/b]:
+  — Toggle [b]Showcase (off by default) / Smuggler (on by default) / Stolen / Contraband / Market Price (All · Surge↑ · No Discount · Discount↓)[/b] on the fly, and sort by [b]Price↓ / Price↑ / Source / Low$/Cell[/b].
+  — Supports [b]Auto / Pinned / Manual (default F6, customizable hotkey anytime in shop)[/b] modes, adaptive window height, scrollbar, dragged-position memory (double-click header to reset), customizable scale & opacity, and automatic hiding during shootouts, magnifier inspection, outside trips, or closed hours.
 [/list]
 
 [i]Note: This mod only adds the right-side "Buyer Demand Grid" panel. The character portrait and center trade panel shown in screenshots are from other Workshop mods, included to demonstrate compatibility.[/i]
@@ -59,7 +71,7 @@ This mod opens a sleek [b]Buyer Demand Grid[/b] on the right side of the screen 
 [list]
 [*]🌐 Built-in [b]English / 繁體中文 / 简体中文[/b] localization
 [*]💾 [b]Save-safe[/b]: safely install or remove at any time
-[*]🛡️ Passes game security checks with zero warnings and plays nicely with portrait/UI mods
+[*]🛡️ Passes game security checks with zero warnings and plays nicely with storage, portrait, and UI mods
 [/list]
 
 📦 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3853911968]Browse all JackGameMods QoL Mods (One-Click Collection)[/url]

@@ -281,6 +281,69 @@ namespace AutoUnlockWithHotKeycard
             return false;
         }
 
+        public static bool IsOwnerGameplayLocked(GameItem owner)
+        {
+            if (owner == null) return false;
+            if (GeneralHelper.IsItemLocked(owner)) return true;
+            if (LockHelper.IsCurrentlyLocked(owner)) return true;
+            if (owner.IsTag("ITEM_BEHIND_LOCK_TAG")) return true;
+            if (HiddenStashHelper.IsStash(owner) && !HiddenStashHelper.IsRepaired(owner)) return true;
+            if (owner.IsTag(AmmoBoxHelper.AMMO_BOX_PACKAGED_TAG)) return true;
+            if (owner.IsTag(SecuredContainerHelper.LOCK_TYPE)) return true;
+            return false;
+        }
+
+        public static bool ShouldTreatWindowLockAsGameplayLock(bool windowIsLocked, bool hasUnlockedStealUiOwner)
+        {
+            if (!windowIsLocked) return false;
+            if (hasUnlockedStealUiOwner) return false;
+            return true;
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public static bool IsWindowLockedForGameplay(PixelWindow pw)
+        {
+            if (pw == null || !pw.isLocked) return false;
+
+            // GameSlotInventory with stealUI == true (such as afterhourPocketSlotInvBackpack at the Dumping Ground,
+            // Modular Backpack pouch slots, and EmporiumEntry.trashInvElement holding the Trashcan) embeds
+            // owner.contentWindow.childElement inline and calls pw.Lock() solely to suppress opening a duplicate
+            // floating PixelWindow. That UI-embedding lock is NOT a gameplay lock on the container's contents.
+            bool hasUnlockedStealUiOwner = false;
+            if (pw.parentItems != null)
+            {
+                for (int i = 0; i < pw.parentItems.Count; i++)
+                {
+                    GameItem owner = pw.parentItems[i];
+                    if (owner != null && owner.contentWindow == pw)
+                    {
+                        GameSlotInventory slotInv = owner.parentInventory as GameSlotInventory;
+                        if (slotInv != null && slotInv.stealUI && !IsOwnerGameplayLocked(owner))
+                        {
+                            hasUnlockedStealUiOwner = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            return ShouldTreatWindowLockAsGameplayLock(pw.isLocked, hasUnlockedStealUiOwner);
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static bool IsInLocalReach(GameItem item)
+        {
+            if (item == null) return false;
+            MapUIManager map = MapUIManager.Instance;
+            if (map == null || !map.isOutside) return true;
+
+            EmporiumEntry entry = EmporiumEntry.Instance;
+            if (entry == null || entry.afterhourWindow == null) return false;
+            if (entry.afterhourInventory != null && item.parentInventory == entry.afterhourInventory)
+                return true;
+            return GraphUtils.FindParentEquals(item, entry.afterhourWindow);
+        }
+
         private static bool IsBlockedByAncestorLockOrSelf(GameItem item, GameItem targetBox)
         {
             if (item == null) return true;
@@ -302,12 +365,11 @@ namespace AutoUnlockWithHotKeycard
                 if (gi != null)
                 {
                     if (targetBox != null && gi == targetBox) return true;
-                    if (gi.IsTag("ITEM_BEHIND_LOCK_TAG")) return true;
-                    if (LockHelper.IsCurrentlyLocked(gi)) return true;
+                    if (IsOwnerGameplayLocked(gi)) return true;
                 }
 
                 PixelWindow pw = node as PixelWindow;
-                if (pw != null && pw.isLocked) return true;
+                if (IsWindowLockedForGameplay(pw)) return true;
 
                 GraphNodeWindow gnw = node as GraphNodeWindow;
                 if (gnw != null && gnw.parentItems != null)
@@ -375,6 +437,17 @@ namespace AutoUnlockWithHotKeycard
             string lockB, bool isHackedB, bool stolenB, int heatB, int contraB, bool inTrashB, bool hiddenB,
             string requiredLockId)
         {
+            return CompareCandidateSpecs(
+                lockA, isHackedA, stolenA, heatA, contraA, true, inTrashA, hiddenA,
+                lockB, isHackedB, stolenB, heatB, contraB, true, inTrashB, hiddenB,
+                requiredLockId);
+        }
+
+        public static int CompareCandidateSpecs(
+            string lockA, bool isHackedA, bool stolenA, int heatA, int contraA, bool inReachA, bool inTrashA, bool hiddenA,
+            string lockB, bool isHackedB, bool stolenB, int heatB, int contraB, bool inReachB, bool inTrashB, bool hiddenB,
+            string requiredLockId)
+        {
             // 1. Exact department match beats Command master fallback
             bool exactA = (lockA == requiredLockId);
             bool exactB = (lockB == requiredLockId);
@@ -397,11 +470,14 @@ namespace AutoUnlockWithHotKeycard
             //    (frees inventory slots & preserves stored Underground Exchange charges)
             if (isHackedA != isHackedB) return isHackedA ? 1 : -1;
 
-            // 6. Non-Trashcan cards beat Trashcan-parked Hacked Blank Keycards
+            // 6. When outside (e.g. Dumping Ground), prefer cards carried with the player in afterhourWindow
+            if (inReachA != inReachB) return inReachA ? -1 : 1;
+
+            // 7. Non-Trashcan cards beat Trashcan-parked Hacked Blank Keycards
             //    (preserves Trashcan-parked card for Underground Exchange when player owns multiple)
             if (inTrashA != inTrashB) return inTrashA ? 1 : -1;
 
-            // 7. Exposed outside Smuggler Bay first (reduces inspection risk faster when heat is tied)
+            // 8. Exposed outside Smuggler Bay first (reduces inspection risk faster when heat is tied)
             if (hiddenA != hiddenB) return hiddenA ? 1 : -1;
 
             return 0;
@@ -411,15 +487,29 @@ namespace AutoUnlockWithHotKeycard
             bool isOrganizerA, bool hasRoomA, bool hiddenA,
             bool isOrganizerB, bool hasRoomB, bool hiddenB)
         {
+            return CompareScrewToolSpecs(
+                isOrganizerA, hasRoomA, true, hiddenA,
+                isOrganizerB, hasRoomB, true, hiddenB);
+        }
+
+        public static int CompareScrewToolSpecs(
+            bool isOrganizerA, bool hasRoomA, bool inReachA, bool hiddenA,
+            bool isOrganizerB, bool hasRoomB, bool inReachB, bool hiddenB)
+        {
             // 1. Material Compactor tool (Parts Organizer / Scrap Compactor / Wire Spooler) with room
             //    beats standard single-purpose tool (auto-absorbs salvaged materials)
             bool roomOrgA = (isOrganizerA && hasRoomA);
             bool roomOrgB = (isOrganizerB && hasRoomB);
             if (roomOrgA != roomOrgB) return roomOrgA ? -1 : 1;
 
-            // 2. Compactor tool tie-break before standard tool, then outside Smuggler Bay
+            // 2. Compactor tool tie-break before standard tool
             if (isOrganizerA != isOrganizerB) return isOrganizerA ? -1 : 1;
 
+            // 3. When outside (e.g. Dumping Ground), prefer tools carried in the player's Backpack/Pockets
+            //    so salvaged materials absorb into the compactor on hand first
+            if (inReachA != inReachB) return inReachA ? -1 : 1;
+
+            // 4. Outside Smuggler Bay before hidden inside Smuggler Bay
             if (hiddenA != hiddenB) return hiddenA ? 1 : -1;
             return 0;
         }
@@ -427,6 +517,15 @@ namespace AutoUnlockWithHotKeycard
         public static int CompareExtractorSpecs(
             bool isAdvancedA, int usesA, bool hiddenA,
             bool isAdvancedB, int usesB, bool hiddenB)
+        {
+            return CompareExtractorSpecs(
+                isAdvancedA, usesA, true, hiddenA,
+                isAdvancedB, usesB, true, hiddenB);
+        }
+
+        public static int CompareExtractorSpecs(
+            bool isAdvancedA, int usesA, bool inReachA, bool hiddenA,
+            bool isAdvancedB, int usesB, bool inReachB, bool hiddenB)
         {
             // 1. Advanced Module Extractor (infinite uses, 0 charge cost) always beats Basic Module Extractor
             if (isAdvancedA != isAdvancedB) return isAdvancedA ? -1 : 1;
@@ -438,7 +537,10 @@ namespace AutoUnlockWithHotKeycard
                 return usesA.CompareTo(usesB);
             }
 
-            // 3. Outside Smuggler Bay before hidden inside Smuggler Bay
+            // 3. When outside (e.g. Dumping Ground), prefer extractors carried with the player
+            if (inReachA != inReachB) return inReachA ? -1 : 1;
+
+            // 4. Outside Smuggler Bay before hidden inside Smuggler Bay
             if (hiddenA != hiddenB) return hiddenA ? 1 : -1;
             return 0;
         }
@@ -651,12 +753,14 @@ namespace AutoUnlockWithHotKeycard
             int heatB = stolenB ? GetHeat(b) : 0;
             int contraA = isHackedA ? 0 : ContrabandHelper.GetContrabandLevelInInt(a);
             int contraB = isHackedB ? 0 : ContrabandHelper.GetContrabandLevelInInt(b);
+            bool inReachA = IsInLocalReach(a);
+            bool inReachB = IsInLocalReach(b);
             bool hiddenA = a.IsRootedInSmugglerBay();
             bool hiddenB = b.IsRootedInSmugglerBay();
 
             return CompareCandidateSpecs(
-                lockA, isHackedA, stolenA, heatA, contraA, inTrashA, hiddenA,
-                lockB, isHackedB, stolenB, heatB, contraB, inTrashB, hiddenB,
+                lockA, isHackedA, stolenA, heatA, contraA, inReachA, inTrashA, hiddenA,
+                lockB, isHackedB, stolenB, heatB, contraB, inReachB, inTrashB, hiddenB,
                 requiredLockId);
         }
 
@@ -671,6 +775,7 @@ namespace AutoUnlockWithHotKeycard
             GameItem bestTool = null;
             bool bestIsCompactor = false;
             bool bestHasRoom = false;
+            bool bestInReach = false;
             bool bestHidden = false;
 
             for (int i = 0; i < allOwned.Count; i++)
@@ -685,7 +790,7 @@ namespace AutoUnlockWithHotKeycard
                 if (!isCompactor && !isBasic) continue;
 
                 if (!GeneralHelper.IsItemOwned(tool)) continue;
-                if (GeneralHelper.IsItemLocked(tool) || tool.IsTag("ITEM_BEHIND_LOCK_TAG")) continue;
+                if (IsOwnerGameplayLocked(tool)) continue;
                 if (IsBlockedByAncestorLockOrSelf(tool, target)) continue;
                 if (IsInTrash(tool)) continue;
 
@@ -693,11 +798,13 @@ namespace AutoUnlockWithHotKeycard
                 if (!SearchSmugglerBays && hidden) continue;
 
                 bool hasRoom = isCompactor && HasCompactorRoom(tool, compactorId, yieldMaterialId);
-                if (bestTool == null || CompareScrewToolSpecs(isCompactor, hasRoom, hidden, bestIsCompactor, bestHasRoom, bestHidden) < 0)
+                bool inReach = IsInLocalReach(tool);
+                if (bestTool == null || CompareScrewToolSpecs(isCompactor, hasRoom, inReach, hidden, bestIsCompactor, bestHasRoom, bestInReach, bestHidden) < 0)
                 {
                     bestTool = tool;
                     bestIsCompactor = isCompactor;
                     bestHasRoom = hasRoom;
+                    bestInReach = inReach;
                     bestHidden = hidden;
                 }
             }
@@ -1039,6 +1146,7 @@ namespace AutoUnlockWithHotKeycard
                 GameItem bestExtractor = null;
                 bool bestIsAdv = false;
                 int bestUses = 0;
+                bool bestInReach = false;
                 bool bestHidden = false;
 
                 for (int i = 0; i < allOwned.Count; i++)
@@ -1055,7 +1163,7 @@ namespace AutoUnlockWithHotKeycard
                     if (isBasic && !UseCountHelper.CanUse(tool, 1)) continue;
 
                     if (!GeneralHelper.IsItemOwned(tool)) continue;
-                    if (GeneralHelper.IsItemLocked(tool) || tool.IsTag("ITEM_BEHIND_LOCK_TAG")) continue;
+                    if (IsOwnerGameplayLocked(tool)) continue;
                     if (IsBlockedByAncestorLockOrSelf(tool, moduleItem)) continue;
                     if (IsInTrash(tool)) continue;
 
@@ -1063,11 +1171,13 @@ namespace AutoUnlockWithHotKeycard
                     if (!SearchSmugglerBays && hidden) continue;
 
                     int uses = isBasic ? GetRemainingUses(tool) : int.MaxValue;
-                    if (bestExtractor == null || CompareExtractorSpecs(isAdv, uses, hidden, bestIsAdv, bestUses, bestHidden) < 0)
+                    bool inReach = IsInLocalReach(tool);
+                    if (bestExtractor == null || CompareExtractorSpecs(isAdv, uses, inReach, hidden, bestIsAdv, bestUses, bestInReach, bestHidden) < 0)
                     {
                         bestExtractor = tool;
                         bestIsAdv = isAdv;
                         bestUses = uses;
+                        bestInReach = inReach;
                         bestHidden = hidden;
                     }
                 }
