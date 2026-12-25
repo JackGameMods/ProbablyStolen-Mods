@@ -110,6 +110,9 @@ namespace AllInOneWaterSystemTests
             Console.WriteLine("=== 6. Faucet Purification Order & Threshold Logic ===");
             RunFaucetPurificationTests(data);
 
+            Console.WriteLine("=== 6b. Chemistry Culture Protection & Pin / Storage Exclusion (v0.9.12) ===");
+            RunChemistryAndPinExclusionTests();
+
             Console.WriteLine("=== 7. Compiled IL & Harmony Signature Static Regression Audit ===");
             RunIlAndHarmonyAudit(modDllPath, gameDllPath);
 
@@ -597,6 +600,107 @@ namespace AllInOneWaterSystemTests
             }
         }
 
+        private static void RunChemistryAndPinExclusionTests()
+        {
+            // 1. Liquid content protection (exact cthulhu bug reproduction: 99.5% catalytic_culture + 0.5% microbe + 0% water)
+            AssertEqual("ChemLiquid: 99.5% catalytic_culture (248750) + 0.5% microbe (1250) + 0 water -> PROTECTED",
+                true, ModEntry.IsProtectedChemistryLiquidContent(250000, 0, true));
+            AssertEqual("ChemLiquid: Saltpeter step 1 blended feces (organic_waste + microbe, 0 water, nonWaterChem=false) -> PROTECTED",
+                true, ModEntry.IsProtectedChemistryLiquidContent(200000, 0, false));
+            AssertEqual("ChemLiquid: 100% isolated microbe culture (0 water, nonWaterChem=false) -> PROTECTED",
+                true, ModEntry.IsProtectedChemistryLiquidContent(50000, 0, false));
+            AssertEqual("ChemLiquid: Saltpeter step 2 diluted culture (water > 0 + catalytic_culture > 0) -> PROTECTED",
+                true, ModEntry.IsProtectedChemistryLiquidContent(500000, 400000, true));
+            AssertEqual("ChemLiquid: Gunpowder slurry (water + saltpeter + char + sulfur) -> PROTECTED",
+                true, ModEntry.IsProtectedChemistryLiquidContent(100000, 50000, true));
+            AssertEqual("ChemLiquid: Normal Rustwater (907500 water + 92500 natural contaminants) -> NOT blocked",
+                false, ModEntry.IsProtectedChemistryLiquidContent(1000000, 907500, false));
+            AssertEqual("ChemLiquid: 100% Pure Water (1000000 water, 0 chem) -> NOT blocked",
+                false, ModEntry.IsProtectedChemistryLiquidContent(1000000, 1000000, false));
+            AssertEqual("ChemLiquid: Empty container (0 total, 0 water, 0 chem) -> NOT blocked by content check",
+                false, ModEntry.IsProtectedChemistryLiquidContent(0, 0, false));
+
+            // 2. Dedicated chemistry / medical / wine / aquaculture container identities
+            AssertEqual("ChemId: med_bottle_catalytic_culture -> PROTECTED",
+                true, ModEntry.IsProtectedChemistryContainerIdentity("med_bottle_catalytic_culture", false, false, false, false));
+            AssertEqual("ChemId: med_bottle_saltpeter -> PROTECTED",
+                true, ModEntry.IsProtectedChemistryContainerIdentity("med_bottle_saltpeter", false, false, false, false));
+            AssertEqual("ChemId: med_bottle_sulfur -> PROTECTED",
+                true, ModEntry.IsProtectedChemistryContainerIdentity("med_bottle_sulfur", false, false, false, false));
+            AssertEqual("ChemId: med_bottle_red -> PROTECTED",
+                true, ModEntry.IsProtectedChemistryContainerIdentity("med_bottle_red", false, false, false, false));
+            AssertEqual("ChemId: 1ml_dropper -> PROTECTED",
+                true, ModEntry.IsProtectedChemistryContainerIdentity("1ml_dropper", false, false, false, false));
+            AssertEqual("ChemId: 5ml_dropper -> PROTECTED",
+                true, ModEntry.IsProtectedChemistryContainerIdentity("5ml_dropper", false, true, false, false));
+            AssertEqual("ChemId: CHEMICAL_PRODUCT_TAG -> PROTECTED",
+                true, ModEntry.IsProtectedChemistryContainerIdentity("water_jug", true, false, false, false));
+            AssertEqual("ChemId: WINE_CONTAINER_TAG -> PROTECTED",
+                true, ModEntry.IsProtectedChemistryContainerIdentity("water_jug", false, false, true, false));
+            AssertEqual("ChemId: ras_water_tank -> PROTECTED",
+                true, ModEntry.IsProtectedChemistryContainerIdentity("ras_water_tank", false, false, false, false));
+            AssertEqual("ChemId: RAS_WATER_TANK_TAG -> PROTECTED",
+                true, ModEntry.IsProtectedChemistryContainerIdentity("custom_tank", false, false, false, true));
+            AssertEqual("ChemId: normal water_jug -> NOT blocked",
+                false, ModEntry.IsProtectedChemistryContainerIdentity("water_jug", false, false, false, false));
+            AssertEqual("ChemId: large_bottled_water -> NOT blocked",
+                false, ModEntry.IsProtectedChemistryContainerIdentity("large_bottled_water", false, false, false, false));
+            AssertEqual("ChemId: 100ml_cylinder (clean water) -> NOT blocked by identity",
+                false, ModEntry.IsProtectedChemistryContainerIdentity("100ml_cylinder", false, false, false, false));
+
+            // 3. Ancestor storage & machine exclusion rules (auto chemistry hosts + native Pin exclusion without breaking pinned Machine Bays)
+            AssertEqual("Ancestor: storage_bay_chem (unpinned) -> EXCLUDE_CHEMISTRY_HOST",
+                ModEntry.EXCLUDE_CHEMISTRY_HOST, ModEntry.EvaluateAncestorContainerExclusion("storage_bay_chem", false, false, false, false));
+            AssertEqual("Ancestor: blender -> EXCLUDE_CHEMISTRY_HOST",
+                ModEntry.EXCLUDE_CHEMISTRY_HOST, ModEntry.EvaluateAncestorContainerExclusion("blender", false, false, false, false));
+            AssertEqual("Ancestor: heating_plate -> EXCLUDE_CHEMISTRY_HOST",
+                ModEntry.EXCLUDE_CHEMISTRY_HOST, ModEntry.EvaluateAncestorContainerExclusion("heating_plate", false, false, false, false));
+            AssertEqual("Ancestor: chem_finisher -> EXCLUDE_CHEMISTRY_HOST",
+                ModEntry.EXCLUDE_CHEMISTRY_HOST, ModEntry.EvaluateAncestorContainerExclusion("chem_finisher", false, false, false, false));
+            AssertEqual("Ancestor: ras -> EXCLUDE_CHEMISTRY_HOST",
+                ModEntry.EXCLUDE_CHEMISTRY_HOST, ModEntry.EvaluateAncestorContainerExclusion("ras", false, false, false, false));
+            AssertEqual("Ancestor: evaporator with solvent recovery module -> EXCLUDE_CHEMISTRY_HOST",
+                ModEntry.EXCLUDE_CHEMISTRY_HOST, ModEntry.EvaluateAncestorContainerExclusion("evaporator", false, true, false, true));
+            AssertEqual("Ancestor: evaporator WITHOUT solvent module -> EXCLUDE_NONE",
+                ModEntry.EXCLUDE_NONE, ModEntry.EvaluateAncestorContainerExclusion("evaporator", false, true, false, false));
+            AssertEqual("Ancestor: PINNED storage_bay -> EXCLUDE_PINNED_STORAGE",
+                ModEntry.EXCLUDE_PINNED_STORAGE, ModEntry.EvaluateAncestorContainerExclusion("storage_bay", true, false, false, false));
+            AssertEqual("Ancestor: UNPINNED storage_bay -> EXCLUDE_NONE",
+                ModEntry.EXCLUDE_NONE, ModEntry.EvaluateAncestorContainerExclusion("storage_bay", false, false, false, false));
+            AssertEqual("Ancestor: PINNED storage_bay_large -> EXCLUDE_PINNED_STORAGE",
+                ModEntry.EXCLUDE_PINNED_STORAGE, ModEntry.EvaluateAncestorContainerExclusion("storage_bay_large", true, false, false, false));
+            AssertEqual("Ancestor: PINNED fridge -> EXCLUDE_PINNED_STORAGE",
+                ModEntry.EXCLUDE_PINNED_STORAGE, ModEntry.EvaluateAncestorContainerExclusion("fridge", true, false, false, false));
+            AssertEqual("Ancestor: PINNED be_xuxu_mini_storage -> EXCLUDE_PINNED_STORAGE",
+                ModEntry.EXCLUDE_PINNED_STORAGE, ModEntry.EvaluateAncestorContainerExclusion("be_xuxu_mini_storage", true, false, false, false));
+            AssertEqual("Ancestor: PINNED machine_bay (grid-anchor pin) -> EXCLUDE_NONE (never breaks purifiers)",
+                ModEntry.EXCLUDE_NONE, ModEntry.EvaluateAncestorContainerExclusion("machine_bay", true, false, false, false));
+            AssertEqual("Ancestor: PINNED machine_bay_ext (grid-anchor pin) -> EXCLUDE_NONE",
+                ModEntry.EXCLUDE_NONE, ModEntry.EvaluateAncestorContainerExclusion("machine_bay_ext", true, false, false, false));
+            AssertEqual("Ancestor: PINNED water_purifier (grid-anchor pin) -> EXCLUDE_NONE (has own Auto-Ship toggle)",
+                ModEntry.EXCLUDE_NONE, ModEntry.EvaluateAncestorContainerExclusion("water_purifier", true, true, false, false));
+            AssertEqual("Ancestor: PINNED water_tank -> EXCLUDE_NONE (has own Auto-Receive toggle)",
+                ModEntry.EXCLUDE_NONE, ModEntry.EvaluateAncestorContainerExclusion("water_tank", true, false, true, false));
+            AssertEqual("Ancestor: PINNED storage_bay_gun -> EXCLUDE_NONE",
+                ModEntry.EXCLUDE_NONE, ModEntry.EvaluateAncestorContainerExclusion("storage_bay_gun", true, false, false, false));
+
+            // 4. Scoped machine auto-UV eligibility
+            AssertEqual("MachineUV: Auto-Ship OFF (mode=0) -> NEVER sterilizes",
+                false, ModEntry.ShouldAutoSterilizeMachineOutputEval(true, "water_purifier", true, 0, false, false, false));
+            AssertEqual("MachineUV: Faucet UV absent -> false",
+                false, ModEntry.ShouldAutoSterilizeMachineOutputEval(false, "moisture_farm", true, 1, false, false, false));
+            AssertEqual("MachineUV: evaporator WITH solvent recovery module -> NEVER sterilizes",
+                false, ModEntry.ShouldAutoSterilizeMachineOutputEval(true, "evaporator", true, 1, false, false, true));
+            AssertEqual("MachineUV: evaporator WITHOUT solvent module & Auto-Ship Pure -> true",
+                true, ModEntry.ShouldAutoSterilizeMachineOutputEval(true, "evaporator", true, 1, false, false, false));
+            AssertEqual("MachineUV: moisture_farm Auto-Match (mode=4) -> true",
+                true, ModEntry.ShouldAutoSterilizeMachineOutputEval(true, "moisture_farm", true, 4, false, false, false));
+            AssertEqual("MachineUV: hydroponic Auto-Match overnight WITHOUT purifying plant -> false",
+                false, ModEntry.ShouldAutoSterilizeMachineOutputEval(true, "hydroponic", true, 4, false, false, false));
+            AssertEqual("MachineUV: hydroponic Auto-Match overnight WITH hydroreed purifying plant -> true",
+                true, ModEntry.ShouldAutoSterilizeMachineOutputEval(true, "hydroponic", true, 4, false, true, false));
+        }
+
         private static void CollectAllTypes(IEnumerable<TypeDefinition> types, List<TypeDefinition> outList)
         {
             foreach (TypeDefinition t in types)
@@ -630,6 +734,11 @@ namespace AllInOneWaterSystemTests
             bool foundStartNewGamePatch = false;
             bool foundDurabilityFeatureRepair = false;
             bool foundSavedFeatureListCleanup = false;
+            bool foundLegacyGlobalPurifyMethod = false;
+            bool foundPourIntoUvPatch = false;
+            bool foundOnLiquidChangedUvCall = false;
+            bool foundBuyItemUvCall = false;
+            bool foundTryPurifyChemGuard = false;
 
             for (int tIdx = 0; tIdx < allModTypes.Count; tIdx++)
             {
@@ -719,6 +828,31 @@ namespace AllInOneWaterSystemTests
                         {
                             foundSavedFeatureListCleanup = true;
                         }
+
+                        if (m.Name == "PurifyAllOwnedContainers")
+                        {
+                            foundLegacyGlobalPurifyMethod = true;
+                        }
+
+                        if (t.Name == "Patch_WaterFeatureHelper_PourInto")
+                        {
+                            foundPourIntoUvPatch = true;
+                        }
+
+                        if (t.Name == "Patch_WaterFeatureHelper_OnLiquidChanged" && opStr.Contains("ModEntry::TryPurifyItem"))
+                        {
+                            foundOnLiquidChangedUvCall = true;
+                        }
+
+                        if (t.Name == "Patch_PlayerStore_BuyItem" && opStr.Contains("ModEntry::TryPurifyItem"))
+                        {
+                            foundBuyItemUvCall = true;
+                        }
+
+                        if (m.Name == "TryPurifyItem" && opStr.Contains("ModEntry::IsContainerExcludedFromWaterAutomation"))
+                        {
+                            foundTryPurifyChemGuard = true;
+                        }
                     }
                 }
             }
@@ -745,6 +879,16 @@ namespace AllInOneWaterSystemTests
                 foundDurabilityFeatureRepair, "Missing EnsureItemDurabilityFeatureSynced -> DurabilityHelper.FeatureDurability");
             AssertTrue("IL: EncodeSingleItemSafely cleans up temporary savedItemFeatureList entries",
                 foundSavedFeatureListCleanup, "Missing EncodeSingleItemSafely -> savedItemFeatureList.RemoveRange");
+            AssertTrue("IL: Removed legacy global PurifyAllOwnedContainers sweep (catalytic_culture safe)",
+                !foundLegacyGlobalPurifyMethod, "PurifyAllOwnedContainers still exists in compiled IL");
+            AssertTrue("IL: Removed Patch_WaterFeatureHelper_PourInto global UV hook",
+                !foundPourIntoUvPatch, "Patch_WaterFeatureHelper_PourInto still exists in compiled IL");
+            AssertTrue("IL: Patch_WaterFeatureHelper_OnLiquidChanged never triggers background UV",
+                !foundOnLiquidChangedUvCall, "Patch_WaterFeatureHelper_OnLiquidChanged still calls TryPurifyItem");
+            AssertTrue("IL: Patch_PlayerStore_BuyItem never triggers background UV on bought containers",
+                !foundBuyItemUvCall, "Patch_PlayerStore_BuyItem still calls TryPurifyItem");
+            AssertTrue("IL: TryPurifyItem enforces IsContainerExcludedFromWaterAutomation guard",
+                foundTryPurifyChemGuard, "Missing IsContainerExcludedFromWaterAutomation guard in TryPurifyItem");
 
             // 2. Harmony Patch Target & Parameter Name Audit
             int patchClassCount = 0;

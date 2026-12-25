@@ -96,3 +96,9 @@ tooltip_faucet_remaining_contam,濾後殘留：
 tooltip_faucet_no_contam,無
 panel_water_source,供水水源
 tier_ultrapure,超純水 (100%)
+tooltip_excluded_chem_liquid,水商自動化：已排除（含化學成分／菌種）
+tooltip_excluded_chem_host,水商自動化：已排除（化學儲藏／設備）
+tooltip_excluded_pinned_item,水商自動化：已排除（已釘選）
+tooltip_excluded_pinned_storage,水商自動化：已排除（所在儲物空間已釘選）
+tooltip_storage_chem_auto_excluded,水商自動化：此儲藏區內容器自動排除
+tooltip_storage_pinned_excluded,水商自動化：此儲物空間內容器已排除（已釘選）

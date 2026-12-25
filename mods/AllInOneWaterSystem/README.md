@@ -1,7 +1,7 @@
 # 水商一條龍：全自動淨水與定量售水 | All-in-One Water System
 
 > **Author**: `JackGameMods`  
-> **Version**: `0.9.11`  
+> **Version**: `0.9.12`  
 > **Game**: *Probably Stolen*（《深空當鋪：可能是偷的》, Steam AppID `4348910`）  
 > **Steam Workshop**: [Workshop #3852779224](https://steamcommunity.com/sharedfiles/filedetails/?id=3852779224)  
 > **License**: [MIT License](../../LICENSE)
@@ -21,9 +21,10 @@
 - **原生儲水槽自動接收 ＆ 金屬升級擴容上限提高**：
   - 直接賦予原生**儲水槽**雙擊設定視窗，支援 **純水 → 優質水 → 基礎水 → 幽靈水 → 鐵鏽水 → 溝渠水** 全 6 階自動接收與「立即蒐集」按鈕，正面自帶 10 段式水位計。
   - 提高以廢金屬／金屬錠升級儲水槽的容量上限：由原版 50L 預設提高至 **500L**（可自由設定 **50L～2000L**）。
-- **淨水器／產水器／蒸發器／水耕箱過夜自動收發**：
+- **淨水器／產水器／蒸發器／水耕箱過夜自動收發 ＆ 智慧化學保護／釘選排除**：
   - 四款水資源機器視窗皆附加「自動出貨」面板與「立即出貨」按鈕，過夜自動將達標的水送入對應水質儲水槽、絕不混水，並自動替符合條件的機器水瓶補滿新水。
   - 支援**蒸發器蒸餾 100% 純水**自動歸倉，以及**水耕箱水蘆葦淨水**達標自動收水補水。
+  - **免設定保護化學配方與菌種**：自動避開含有催化菌種、硝石、酸鹼、溶劑等化學成分或無水培養基底的容器，以及**化學家儲藏區**與各類化學加工設備內的瓶罐（絕不誤照紫外線或誤收水）；同時支援**原版釘選（Pin）排除**——對任意水瓶或一般儲物空間按下釘選，即可將其排除於水商自動化之外。
 - **定量售水專用桶（精準對齊顧客預算）**：
   - 收購水的顧客（含囤水客與一般商人）到訪時自動放置於櫃檯，按下「轉移所有物品」也不會誤收進包包。
   - 隨議價折數（如 `-10%`／`+10%`）、香水與事件倍率動態對齊顧客剩餘預算並截斷水量。
@@ -51,7 +52,7 @@
 
 - **Wall Faucet Purification, Auto-Manage & Live Output Preview**: Double-click the wall faucet to equip a **UV Lamp** and up to **24 Water Filters** (6×6 = 12 filters by default, adjustable live from 3–12 columns; supports Hydroreed Filters, overnight Advanced Filter durability recovery, auto-ejecting spent disposable filters, and auto-pulling fresh Hydroreed Filters from Hydroponics). Hover for a live post-filter purity preview without consuming durability, and enjoy automatic tap refills whenever you empty a bottle into a Water Tank.
 - **Vanilla Water Tanks: Auto-Receive & Higher Upgrade Cap**: Double-click any vanilla Water Tank to set **Auto-Receive** across all 6 tiers (**Pure → Gutterflow**) + a **Collect Now** button, and upgrade capacity with Scrap Metal / Ingots up to **500L by default** (configurable **50L–2000L**).
-- **4-Machine Overnight Auto-Ship & Auto-Refill**: Adds **Auto-Ship** & **Ship Now** to **Water Purifiers**, **Moisture Farms**, **Evaporators** (100% Pure Water distillation), and **Hydroponics** (Hydroreed purification), routing finished water into matching tanks overnight without mixing tiers.
+- **4-Machine Overnight Auto-Ship, Auto-Refill & Smart Chemistry / Pin Exclusion**: Adds **Auto-Ship** & **Ship Now** to **Water Purifiers**, **Moisture Farms**, **Evaporators** (100% Pure Water distillation), and **Hydroponics** (Hydroreed purification), routing finished water into matching tanks overnight without mixing tiers. Automatically protects catalytic cultures, chemical reagents, waterless culture bases, and containers inside **Chemist Storage Bays** or lab machines from UV & auto-collection — plus you can **Pin** any individual bottle or storage container to exclude it manually.
 - **Quantitative Sales Jug (Budget-Matched Water Selling)**: Automatically appears on the counter for water buyers (protected from *Transfer All Items*), matches remaining budget dynamically across bargain discounts/markups, and supports **double-click auto-fill & excess return** filtered to the exact tiers the current buyer accepts.
 - **Direct Pour, Drag-to-Use Supplies & Optional 6-Tier Vivid Colors**: Pour directly from machines onto containers, drag **Water Testing Kits** or **Purification Tablet Bottles** straight onto bottles, and keep **official vanilla water colors by default** (or toggle optional **6-tier vivid water colors** per container/machine in Mod Settings).
 - **Works Seamlessly with Other Water Mods**:

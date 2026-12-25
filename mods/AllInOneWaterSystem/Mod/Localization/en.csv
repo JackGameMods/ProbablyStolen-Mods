@@ -96,3 +96,9 @@ tooltip_faucet_remaining_contam,"Remaining After Filter: "
 tooltip_faucet_no_contam,None
 panel_water_source,Water Source
 tier_ultrapure,Ultrapure (100%)
+tooltip_excluded_chem_liquid,"Water Automation: Excluded (Chemistry / Culture)"
+tooltip_excluded_chem_host,"Water Automation: Excluded (Chemistry Storage / Lab)"
+tooltip_excluded_pinned_item,"Water Automation: Excluded (Pinned)"
+tooltip_excluded_pinned_storage,"Water Automation: Excluded (Pinned Storage)"
+tooltip_storage_chem_auto_excluded,"Water Automation: Containers Inside Auto-Excluded"
+tooltip_storage_pinned_excluded,"Water Automation: Containers Inside Excluded (Pinned)"

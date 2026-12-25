@@ -63,6 +63,14 @@ namespace AllInOneWaterSystem
         public const string TAG_SHIP_PURE = "AUTO_WATER_SHIP_PURE";
         public const string TAG_SHIP_ANY = "AUTO_WATER_SHIP_ANY";
 
+        // Chemistry & Pin Exclusion reason codes (zero reflection, caps=none)
+        public const int EXCLUDE_NONE = 0;
+        public const int EXCLUDE_CHEMISTRY_LIQUID = 1;
+        public const int EXCLUDE_CHEMISTRY_CONTAINER = 2;
+        public const int EXCLUDE_CHEMISTRY_HOST = 3;
+        public const int EXCLUDE_PINNED_ITEM = 4;
+        public const int EXCLUDE_PINNED_STORAGE = 5;
+
         // 6-tier vivid palette (WaterFeatureHelper indices: 0=Pure, 1=HQ, 2=Base, 3=Ghost, 4=Rust, 5=Gutterflow)
         private static readonly Color COLOR_OFF = new Color(0.55f, 0.60f, 0.68f, 1f);
         private static readonly Color[] TIER_COLORS = new Color[]
@@ -941,7 +949,7 @@ namespace AllInOneWaterSystem
 
         private static bool IsTraditionalChineseModActive()
         {
-            return IsModActive("seacucu.zh-tw");
+            return IsModActive("jackgamemods.zh_tw") || IsModActive("seacucu.zh-tw");
         }
 
         private static bool IsOurLocalizationLoaded()
@@ -2137,7 +2145,6 @@ namespace AllInOneWaterSystem
                 _uvSlot.onSlotAddItemEndFunc = delegate (GameItem item, GameInventory inv, SlotMarker slot)
                 {
                     RefreshFaucetVisual();
-                    PurifyAllOwnedContainers();
                     TrySyncFaucetModData();
                 };
                 _uvSlot.onSlotRemoveItemEndFunc = delegate (GameItem item, GameInventory inv, SlotMarker slot)
@@ -2312,7 +2319,6 @@ namespace AllInOneWaterSystem
                     if (rem <= 0 || item.unitCount <= 0 || item.parentInventory == _uvSlot || item.parentInventory != prevInv)
                     {
                         RefreshFaucetVisual();
-                        PurifyAllOwnedContainers();
                         TrySyncFaucetModData();
                         return true;
                     }
@@ -2818,6 +2824,7 @@ namespace AllInOneWaterSystem
                 if (!GeneralHelper.IsItemOwned(item) || IsInTrash(item)) return;
                 if (WaterHelper.IsEmpty(item)) return;
                 if (!item.IsTag(WaterHelper.LIQUID_CONTAINER_TAG) || item.IsTag("WINE_CONTAINER_TAG")) return;
+                if (IsContainerExcludedFromWaterAutomation(item, true)) return;
 
                 _isApplyingPurify = true;
                 try
@@ -2894,6 +2901,7 @@ namespace AllInOneWaterSystem
                 if (IsInTrash(source) || IsInTrash(target)) return;
                 if (!source.IsTag(WaterHelper.LIQUID_CONTAINER_TAG) || source.IsTag("WINE_CONTAINER_TAG")) return;
                 if (!WaterHelper.IsEmpty(source)) return;
+                if (IsContainerExcludedFromWaterAutomation(source, false)) return;
 
                 NetworkUpgrade rustTap = NetworkUpgrade.GetUpgradeById("RUSTWATER_TAP");
                 NetworkUpgrade gutterTap = NetworkUpgrade.GetUpgradeById("GUTTERFLOW_TAP");
@@ -3000,7 +3008,52 @@ namespace AllInOneWaterSystem
             }
         }
 
-        public static void PurifyAllOwnedContainers()
+        public static bool ShouldAutoSterilizeMachineOutputEval(
+            bool canAutoUv,
+            string machineId,
+            bool machineAutoShipCfgEnabled,
+            int shipMode,
+            bool isManualClick,
+            bool hasPurifyingPlant,
+            bool hasSolventModule)
+        {
+            if (!canAutoUv || !machineAutoShipCfgEnabled || shipMode <= 0) return false;
+            if (machineId == "evaporator") return !hasSolventModule;
+            if (machineId == "hydroponic")
+            {
+                if (shipMode == 4 && !isManualClick && !hasPurifyingPlant) return false;
+                return true;
+            }
+            return machineId == "water_purifier" || machineId == "moisture_farm";
+        }
+
+        public static void SterilizeSingleMachineOutputIfEligible(GameItem machine, bool isManualClick)
+        {
+            if (_isApplyingPurify || _isSimulatingPrice || machine == null) return;
+            try
+            {
+                if (!CanAutoUV() || !IsItemOwnedActiveAndUnlocked(machine) || !IsSupportedWaterMachine(machine)) return;
+                string mId = machine.identifier;
+                bool allowAny = MachineAllowsAnyMatchMode(mId);
+                int shipMode = GetMachineShipMode(machine, allowAny);
+                bool hasPurifying = (mId == "hydroponic") && IsPurifyingPlantInHydroponic(machine);
+                bool hasSolvent = (mId == "evaporator") && HasEvaporatorSolventModule(machine);
+                if (!ShouldAutoSterilizeMachineOutputEval(true, mId, IsMachineAutoShipConfigEnabled(mId), shipMode, isManualClick, hasPurifying, hasSolvent))
+                {
+                    return;
+                }
+                GameItem bottle = FindBottleInMachine(machine, true);
+                if (bottle != null)
+                {
+                    TryPurifyItem(bottle, false);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public static void SterilizeEligibleAutoShipOutputs()
         {
             if (_isApplyingPurify || _isSimulatingPrice) return;
             try
@@ -3012,7 +3065,11 @@ namespace AllInOneWaterSystem
                 if (items == null) return;
                 for (int i = 0; i < items.Count; i++)
                 {
-                    TryPurifyItem(items[i], false);
+                    GameItem m = items[i];
+                    if (m != null && IsSupportedWaterMachine(m))
+                    {
+                        SterilizeSingleMachineOutputIfEligible(m, false);
+                    }
                 }
             }
             catch
@@ -3409,6 +3466,209 @@ namespace AllInOneWaterSystem
             return false;
         }
 
+        public static int GetWaterVolumeParts(GameItem container)
+        {
+            if (container == null) return 0;
+            try
+            {
+                string waterTag = Liquid.GetCurrentPartFromId("water");
+                if (string.IsNullOrEmpty(waterTag)) return 0;
+                return container.GetTagReadonly(waterTag).GetInt();
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
+        public static bool IsMachineBayId(string id)
+        {
+            return id == "machine_bay" || id == "machine_bay_ext";
+        }
+
+        public static bool IsDedicatedChemistryHostId(string id)
+        {
+            return id == "storage_bay_chem"
+                || id == "blender"
+                || id == "heating_plate"
+                || id == "chem_finisher"
+                || id == "ras"
+                || id == "dna_manipulator";
+        }
+
+        public static bool IsProtectedChemistryContainerIdentity(
+            string identifier,
+            bool hasChemProductTag,
+            bool hasDropperTag,
+            bool hasWineTag,
+            bool hasRasTankTag)
+        {
+            if (hasChemProductTag || hasDropperTag || hasWineTag || hasRasTankTag) return true;
+            if (string.IsNullOrEmpty(identifier)) return false;
+            if (identifier == "1ml_dropper" || identifier == "5ml_dropper" || identifier == "ras_water_tank")
+            {
+                return true;
+            }
+            return identifier.StartsWith("med_bottle_", StringComparison.Ordinal);
+        }
+
+        public static bool IsProtectedChemistryLiquidContent(
+            int totalVolumeParts,
+            int waterParts,
+            bool hasNonWaterChemistryLiquids)
+        {
+            if (hasNonWaterChemistryLiquids) return true;
+            if (totalVolumeParts > 0 && waterParts <= 0) return true;
+            return false;
+        }
+
+        public static int EvaluateAncestorContainerExclusion(
+            string ancestorId,
+            bool ancestorIsPinned,
+            bool ancestorIsSupportedWaterMachine,
+            bool ancestorIsWaterTank,
+            bool evaporatorHasSolventModule)
+        {
+            if (IsDedicatedChemistryHostId(ancestorId)) return EXCLUDE_CHEMISTRY_HOST;
+            if (ancestorId == "evaporator" && evaporatorHasSolventModule) return EXCLUDE_CHEMISTRY_HOST;
+            if (ancestorIsSupportedWaterMachine || ancestorIsWaterTank || IsMachineBayId(ancestorId))
+            {
+                return EXCLUDE_NONE;
+            }
+            if (ancestorIsPinned && ancestorId != "storage_bay_gun")
+            {
+                return EXCLUDE_PINNED_STORAGE;
+            }
+            return EXCLUDE_NONE;
+        }
+
+        public static bool IsPinnableExclusionStorageHost(GameItem host)
+        {
+            if (host == null) return false;
+            string id = host.identifier;
+            if (IsMachineBayId(id) || IsDedicatedChemistryHostId(id) || id == "storage_bay_gun") return false;
+            if (IsSupportedWaterMachine(host) || WaterTankHelper.IsTank(host) || IsSalesJugItem(host)) return false;
+            if (host.IsTag(WaterHelper.LIQUID_CONTAINER_TAG)) return false;
+            return host.IsTag("CONTAINER_TAG") || host.IsGameItemType("STORAGE") || host.contentWindow != null;
+        }
+
+        public static int GetContainerExclusionReason(GameItem container, bool checkLiquidContents)
+        {
+            if (container == null) return EXCLUDE_CHEMISTRY_CONTAINER;
+            try
+            {
+                string id = container.identifier;
+                if (id == SALES_JUG_ID || WaterTankHelper.IsTank(container))
+                {
+                    if (checkLiquidContents && !WaterHelper.IsEmpty(container))
+                    {
+                        int tankTotal = WaterHelper.GetTotalVolume(container);
+                        int tankWater = GetWaterVolumeParts(container);
+                        if (IsProtectedChemistryLiquidContent(tankTotal, tankWater, HasNonWaterChemistryLiquids(container)))
+                        {
+                            return EXCLUDE_CHEMISTRY_LIQUID;
+                        }
+                    }
+                    return EXCLUDE_NONE;
+                }
+
+                bool isWine = container.IsTag("WINE_CONTAINER_TAG");
+                bool isRasTank = container.IsTag("RAS_WATER_TANK_TAG") || id == "ras_water_tank";
+                if (isWine || isRasTank) return EXCLUDE_CHEMISTRY_CONTAINER;
+
+                if (ItemPinHelper.IsPinned(container))
+                {
+                    return EXCLUDE_PINNED_ITEM;
+                }
+
+                if (checkLiquidContents && !WaterHelper.IsEmpty(container))
+                {
+                    int totalVol = WaterHelper.GetTotalVolume(container);
+                    int waterVol = GetWaterVolumeParts(container);
+                    if (IsProtectedChemistryLiquidContent(totalVol, waterVol, HasNonWaterChemistryLiquids(container)))
+                    {
+                        return EXCLUDE_CHEMISTRY_LIQUID;
+                    }
+                }
+
+                if (IsProtectedChemistryContainerIdentity(
+                    id,
+                    container.IsTag("CHEMICAL_PRODUCT_TAG"),
+                    container.IsTag("LIQUID_CONTAINER_DROPPER_TAG"),
+                    isWine,
+                    isRasTank))
+                {
+                    return EXCLUDE_CHEMISTRY_CONTAINER;
+                }
+
+                GameInventory startInv = container.parentInventory;
+                if (startInv != null)
+                {
+                    List<GraphNodeStorage> visited = new List<GraphNodeStorage>(8);
+                    visited.Add(startInv);
+                    int idx = 0;
+                    while (idx < visited.Count && visited.Count < 32)
+                    {
+                        GraphNodeStorage node = visited[idx++];
+                        if (node == null) continue;
+
+                        GameItem ancestor = node as GameItem;
+                        if (ancestor != null && ancestor != container)
+                        {
+                            bool isWaterMachine = IsSupportedWaterMachine(ancestor);
+                            bool isWaterTank = WaterTankHelper.IsTank(ancestor);
+                            bool evapSolvent = (ancestor.identifier == "evaporator") && HasEvaporatorSolventModule(ancestor);
+                            int ancReason = EvaluateAncestorContainerExclusion(
+                                ancestor.identifier,
+                                ItemPinHelper.IsPinned(ancestor),
+                                isWaterMachine,
+                                isWaterTank,
+                                evapSolvent);
+                            if (ancReason != EXCLUDE_NONE) return ancReason;
+
+                            // Bottle belongs directly to a Water Machine (which has its own Auto-Ship toggle);
+                            // do not inherit Pin state from an outer Storage/Machine Bay pinned solely for grid sorting.
+                            if (isWaterMachine) continue;
+                        }
+
+                        GraphNodeWindow gnw = node as GraphNodeWindow;
+                        if (gnw != null && gnw.parentItems != null)
+                        {
+                            for (int i = 0; i < gnw.parentItems.Count; i++)
+                            {
+                                GameItem pi = gnw.parentItems[i];
+                                if (pi != null && !visited.Contains(pi)) visited.Add(pi);
+                            }
+                        }
+
+                        GameInventory gi = node as GameInventory;
+                        if (gi != null && gi.parent != null && !visited.Contains(gi.parent))
+                        {
+                            visited.Add(gi.parent);
+                        }
+
+                        if (node.parents != null)
+                        {
+                            for (int i = 0; i < node.parents.Count; i++)
+                            {
+                                GraphNodeStorage pn = node.parents[i];
+                                if (pn != null && !visited.Contains(pn)) visited.Add(pn);
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return EXCLUDE_NONE;
+        }
+
+        public static bool IsContainerExcludedFromWaterAutomation(GameItem container, bool checkLiquidContents)
+        {
+            return GetContainerExclusionReason(container, checkLiquidContents) != EXCLUDE_NONE;
+        }
+
         public static GameItem GetEvaporatorInputBottle(GameItem evaporator)
         {
             if (evaporator == null || evaporator.identifier != "evaporator") return null;
@@ -3429,15 +3689,17 @@ namespace AllInOneWaterSystem
         public static GameItem GetEvaporatorDistillateBottle(GameItem evaporator, bool requireNonEmpty)
         {
             if (evaporator == null || evaporator.identifier != "evaporator") return null;
+            if (HasEvaporatorSolventModule(evaporator)) return null;
             try
             {
                 GameSlotInventory slot = MachineHelper.GetBodyStorage(evaporator, 3) as GameSlotInventory;
                 if (slot != null && slot.childItem != null)
                 {
                     GameItem c = slot.childItem;
-                    if (c.IsTag(WaterHelper.LIQUID_CONTAINER_TAG) && !c.IsTag("WINE_CONTAINER_TAG") && !HasNonWaterChemistryLiquids(c))
+                    if (c.IsTag(WaterHelper.LIQUID_CONTAINER_TAG) && !c.IsTag("WINE_CONTAINER_TAG"))
                     {
-                        if (!requireNonEmpty || !WaterHelper.IsEmpty(c))
+                        bool nonEmpty = !WaterHelper.IsEmpty(c);
+                        if ((!requireNonEmpty || nonEmpty) && !IsContainerExcludedFromWaterAutomation(c, nonEmpty))
                         {
                             return c;
                         }
@@ -3501,9 +3763,10 @@ namespace AllInOneWaterSystem
                 if (machine.identifier == "hydroponic")
                 {
                     GameItem wb = MachineHydroponic.GetWaterSlotItem(machine);
-                    if (wb != null && wb.IsTag(WaterHelper.LIQUID_CONTAINER_TAG) && !wb.IsTag("WINE_CONTAINER_TAG") && !HasNonWaterChemistryLiquids(wb))
+                    if (wb != null && wb.IsTag(WaterHelper.LIQUID_CONTAINER_TAG) && !wb.IsTag("WINE_CONTAINER_TAG"))
                     {
-                        if (!requireNonEmpty || !WaterHelper.IsEmpty(wb))
+                        bool nonEmpty = !WaterHelper.IsEmpty(wb);
+                        if ((!requireNonEmpty || nonEmpty) && !IsContainerExcludedFromWaterAutomation(wb, nonEmpty))
                         {
                             return wb;
                         }
@@ -3516,9 +3779,10 @@ namespace AllInOneWaterSystem
                 for (int i = 0; i < children.Count; i++)
                 {
                     GameItem c = children[i];
-                    if (c != null && c.IsTag(WaterHelper.LIQUID_CONTAINER_TAG) && !c.IsTag("WINE_CONTAINER_TAG") && !HasNonWaterChemistryLiquids(c))
+                    if (c != null && c.IsTag(WaterHelper.LIQUID_CONTAINER_TAG) && !c.IsTag("WINE_CONTAINER_TAG"))
                     {
-                        if (!requireNonEmpty || !WaterHelper.IsEmpty(c))
+                        bool nonEmpty = !WaterHelper.IsEmpty(c);
+                        if ((!requireNonEmpty || nonEmpty) && !IsContainerExcludedFromWaterAutomation(c, nonEmpty))
                         {
                             return c;
                         }
@@ -3531,13 +3795,74 @@ namespace AllInOneWaterSystem
             return null;
         }
 
+        private static GameInventory GetLiveTrashcanGrid(EmporiumEntry entry)
+        {
+            if (entry == null) return null;
+            if (entry.trashcan != null && entry.trashcan.contentWindow != null)
+            {
+                GameInventory live = entry.trashcan.contentWindow.child as GameInventory;
+                if (live != null) return live;
+            }
+            return entry.trashcanInvElement;
+        }
+
         public static bool IsInTrash(GameItem item)
         {
             if (item == null) return true;
             EmporiumEntry entry = EmporiumEntry.Instance;
             if (entry == null) return false;
-            if (entry.trashcanInvElement != null && item.parentInventory == entry.trashcanInvElement) return true;
-            if (entry.trashInvElement != null && item.parentInventory == entry.trashInvElement) return true;
+            if (item.identifier == "smuggler_bay_mod") return false;
+
+            GameInventory inv = item.parentInventory;
+            if (inv == null) return false;
+
+            GameInventory liveTrash = GetLiveTrashcanGrid(entry);
+            if (entry.trashInvElement != null && inv == entry.trashInvElement) return true;
+            if (liveTrash != null && inv == liveTrash) return true;
+            if (entry.trashcanInvElement != null && inv == entry.trashcanInvElement) return true;
+
+            List<GraphNodeStorage> visited = new List<GraphNodeStorage>(8);
+            visited.Add(inv);
+            int idx = 0;
+            while (idx < visited.Count && visited.Count < 32)
+            {
+                GraphNodeStorage node = visited[idx++];
+                if (node == null) continue;
+                if (entry.trashInvElement != null && node == entry.trashInvElement) return true;
+                if (liveTrash != null && node == liveTrash) return true;
+                if (entry.trashcanInvElement != null && node == entry.trashcanInvElement) return true;
+
+                GameItem giItem = node as GameItem;
+                if (giItem != null && giItem.identifier == "smuggler_bay_mod")
+                {
+                    continue;
+                }
+
+                GraphNodeWindow gnw = node as GraphNodeWindow;
+                if (gnw != null && gnw.parentItems != null)
+                {
+                    for (int i = 0; i < gnw.parentItems.Count; i++)
+                    {
+                        GameItem pi = gnw.parentItems[i];
+                        if (pi != null && !visited.Contains(pi)) visited.Add(pi);
+                    }
+                }
+
+                GameInventory gi = node as GameInventory;
+                if (gi != null && gi.parent != null && !visited.Contains(gi.parent))
+                {
+                    visited.Add(gi.parent);
+                }
+
+                if (node.parents != null)
+                {
+                    for (int i = 0; i < node.parents.Count; i++)
+                    {
+                        GraphNodeStorage pn = node.parents[i];
+                        if (pn != null && !visited.Contains(pn)) visited.Add(pn);
+                    }
+                }
+            }
             return false;
         }
 
@@ -3677,6 +4002,7 @@ namespace AllInOneWaterSystem
             GameItem distBottle = GetEvaporatorDistillateBottle(evaporator, false);
             GameItem inBottle = GetEvaporatorInputBottle(evaporator);
             if (distBottle == null || inBottle == null || !WaterHelper.IsEmpty(inBottle)) return;
+            if (IsContainerExcludedFromWaterAutomation(inBottle, false)) return;
 
             bool prev = _isInternalTransfer;
             _isInternalTransfer = false;
@@ -3876,6 +4202,7 @@ namespace AllInOneWaterSystem
                         GameItem item = all[i];
                         if (!IsItemOwnedActiveAndUnlocked(item) || !IsSupportedWaterMachine(item)) continue;
 
+                        SterilizeSingleMachineOutputIfEligible(item, true);
                         GameItem bottle = FindBottleInMachine(item, true);
                         int shipTier = ResolveMachineTargetShipTier(item, bottle, true);
                         if (shipTier != targetTier) continue;
@@ -3924,6 +4251,7 @@ namespace AllInOneWaterSystem
                     return;
                 }
 
+                SterilizeSingleMachineOutputIfEligible(machine, true);
                 int moved = ShipMachineToTanks(machine, tanks, true);
                 if (moved > 0) AudioHelper.PourWater();
                 else AudioHelper.UIAudioClicked();
@@ -3947,8 +4275,8 @@ namespace AllInOneWaterSystem
                 // Maintain faucet filters right after overnight Hydroponic harvest & before machine refills
                 MaintainFaucetFilters(false);
 
-                // Ensure any new water produced overnight by Moisture Farms / Evaporators is UV-sterilized first if Faucet Auto-UV is active
-                PurifyAllOwnedContainers();
+                // Ensure any new pure/water outputs inside active auto-shipping water machines are UV-sterilized first (never touching loose containers or chemistry cultures)
+                SterilizeEligibleAutoShipOutputs();
 
                 bool anyTank;
                 Dictionary<int, List<GameItem>> tanks = CollectOwnedReceivingTanksByTier(out anyTank);
@@ -5000,7 +5328,7 @@ namespace AllInOneWaterSystem
                             GameItem it = all[i];
                             if (it == null || it == excludeJug || !IsItemOwnedActiveAndUnlocked(it)) continue;
                             if (!it.IsTag(WaterHelper.LIQUID_CONTAINER_TAG) || it.IsTag("WINE_CONTAINER_TAG")) continue;
-                            if (WaterHelper.IsEmpty(it) || HasNonWaterChemistryLiquids(it)) continue;
+                            if (WaterHelper.IsEmpty(it) || IsContainerExcludedFromWaterAutomation(it, true)) continue;
                             if (acceptedMask != 0 && !IsTierAcceptedByMask(WaterFeatureHelper.GetWaterIndex(it), acceptedMask)) continue;
 
                             int p = WaterHelper.GetWaterPurity(it);
@@ -5490,7 +5818,7 @@ namespace AllInOneWaterSystem
                     GameItem it = all[i];
                     if (it == null || it == jug || !WaterTankHelper.IsTank(it)) continue;
                     if (!IsItemOwnedActiveAndUnlocked(it) || WaterHelper.IsEmpty(it)) continue;
-                    if (HasNonWaterChemistryLiquids(it)) continue;
+                    if (IsContainerExcludedFromWaterAutomation(it, true)) continue;
                     int tankTier = WaterFeatureHelper.GetWaterIndex(it);
                     if (!IsTierAcceptedByMask(tankTier, acceptedTierMask)) continue;
                     if (!jugEmpty && tankTier != requiredTier) continue;
@@ -6628,7 +6956,6 @@ namespace AllInOneWaterSystem
             SyncDirectWaterSupplyConfigHook(true);
             LoadFaucetContents();
             AttachAllExistingItems();
-            PurifyAllOwnedContainers();
             RefreshAllVisuals();
             SchedulePostLoadMaintenance();
         }
@@ -6990,6 +7317,40 @@ namespace AllInOneWaterSystem
                     if (SalesJugOneClickFill)
                     {
                         builder.AddLine("<color=#FFDB33>" + L("tooltip_jug_dblclick", "提示：雙擊一鍵從儲水槽精準抽水／退回超額水量") + "</color>");
+                    }
+                }
+                else if (item.identifier == "storage_bay_chem" && GeneralHelper.IsItemOwned(item))
+                {
+                    builder.AddLine("<color=#9AA4B2>" + L("tooltip_storage_chem_auto_excluded", "水商自動化：此儲藏區內容器自動排除") + "</color>");
+                }
+                else if (IsPinnableExclusionStorageHost(item) && ItemPinHelper.IsPinned(item))
+                {
+                    builder.AddLine("<color=#FFB84D>" + L("tooltip_storage_pinned_excluded", "水商自動化：此儲物空間內容器已排除（已釘選）") + "</color>");
+                }
+                else if (item.IsTag(WaterHelper.LIQUID_CONTAINER_TAG)
+                    && !WaterTankHelper.IsTank(item)
+                    && !IsSalesJugItem(item)
+                    && !item.IsTag("WINE_CONTAINER_TAG")
+                    && !item.IsTag("RAS_WATER_TANK_TAG")
+                    && item.identifier != "ras_water_tank"
+                    && GeneralHelper.IsItemOwned(item))
+                {
+                    int reason = GetContainerExclusionReason(item, !WaterHelper.IsEmpty(item));
+                    if (reason == EXCLUDE_PINNED_ITEM)
+                    {
+                        builder.AddLine("<color=#FFB84D>" + L("tooltip_excluded_pinned_item", "水商自動化：已排除（已釘選）") + "</color>");
+                    }
+                    else if (reason == EXCLUDE_PINNED_STORAGE)
+                    {
+                        builder.AddLine("<color=#FFB84D>" + L("tooltip_excluded_pinned_storage", "水商自動化：已排除（所在儲物空間已釘選）") + "</color>");
+                    }
+                    else if (reason == EXCLUDE_CHEMISTRY_LIQUID)
+                    {
+                        builder.AddLine("<color=#FFB84D>" + L("tooltip_excluded_chem_liquid", "水商自動化：已排除（含化學成分／菌種）") + "</color>");
+                    }
+                    else if (reason == EXCLUDE_CHEMISTRY_HOST)
+                    {
+                        builder.AddLine("<color=#9AA4B2>" + L("tooltip_excluded_chem_host", "水商自動化：已排除（化學儲藏／設備）") + "</color>");
                     }
                 }
             }
@@ -7455,17 +7816,6 @@ namespace AllInOneWaterSystem
         }
     }
 
-    [HarmonyPatch(typeof(WaterFeatureHelper), "OnLiquidContainerPourInto")]
-    public static class Patch_WaterFeatureHelper_PourInto
-    {
-        [HarmonyPriority(Priority.High)]
-        public static void Postfix(GameItem target)
-        {
-            if (ModEntry.IsSimulatingPrice) return;
-            ModEntry.TryPurifyItem(target, false);
-        }
-    }
-
     [HarmonyPatch(typeof(WaterFeatureHelper), "OnLiquidChanged")]
     public static class Patch_WaterFeatureHelper_OnLiquidChanged
     {
@@ -7473,7 +7823,6 @@ namespace AllInOneWaterSystem
         public static void Postfix(GameItem target)
         {
             if (ModEntry.IsSimulatingPrice || target == null || target.parentInventory == null) return;
-            ModEntry.TryPurifyItem(target, false);
             ModEntry.RefreshSingleLiquidTargetVisual(target);
         }
     }
@@ -7647,42 +7996,34 @@ namespace AllInOneWaterSystem
         public static void Postfix(GameItem item)
         {
             if (item == null) return;
-            if (item.identifier == "uv_filter")
+            if (WaterTankHelper.IsTank(item))
             {
-                ModEntry.PurifyAllOwnedContainers();
+                ModEntry.ConfigureVanillaWaterTank(item);
             }
-            else
+            else if (item.identifier == "water_purifier")
             {
-                ModEntry.TryPurifyItem(item, false);
-                if (WaterTankHelper.IsTank(item))
-                {
-                    ModEntry.ConfigureVanillaWaterTank(item);
-                }
-                else if (item.identifier == "water_purifier")
-                {
-                    ModEntry.ConfigurePurifier(item);
-                }
-                else if (item.identifier == "moisture_farm")
-                {
-                    ModEntry.ConfigureMoistureFarm(item);
-                }
-                else if (item.identifier == "evaporator")
-                {
-                    ModEntry.ConfigureEvaporator(item);
-                }
-                else if (item.identifier == "hydroponic")
-                {
-                    ModEntry.ConfigureHydroponic(item);
-                }
-                else if (item.identifier == "water_test_container" || item.identifier == "water_tablet_container")
-                {
-                    ModEntry.AttachDirectUseSupplyContainer(item);
-                }
-                else if (item.IsTag(WaterHelper.LIQUID_CONTAINER_TAG))
-                {
-                    ModEntry.EnsureContainerVividTintAttached(item);
-                    ModEntry.RefreshItemVisual(item);
-                }
+                ModEntry.ConfigurePurifier(item);
+            }
+            else if (item.identifier == "moisture_farm")
+            {
+                ModEntry.ConfigureMoistureFarm(item);
+            }
+            else if (item.identifier == "evaporator")
+            {
+                ModEntry.ConfigureEvaporator(item);
+            }
+            else if (item.identifier == "hydroponic")
+            {
+                ModEntry.ConfigureHydroponic(item);
+            }
+            else if (item.identifier == "water_test_container" || item.identifier == "water_tablet_container")
+            {
+                ModEntry.AttachDirectUseSupplyContainer(item);
+            }
+            else if (item.IsTag(WaterHelper.LIQUID_CONTAINER_TAG))
+            {
+                ModEntry.EnsureContainerVividTintAttached(item);
+                ModEntry.RefreshItemVisual(item);
             }
         }
     }
@@ -7708,7 +8049,6 @@ namespace AllInOneWaterSystem
         {
             ModEntry.RefreshFaucetVisual();
             ModEntry.MaintainFaucetFilters(false);
-            ModEntry.PurifyAllOwnedContainers();
             ModEntry.RefreshAllVisuals();
         }
     }
