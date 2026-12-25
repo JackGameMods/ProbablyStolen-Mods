@@ -1,5 +1,5 @@
 [b]Tired of manually refilling bottles, checking purifiers one by one, and calculating how much water fits a customer's budget?[/b]
-[b]All-in-One Water System[/b] connects your entire water business — from [b]faucet purification & auto-refill[/b], [b]expanded Water Tanks & 4-machine overnight logistics[/b], to a [b]budget-matched Quantitative Sales Jug[/b] — into one smooth automated pipeline, while [b]working seamlessly alongside other popular Workshop water mods[/b]!
+[b]All-in-One Water System[/b] connects your entire water business — from [b]faucet purification & auto-refill[/b], [b]expanded Water Tanks & 4-machine overnight logistics[/b], to a [b]budget-matched Quantitative Sales Jug[/b] — into one smooth automated pipeline, while [b]protecting your chemistry setups and working seamlessly alongside other popular Workshop water mods[/b]!
 
 [h2]Key Features[/h2]
 [list]
@@ -11,9 +11,10 @@
 [*][b]Vanilla Water Tanks: Auto-Receive & Higher Upgrade Cap[/b]:
   — Double-click any vanilla Water Tank to set [b]Auto-Receive[/b] across all 6 tiers ([b]Pure → High Quality → Base → Ghostwater → Rustwater → Gutterflow[/b]) + a [b]Collect Now[/b] button, complete with a 10-step front level gauge.
   — Raises the Scrap Metal / Ingot upgrade capacity cap from vanilla 50L to [b]500L by default[/b] (configurable from [b]50L to 2000L[/b]).
-[*][b]4-Machine Overnight Auto-Ship & Auto-Refill[/b]:
-  — Adds an [b]Auto-Ship[/b] panel & [b]Ship Now[/b] button to [b]Water Purifiers[/b], [b]Moisture Farms[/b], [b]Evaporators[/b] (100% Pure Water distillation), and [b]Hydroponics[/b] (Hydroreed purification).
-  — Routes finished water into matching tanks overnight without ever mixing tiers, and automatically refills eligible bottles from the faucet.
+[*][b]4-Machine Overnight Auto-Ship, Auto-Refill & Smart Chemistry / Pin Exclusion[/b]:
+  — Adds an [b]Auto-Ship[/b] panel & [b]Ship Now[/b] button to [b]Water Purifiers[/b], [b]Moisture Farms[/b], [b]Evaporators[/b] (100% Pure Water distillation), and [b]Hydroponics[/b] (Hydroreed purification), routing finished water into matching tanks overnight without ever mixing tiers.
+  — [b]Zero-Config Chemistry Protection[/b]: Automatically skips catalytic cultures, chemical reagents, waterless culture bases, and containers inside [b]Chemist Storage Bays[/b] or chemistry lab machines so UV light and water collection never disturb your chemistry recipes.
+  — [b]Pin to Exclude[/b]: Use the game's built-in [b]Pin[/b] on any individual bottle or storage container/bay to completely exclude it from automated purification, water collection, and tap refills (with clear hover tooltip status).
 [*][b]Quantitative Sales Jug (Budget-Matched Water Selling)[/b]:
   — Automatically appears on the counter when a water-buying customer arrives and stays protected even when clicking [b]Transfer All Items[/b].
   — Dynamically matches the customer's remaining budget across bargain discounts/markups (e.g. -10% / +10%), perfumes, and market events.
