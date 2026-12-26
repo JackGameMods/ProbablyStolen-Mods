@@ -63,8 +63,10 @@ namespace AllInOneWaterSystem
         public const string TAG_SHIP_PURE = "AUTO_WATER_SHIP_PURE";
         public const string TAG_SHIP_ANY = "AUTO_WATER_SHIP_ANY";
 
-        // Persistent per-container auto-refill from faucet tag (water tanks & ordinary water bottles)
+        // Persistent per-container auto-refill from faucet tags (water tanks & ordinary water bottles)
         public const string TAG_AUTO_REFILL_FAUCET = "JGM_AUTO_REFILL_FAUCET";
+        public const string TAG_AUTO_REFILL_SKIP_UV = "JGM_AUTO_REFILL_SKIP_UV";
+        public const string TAG_AUTO_REFILL_SKIP_FILTER = "JGM_AUTO_REFILL_SKIP_FILTER";
 
         // Chemistry & Pin Exclusion reason codes (zero reflection, caps=none)
         public const int EXCLUDE_NONE = 0;
@@ -73,6 +75,8 @@ namespace AllInOneWaterSystem
         public const int EXCLUDE_CHEMISTRY_HOST = 3;
         public const int EXCLUDE_PINNED_ITEM = 4;
         public const int EXCLUDE_PINNED_STORAGE = 5;
+
+        private static readonly Color COLOR_SUB_TOGGLE_LOCKED = new Color(0.48f, 0.52f, 0.58f, 1f);
 
         // 6-tier vivid palette (WaterFeatureHelper indices: 0=Pure, 1=HQ, 2=Base, 3=Ghost, 4=Rust, 5=Gutterflow)
         private static readonly Color COLOR_OFF = new Color(0.55f, 0.60f, 0.68f, 1f);
@@ -392,6 +396,7 @@ namespace AllInOneWaterSystem
         private static readonly HashSet<GameItem> _attachedTankWindows = new HashSet<GameItem>();
         private static readonly HashSet<GameItem> _attachedBottleWindows = new HashSet<GameItem>();
         private static readonly HashSet<GameItem> _ownCreatedBottleWindows = new HashSet<GameItem>();
+        private static readonly HashSet<GameItem> _pendingEmptyRefillOnWindowClose = new HashSet<GameItem>();
         private static readonly HashSet<GameItem> _hookedPurifierVisuals = new HashSet<GameItem>();
         private static readonly HashSet<GameItem> _hookedMoistureVisuals = new HashSet<GameItem>();
         private static readonly HashSet<GameItem> _hookedEvaporatorVisuals = new HashSet<GameItem>();
@@ -406,7 +411,11 @@ namespace AllInOneWaterSystem
         private static readonly Dictionary<GameItem, MachineryRadioList> _hydroponicRadios = new Dictionary<GameItem, MachineryRadioList>();
         private static readonly Dictionary<GameItem, MachineryRadioList> _tankRadios = new Dictionary<GameItem, MachineryRadioList>();
         private static readonly Dictionary<GameItem, MachineryRadioButton> _tankRefillToggles = new Dictionary<GameItem, MachineryRadioButton>();
+        private static readonly Dictionary<GameItem, MachineryRadioButton> _tankSkipUvToggles = new Dictionary<GameItem, MachineryRadioButton>();
+        private static readonly Dictionary<GameItem, MachineryRadioButton> _tankSkipFilterToggles = new Dictionary<GameItem, MachineryRadioButton>();
         private static readonly Dictionary<GameItem, MachineryRadioButton> _bottleRefillToggles = new Dictionary<GameItem, MachineryRadioButton>();
+        private static readonly Dictionary<GameItem, MachineryRadioButton> _bottleSkipUvToggles = new Dictionary<GameItem, MachineryRadioButton>();
+        private static readonly Dictionary<GameItem, MachineryRadioButton> _bottleSkipFilterToggles = new Dictionary<GameItem, MachineryRadioButton>();
 
         // Procedural & extracted sprite caches
         private static Sprite _cachedUvSprite;
@@ -884,6 +893,7 @@ namespace AllInOneWaterSystem
             _attachedTankWindows.Clear();
             _attachedBottleWindows.Clear();
             _ownCreatedBottleWindows.Clear();
+            _pendingEmptyRefillOnWindowClose.Clear();
             _hookedPurifierVisuals.Clear();
             _hookedMoistureVisuals.Clear();
             _hookedEvaporatorVisuals.Clear();
@@ -896,7 +906,11 @@ namespace AllInOneWaterSystem
             _hydroponicRadios.Clear();
             _tankRadios.Clear();
             _tankRefillToggles.Clear();
+            _tankSkipUvToggles.Clear();
+            _tankSkipFilterToggles.Clear();
             _bottleRefillToggles.Clear();
+            _bottleSkipUvToggles.Clear();
+            _bottleSkipFilterToggles.Clear();
             _faucetDispensingPending = false;
             _isApplyingPurify = false;
             _isSimulatingPrice = false;
@@ -2187,7 +2201,7 @@ namespace AllInOneWaterSystem
                         if (_cfgFaucetAutoEjectDepleted != null) _cfgFaucetAutoEjectDepleted.Set(isOn);
                         if (isOn) MaintainFaucetFilters(false);
                     }
-                ).SetDescription(L("faucet_toggle_eject_desc", "耗盡（0 耐久）的一般濾水器與水培蘆葦濾芯自動退回物品欄（高級自回耐久濾水器會保留）"));
+                ).SetDescription(L("faucet_toggle_eject_desc", "0 耐久消耗芯自動退回（保留高級濾芯）"));
 
                 _faucetAutoReceiveToggle = new MachineryRadioButton(
                     L("faucet_toggle_receive_hydroreed", "自動接收蘆葦芯"),
@@ -2197,7 +2211,7 @@ namespace AllInOneWaterSystem
                         if (_cfgFaucetAutoReceiveHydroreed != null) _cfgFaucetAutoReceiveHydroreed.Set(isOn);
                         if (isOn) MaintainFaucetFilters(false);
                     }
-                ).SetDescription(L("faucet_toggle_receive_hydroreed_desc", "自動從水耕箱輸出格接收新鮮水培蘆葦濾芯至水龍頭濾水器槽"));
+                );
 
                 MachineryButton syncBtn = new MachineryButton(
                     L("btn_sync_filters", "立即整理濾芯"),
@@ -2207,7 +2221,7 @@ namespace AllInOneWaterSystem
                     },
                     0,
                     0
-                ).SetFillWidth(true).SetDescription(L("btn_sync_filters_desc", "立刻退還耗盡的非自回耐久濾芯，並從水耕箱補入水培蘆葦濾芯"));
+                ).SetFillWidth(true);
 
                 MachineryStack autoStack = MachineryStack.Vertical(new PixelElement[]
                 {
@@ -2861,14 +2875,16 @@ namespace AllInOneWaterSystem
                 try
                 {
                     bool anyChanged = false;
+                    bool skipFilters = ShouldApplyContainerSkipFilter(applyFiltersAndTablets, IsContainerAutoRefillFaucetEnabled(item), IsContainerAutoRefillSkipFilterEnabled(item));
+                    bool skipUv = ShouldApplyContainerSkipUv(IsContainerAutoRefillFaucetEnabled(item), IsContainerAutoRefillSkipUvEnabled(item));
 
-                    if (applyFiltersAndTablets && ApplyFaucetFilters(item, baselineParts))
+                    if (applyFiltersAndTablets && !skipFilters && ApplyFaucetFilters(item, baselineParts))
                     {
                         anyChanged = true;
                         MaintainFaucetFilters(false);
                     }
 
-                    if (CanAutoUV())
+                    if (!skipUv && CanAutoUV())
                     {
                         string microbeTag = Liquid.GetCurrentPartFromId("microbe");
                         if (!string.IsNullOrEmpty(microbeTag))
@@ -3041,29 +3057,138 @@ namespace AllInOneWaterSystem
             return passes;
         }
 
+        public static bool ShouldAllowAutoRefillSubOptionEval(bool autoRefillEnabled)
+        {
+            return autoRefillEnabled;
+        }
+
+        public static bool ShouldApplyContainerSkipUv(bool autoRefillEnabled, bool skipUvTag)
+        {
+            return autoRefillEnabled && skipUvTag;
+        }
+
+        public static bool ShouldApplyContainerSkipFilter(bool applyFiltersAndTablets, bool autoRefillEnabled, bool skipFilterTag)
+        {
+            return applyFiltersAndTablets && autoRefillEnabled && skipFilterTag;
+        }
+
         public static bool IsContainerAutoRefillFaucetEnabled(GameItem item)
         {
             return item != null && item.IsTag(TAG_AUTO_REFILL_FAUCET);
         }
 
-        public static void SetContainerAutoRefillFaucet(GameItem item, bool enabled)
+        public static bool IsContainerAutoRefillSkipUvEnabled(GameItem item)
+        {
+            return item != null && item.IsTag(TAG_AUTO_REFILL_FAUCET) && item.IsTag(TAG_AUTO_REFILL_SKIP_UV);
+        }
+
+        public static bool IsContainerAutoRefillSkipFilterEnabled(GameItem item)
+        {
+            return item != null && item.IsTag(TAG_AUTO_REFILL_FAUCET) && item.IsTag(TAG_AUTO_REFILL_SKIP_FILTER);
+        }
+
+        public static void SyncContainerWindowToggles(GameItem item)
+        {
+            if (item == null) return;
+            if (WaterTankHelper.IsTank(item))
+            {
+                SyncTankRadio(item);
+            }
+            else
+            {
+                SyncBottleRefillToggle(item);
+            }
+        }
+
+        public static void SetContainerAutoRefillSkipUv(GameItem item, bool skipUv)
+        {
+            if (item == null) return;
+            if (!ShouldAllowAutoRefillSubOptionEval(IsContainerAutoRefillFaucetEnabled(item)))
+            {
+                item.DisableTag(TAG_AUTO_REFILL_SKIP_UV, false);
+                SyncContainerWindowToggles(item);
+                return;
+            }
+            if (skipUv) item.EnableTag(TAG_AUTO_REFILL_SKIP_UV, false);
+            else item.DisableTag(TAG_AUTO_REFILL_SKIP_UV, false);
+            SyncContainerWindowToggles(item);
+        }
+
+        public static void SetContainerAutoRefillSkipFilter(GameItem item, bool skipFilter)
+        {
+            if (item == null) return;
+            if (!ShouldAllowAutoRefillSubOptionEval(IsContainerAutoRefillFaucetEnabled(item)))
+            {
+                item.DisableTag(TAG_AUTO_REFILL_SKIP_FILTER, false);
+                SyncContainerWindowToggles(item);
+                return;
+            }
+            if (skipFilter) item.EnableTag(TAG_AUTO_REFILL_SKIP_FILTER, false);
+            else item.DisableTag(TAG_AUTO_REFILL_SKIP_FILTER, false);
+            SyncContainerWindowToggles(item);
+        }
+
+        public static void SetContainerAutoRefillFaucet(GameItem item, bool enabled, bool deferEmptyRefillUntilWindowClose)
         {
             if (item == null) return;
             if (enabled)
             {
                 item.EnableTag(TAG_AUTO_REFILL_FAUCET, false);
+                SyncContainerWindowToggles(item);
                 if (WaterHelper.IsEmpty(item) && GeneralHelper.IsItemOwned(item) && !IsInTrash(item))
                 {
-                    TryRefillContainerFromFaucet(item);
+                    if (deferEmptyRefillUntilWindowClose)
+                    {
+                        _pendingEmptyRefillOnWindowClose.Add(item);
+                    }
+                    else
+                    {
+                        _pendingEmptyRefillOnWindowClose.Remove(item);
+                        TryRefillContainerFromFaucet(item);
+                    }
                 }
             }
             else
             {
+                _pendingEmptyRefillOnWindowClose.Remove(item);
                 item.DisableTag(TAG_AUTO_REFILL_FAUCET, false);
+                item.DisableTag(TAG_AUTO_REFILL_SKIP_UV, false);
+                item.DisableTag(TAG_AUTO_REFILL_SKIP_FILTER, false);
+                SyncContainerWindowToggles(item);
+            }
+        }
+
+        public static void OnContainerConfigWindowClosed(GameItem item)
+        {
+            if (item == null) return;
+            if (!_pendingEmptyRefillOnWindowClose.Remove(item)) return;
+            if (!IsStoreSceneReady() || _isLoadingGame || SaveManager.IsDecoding) return;
+            if (!IsLiveGameItem(item) || !IsContainerAutoRefillFaucetEnabled(item)) return;
+            if (WaterHelper.IsEmpty(item) && GeneralHelper.IsItemOwned(item) && !IsInTrash(item))
+            {
+                TryRefillContainerFromFaucet(item);
             }
         }
 
         public static void TryRefillContainerFromFaucet(GameItem container)
+        {
+            TryRefillContainerFromFaucet(container, true);
+        }
+
+        public static void TryRefillContainerFromFaucetNowManual(GameItem container)
+        {
+            if (container == null) return;
+            _pendingEmptyRefillOnWindowClose.Remove(container);
+            int beforeVol = WaterHelper.GetTotalVolume(container);
+            TryRefillContainerFromFaucet(container, false);
+            int afterVol = WaterHelper.GetTotalVolume(container);
+            if (afterVol <= beforeVol)
+            {
+                AudioHelper.UIAudioClicked();
+            }
+        }
+
+        public static void TryRefillContainerFromFaucet(GameItem container, bool requireEmpty)
         {
             if (_isApplyingPurify || _isSimulatingPrice || _isInternalTransfer || _isRefillingFromFaucet || _isLoadingGame || SaveManager.IsDecoding || container == null) return;
             _isRefillingFromFaucet = true;
@@ -3074,8 +3199,16 @@ namespace AllInOneWaterSystem
                 if (IsBottleInsideMachine(container) && !IsBottleRefillableInMachine(container)) return;
                 if (!GeneralHelper.IsItemOwned(container)) return;
                 if (IsInTrash(container)) return;
-                if (!WaterHelper.IsEmpty(container)) return;
-                if (IsContainerExcludedFromWaterAutomation(container, false)) return;
+                bool isEmpty = WaterHelper.IsEmpty(container);
+                if (requireEmpty)
+                {
+                    if (!isEmpty) return;
+                }
+                else
+                {
+                    if (WaterHelper.GetFreeCapacity(container) <= 0) return;
+                }
+                if (IsContainerExcludedFromWaterAutomation(container, !isEmpty)) return;
 
                 NetworkUpgrade rustTap = NetworkUpgrade.GetUpgradeById("RUSTWATER_TAP");
                 NetworkUpgrade gutterTap = NetworkUpgrade.GetUpgradeById("GUTTERFLOW_TAP");
@@ -3438,18 +3571,37 @@ namespace AllInOneWaterSystem
                     0
                 );
                 collectNowBtn.SetFillWidth(true);
-                collectNowBtn.SetDescription(L("btn_collect_now_desc", "立即從所有符合品質的自動出貨淨水器與產水器蒐集水分"));
+
+                bool refillOn = IsContainerAutoRefillFaucetEnabled(tank);
 
                 MachineryRadioButton refillToggle = new MachineryRadioButton(
                     L("toggle_container_auto_refill", "空時自動補水"),
-                    IsContainerAutoRefillFaucetEnabled(tank),
+                    refillOn,
                     delegate (bool isOn)
                     {
-                        SetContainerAutoRefillFaucet(tank, isOn);
+                        SetContainerAutoRefillFaucet(tank, isOn, true);
                     }
-                ).SetDescription(L("toggle_container_auto_refill_desc", "此容器變空時，自動從已解鎖的牆上水龍頭補滿（並套用水龍頭淨水裝備）"));
+                );
 
-                MachineryStack stack = MachineryStack.Vertical(new PixelElement[] { radio, refillToggle, collectNowBtn });
+                MachineryRadioButton skipUvToggle = new MachineryRadioButton(
+                    L("toggle_container_skip_uv", "不照 UV"),
+                    IsContainerAutoRefillSkipUvEnabled(tank),
+                    delegate (bool isOn)
+                    {
+                        SetContainerAutoRefillSkipUv(tank, isOn);
+                    }
+                ).SetTextColor(refillOn ? (Color?)null : COLOR_SUB_TOGGLE_LOCKED);
+
+                MachineryRadioButton skipFilterToggle = new MachineryRadioButton(
+                    L("toggle_container_skip_filter", "不經過濾器"),
+                    IsContainerAutoRefillSkipFilterEnabled(tank),
+                    delegate (bool isOn)
+                    {
+                        SetContainerAutoRefillSkipFilter(tank, isOn);
+                    }
+                ).SetTextColor(refillOn ? (Color?)null : COLOR_SUB_TOGGLE_LOCKED);
+
+                MachineryStack stack = MachineryStack.Vertical(new PixelElement[] { radio, refillToggle, skipUvToggle, skipFilterToggle, collectNowBtn }).SetAlign(MachineryStack.Align.Start);
                 MachineryPanel panel = MachineHelper.Panel(L("panel_auto_receive", "自動接收品質"), stack, "auto_water_receive", false);
                 PixelWindow win = MachineHelper.CreateMachineryWindow(true, new MachineryPanel[] { panel });
 
@@ -3459,11 +3611,19 @@ namespace AllInOneWaterSystem
                     if (origOpen != null) origOpen();
                     SyncTankRadio(tank);
                 };
+                Action origClose = win.closeCallback;
+                win.closeCallback = delegate
+                {
+                    if (origClose != null) origClose();
+                    OnContainerConfigWindowClosed(tank);
+                };
 
                 tank.SetContentWindow(win);
                 _attachedTankWindows.Add(tank);
                 _tankRadios[tank] = radio;
                 _tankRefillToggles[tank] = refillToggle;
+                _tankSkipUvToggles[tank] = skipUvToggle;
+                _tankSkipFilterToggles[tank] = skipFilterToggle;
             }
             catch (Exception ex)
             {
@@ -3483,10 +3643,23 @@ namespace AllInOneWaterSystem
                     radio.Select(mode, false);
                 }
             }
+            bool refillOn = IsContainerAutoRefillFaucetEnabled(tank);
             MachineryRadioButton refillToggle;
             if (_tankRefillToggles.TryGetValue(tank, out refillToggle) && refillToggle != null)
             {
-                refillToggle.SetOn(IsContainerAutoRefillFaucetEnabled(tank), false);
+                refillToggle.SetOn(refillOn, false);
+            }
+            MachineryRadioButton skipUvToggle;
+            if (_tankSkipUvToggles.TryGetValue(tank, out skipUvToggle) && skipUvToggle != null)
+            {
+                skipUvToggle.SetOn(refillOn && IsContainerAutoRefillSkipUvEnabled(tank), false);
+                skipUvToggle.SetTextColor(refillOn ? (Color?)null : COLOR_SUB_TOGGLE_LOCKED);
+            }
+            MachineryRadioButton skipFilterToggle;
+            if (_tankSkipFilterToggles.TryGetValue(tank, out skipFilterToggle) && skipFilterToggle != null)
+            {
+                skipFilterToggle.SetOn(refillOn && IsContainerAutoRefillSkipFilterEnabled(tank), false);
+                skipFilterToggle.SetTextColor(refillOn ? (Color?)null : COLOR_SUB_TOGGLE_LOCKED);
             }
         }
 
@@ -3512,17 +3685,37 @@ namespace AllInOneWaterSystem
 
             try
             {
+                bool refillOn = IsContainerAutoRefillFaucetEnabled(container);
+
                 MachineryRadioButton refillToggle = new MachineryRadioButton(
                     L("toggle_container_auto_refill", "空時自動補水"),
-                    IsContainerAutoRefillFaucetEnabled(container),
+                    refillOn,
                     delegate (bool isOn)
                     {
-                        SetContainerAutoRefillFaucet(container, isOn);
+                        SetContainerAutoRefillFaucet(container, isOn, true);
                     }
-                ).SetDescription(L("toggle_container_auto_refill_desc", "此容器變空時，自動從已解鎖的牆上水龍頭補滿（並套用水龍頭淨水裝備）"));
+                );
 
-                MachineryStack stack = MachineryStack.Vertical(new PixelElement[] { refillToggle });
-                MachineryPanel refillPanel = MachineHelper.Panel(L("panel_container_auto_refill", "自動補水"), stack, "auto_water_refill", false);
+                MachineryRadioButton skipUvToggle = new MachineryRadioButton(
+                    L("toggle_container_skip_uv", "不照 UV"),
+                    IsContainerAutoRefillSkipUvEnabled(container),
+                    delegate (bool isOn)
+                    {
+                        SetContainerAutoRefillSkipUv(container, isOn);
+                    }
+                ).SetTextColor(refillOn ? (Color?)null : COLOR_SUB_TOGGLE_LOCKED);
+
+                MachineryRadioButton skipFilterToggle = new MachineryRadioButton(
+                    L("toggle_container_skip_filter", "不經過濾器"),
+                    IsContainerAutoRefillSkipFilterEnabled(container),
+                    delegate (bool isOn)
+                    {
+                        SetContainerAutoRefillSkipFilter(container, isOn);
+                    }
+                ).SetTextColor(refillOn ? (Color?)null : COLOR_SUB_TOGGLE_LOCKED);
+
+                MachineryStack stack = MachineryStack.Vertical(new PixelElement[] { refillToggle, skipUvToggle, skipFilterToggle }).SetAlign(MachineryStack.Align.Start);
+                MachineryPanel refillPanel = MachineHelper.Panel(null, stack, "auto_water_refill", false);
 
                 if (container.contentWindow == null)
                 {
@@ -3533,11 +3726,19 @@ namespace AllInOneWaterSystem
                         if (origOpen != null) origOpen();
                         SyncBottleRefillToggle(container);
                     };
+                    Action origClose = win.closeCallback;
+                    win.closeCallback = delegate
+                    {
+                        if (origClose != null) origClose();
+                        OnContainerConfigWindowClosed(container);
+                    };
 
                     container.SetContentWindow(win);
                     _ownCreatedBottleWindows.Add(container);
                     _attachedBottleWindows.Add(container);
                     _bottleRefillToggles[container] = refillToggle;
+                    _bottleSkipUvToggles[container] = skipUvToggle;
+                    _bottleSkipFilterToggles[container] = skipFilterToggle;
                     return;
                 }
 
@@ -3555,10 +3756,18 @@ namespace AllInOneWaterSystem
                         if (origOpen != null) origOpen();
                         SyncBottleRefillToggle(container);
                     };
+                    Action origClose = existingWin.closeCallback;
+                    existingWin.closeCallback = delegate
+                    {
+                        if (origClose != null) origClose();
+                        OnContainerConfigWindowClosed(container);
+                    };
 
                     existingWin.Validate();
                     _attachedBottleWindows.Add(container);
                     _bottleRefillToggles[container] = refillToggle;
+                    _bottleSkipUvToggles[container] = skipUvToggle;
+                    _bottleSkipFilterToggles[container] = skipFilterToggle;
                     return;
                 }
 
@@ -3581,10 +3790,18 @@ namespace AllInOneWaterSystem
                         if (origOpen != null) origOpen();
                         SyncBottleRefillToggle(container);
                     };
+                    Action origClose = existingWin.closeCallback;
+                    existingWin.closeCallback = delegate
+                    {
+                        if (origClose != null) origClose();
+                        OnContainerConfigWindowClosed(container);
+                    };
 
                     existingWin.Validate();
                     _attachedBottleWindows.Add(container);
                     _bottleRefillToggles[container] = refillToggle;
+                    _bottleSkipUvToggles[container] = skipUvToggle;
+                    _bottleSkipFilterToggles[container] = skipFilterToggle;
                 }
             }
             catch (Exception ex)
@@ -3596,10 +3813,23 @@ namespace AllInOneWaterSystem
         public static void SyncBottleRefillToggle(GameItem container)
         {
             if (container == null) return;
+            bool refillOn = IsContainerAutoRefillFaucetEnabled(container);
             MachineryRadioButton refillToggle;
             if (_bottleRefillToggles.TryGetValue(container, out refillToggle) && refillToggle != null)
             {
-                refillToggle.SetOn(IsContainerAutoRefillFaucetEnabled(container), false);
+                refillToggle.SetOn(refillOn, false);
+            }
+            MachineryRadioButton skipUvToggle;
+            if (_bottleSkipUvToggles.TryGetValue(container, out skipUvToggle) && skipUvToggle != null)
+            {
+                skipUvToggle.SetOn(refillOn && IsContainerAutoRefillSkipUvEnabled(container), false);
+                skipUvToggle.SetTextColor(refillOn ? (Color?)null : COLOR_SUB_TOGGLE_LOCKED);
+            }
+            MachineryRadioButton skipFilterToggle;
+            if (_bottleSkipFilterToggles.TryGetValue(container, out skipFilterToggle) && skipFilterToggle != null)
+            {
+                skipFilterToggle.SetOn(refillOn && IsContainerAutoRefillSkipFilterEnabled(container), false);
+                skipFilterToggle.SetTextColor(refillOn ? (Color?)null : COLOR_SUB_TOGGLE_LOCKED);
             }
         }
 
@@ -3724,7 +3954,6 @@ namespace AllInOneWaterSystem
                     0
                 );
                 shipNowBtn.SetFillWidth(true);
-                shipNowBtn.SetDescription(L("btn_ship_now_desc", "立即將符合條件的水送入店內對應水質的儲水槽"));
 
                 MachineryStack stack = MachineryStack.Vertical(new PixelElement[] { radio, shipNowBtn });
                 MachineryPanel panel = MachineHelper.Panel(L("panel_auto_ship", "自動出貨"), stack, "auto_water_ship", false);
@@ -7629,6 +7858,26 @@ namespace AllInOneWaterSystem
         // =====================================================================
         // Section 7: Tooltips
         // =====================================================================
+        private static string BuildAutoRefillTooltipLine(GameItem item)
+        {
+            string line = L("tooltip_faucet_auto_refill_on", "空時自動補水：開啟");
+            bool skipUv = IsContainerAutoRefillSkipUvEnabled(item);
+            bool skipFilter = IsContainerAutoRefillSkipFilterEnabled(item);
+            if (skipUv && skipFilter)
+            {
+                return line + " (" + L("toggle_container_skip_uv", "不照 UV") + " / " + L("toggle_container_skip_filter", "不經過濾器") + ")";
+            }
+            if (skipUv)
+            {
+                return line + " (" + L("toggle_container_skip_uv", "不照 UV") + ")";
+            }
+            if (skipFilter)
+            {
+                return line + " (" + L("toggle_container_skip_filter", "不經過濾器") + ")";
+            }
+            return line;
+        }
+
         private static void OnCreateTooltipLate(RichTextBuilder builder, GameItem item)
         {
             if (!Enabled || builder == null || item == null) return;
@@ -7653,10 +7902,6 @@ namespace AllInOneWaterSystem
                         {
                             builder.AddLine("<color=" + GetTierHex(targetTier) + ">" + L("tooltip_ship_target", "自動出貨目標：") + GetTierLabel(targetTier) + "</color>");
                         }
-                        else
-                        {
-                            builder.AddLine("<color=#9AA4B2>" + L("tooltip_ship_off", "自動出貨：關閉") + "</color>");
-                        }
                     }
                 }
                 else if (WaterTankHelper.IsTank(item))
@@ -7668,33 +7913,21 @@ namespace AllInOneWaterSystem
                         {
                             builder.AddLine("<color=" + GetTierHex(targetTier) + ">" + L("tooltip_tank_target", "自動接收水質：") + GetTierLabel(targetTier) + "</color>");
                         }
-                        else
-                        {
-                            builder.AddLine("<color=#9AA4B2>" + L("tooltip_tank_off", "自動接收水質：關閉（雙擊設定）") + "</color>");
-                        }
                     }
                     if (GeneralHelper.IsItemOwned(item))
                     {
                         if (IsContainerAutoRefillFaucetEnabled(item))
                         {
-                            builder.AddLine("<color=#2EE6FF>" + L("tooltip_faucet_auto_refill_on", "空時自動從水龍頭補水：開啟") + "</color>");
+                            builder.AddLine("<color=#2EE6FF>" + BuildAutoRefillTooltipLine(item) + "</color>");
                         }
                         int tankReason = GetContainerExclusionReason(item, !WaterHelper.IsEmpty(item));
                         if (tankReason == EXCLUDE_PINNED_ITEM)
                         {
-                            builder.AddLine("<color=#FFB84D>" + L("tooltip_excluded_pinned_item", "水商自動化：已排除（已釘選）") + "</color>");
+                            builder.AddLine("<color=#FFB84D>" + L("tooltip_excluded_pinned_item", "已排除自動收補水（已固定）") + "</color>");
                         }
                         else if (tankReason == EXCLUDE_PINNED_STORAGE)
                         {
-                            builder.AddLine("<color=#FFB84D>" + L("tooltip_excluded_pinned_storage", "水商自動化：已排除（所在儲物空間已釘選）") + "</color>");
-                        }
-                        else if (tankReason == EXCLUDE_CHEMISTRY_LIQUID)
-                        {
-                            builder.AddLine("<color=#FFB84D>" + L("tooltip_excluded_chem_liquid", "水商自動化：已排除（含化學成分／菌種）") + "</color>");
-                        }
-                        else if (tankReason == EXCLUDE_CHEMISTRY_HOST)
-                        {
-                            builder.AddLine("<color=#9AA4B2>" + L("tooltip_excluded_chem_host", "水商自動化：已排除（化學儲藏／設備）") + "</color>");
+                            builder.AddLine("<color=#FFB84D>" + L("tooltip_excluded_pinned_storage", "已排除自動收補水（所在容器已固定）") + "</color>");
                         }
                     }
                 }
@@ -7722,18 +7955,10 @@ namespace AllInOneWaterSystem
                         }
                         builder.AddLine("<color=#2EE6FF>" + L("tooltip_jug_budget", "此桶可用預算上限：") + curPrice + "¢ / " + remBudget + "¢</color>");
                     }
-                    if (SalesJugOneClickFill)
-                    {
-                        builder.AddLine("<color=#FFDB33>" + L("tooltip_jug_dblclick", "提示：雙擊一鍵從儲水槽精準抽水／退回超額水量") + "</color>");
-                    }
-                }
-                else if (item.identifier == "storage_bay_chem" && GeneralHelper.IsItemOwned(item))
-                {
-                    builder.AddLine("<color=#9AA4B2>" + L("tooltip_storage_chem_auto_excluded", "水商自動化：此儲藏區內容器自動排除") + "</color>");
                 }
                 else if (IsPinnableExclusionStorageHost(item) && ItemPinHelper.IsPinned(item))
                 {
-                    builder.AddLine("<color=#FFB84D>" + L("tooltip_storage_pinned_excluded", "水商自動化：此儲物空間內容器已排除（已釘選）") + "</color>");
+                    builder.AddLine("<color=#FFB84D>" + L("tooltip_storage_pinned_excluded", "此容器內水瓶已排除自動收補水（已固定）") + "</color>");
                 }
                 else if (item.IsTag(WaterHelper.LIQUID_CONTAINER_TAG)
                     && !WaterTankHelper.IsTank(item)
@@ -7746,23 +7971,15 @@ namespace AllInOneWaterSystem
                     int reason = GetContainerExclusionReason(item, !WaterHelper.IsEmpty(item));
                     if (reason == EXCLUDE_PINNED_ITEM)
                     {
-                        builder.AddLine("<color=#FFB84D>" + L("tooltip_excluded_pinned_item", "水商自動化：已排除（已釘選）") + "</color>");
+                        builder.AddLine("<color=#FFB84D>" + L("tooltip_excluded_pinned_item", "已排除自動收補水（已固定）") + "</color>");
                     }
                     else if (reason == EXCLUDE_PINNED_STORAGE)
                     {
-                        builder.AddLine("<color=#FFB84D>" + L("tooltip_excluded_pinned_storage", "水商自動化：已排除（所在儲物空間已釘選）") + "</color>");
-                    }
-                    else if (reason == EXCLUDE_CHEMISTRY_LIQUID)
-                    {
-                        builder.AddLine("<color=#FFB84D>" + L("tooltip_excluded_chem_liquid", "水商自動化：已排除（含化學成分／菌種）") + "</color>");
-                    }
-                    else if (reason == EXCLUDE_CHEMISTRY_HOST)
-                    {
-                        builder.AddLine("<color=#9AA4B2>" + L("tooltip_excluded_chem_host", "水商自動化：已排除（化學儲藏／設備）") + "</color>");
+                        builder.AddLine("<color=#FFB84D>" + L("tooltip_excluded_pinned_storage", "已排除自動收補水（所在容器已固定）") + "</color>");
                     }
                     if (IsContainerAutoRefillFaucetEnabled(item))
                     {
-                        builder.AddLine("<color=#2EE6FF>" + L("tooltip_faucet_auto_refill_on", "空時自動從水龍頭補水：開啟") + "</color>");
+                        builder.AddLine("<color=#2EE6FF>" + BuildAutoRefillTooltipLine(item) + "</color>");
                     }
                 }
             }
@@ -8276,6 +8493,23 @@ namespace AllInOneWaterSystem
         {
             if (ModEntry.IsSimulatingPrice || gameItem == null || gameItem.parentInventory == null) return;
             ModEntry.RefreshSingleLiquidTargetVisual(gameItem);
+        }
+    }
+
+    [HarmonyPatch(typeof(PixelWindow), "Hide")]
+    public static class Patch_PixelWindow_Hide
+    {
+        public static void Postfix(PixelWindow __instance)
+        {
+            if (__instance == null || __instance.parentItems == null) return;
+            for (int i = 0; i < __instance.parentItems.Count; i++)
+            {
+                GameItem owner = __instance.parentItems[i];
+                if (owner != null)
+                {
+                    ModEntry.OnContainerConfigWindowClosed(owner);
+                }
+            }
         }
     }
 

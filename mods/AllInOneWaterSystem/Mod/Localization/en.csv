@@ -64,11 +64,9 @@ panel_filters,Water Filters
 panel_tablets,Purif. Tablets
 panel_faucet_auto,Auto-Manage
 faucet_toggle_eject,Auto-Eject Spent
-faucet_toggle_eject_desc,"Automatically ejects depleted (0 durability) standard & Hydroreed filters to your inventory (regenerating Advanced Filters stay)"
+faucet_toggle_eject_desc,"Ejects 0-durability disposable filters (keeps Advanced)"
 faucet_toggle_receive_hydroreed,Auto-Pull Hydroreed
-faucet_toggle_receive_hydroreed_desc,"Automatically receives fresh Hydroreed Filters from owned Hydroponic output slots into the faucet"
 btn_sync_filters,Sync Filters
-btn_sync_filters_desc,"Immediately ejects spent expendable filters and pulls fresh Hydroreed Filters from Hydroponics"
 tier_off,Off
 tier_pure,Pure Water
 tier_hq,High Quality
@@ -80,29 +78,21 @@ tier_any_match,Auto-Match Tank
 panel_auto_receive,Auto-Receive Tier
 panel_auto_ship,Auto-Ship
 btn_collect_now,Collect Now
-btn_collect_now_desc,"Immediately collect matching water from all auto-shipping Water Purifiers, Moisture Farms, Evaporators, and Hydroponics"
 btn_ship_now,Ship Now
-btn_ship_now_desc,Immediately transfer matching water into owned Water Tanks configured for this tier
 sales_jug_name,Quantitative Sales Jug
 sales_jug_desc,"Sales jug that automatically matches the customer's remaining budget. Double-click to fill or return excess water from your Water Tanks; unsold water returns automatically."
 tooltip_ship_target,"Auto-Ship Target: "
-tooltip_ship_off,"Auto-Ship: Off"
 tooltip_tank_target,"Auto-Receive Tier: "
-tooltip_tank_off,"Auto-Receive Tier: Off (Double-click to set)"
 tooltip_jug_budget,"Customer Budget Cap: "
-tooltip_jug_dblclick,"Tip: Double-click to auto-fill from tanks (or return excess)"
 tooltip_faucet_filtered_water,"Filtered Tap Output: "
 tooltip_faucet_remaining_contam,"Remaining After Filter: "
 tooltip_faucet_no_contam,None
 panel_water_source,Water Source
 tier_ultrapure,Ultrapure (100%)
-tooltip_excluded_chem_liquid,"Water Automation: Excluded (Chemistry / Culture)"
-tooltip_excluded_chem_host,"Water Automation: Excluded (Chemistry Storage / Lab)"
-tooltip_excluded_pinned_item,"Water Automation: Excluded (Pinned)"
-tooltip_excluded_pinned_storage,"Water Automation: Excluded (Pinned Storage)"
-tooltip_storage_chem_auto_excluded,"Water Automation: Containers Inside Auto-Excluded"
-tooltip_storage_pinned_excluded,"Water Automation: Containers Inside Excluded (Pinned)"
-panel_container_auto_refill,Auto-Refill
+tooltip_excluded_pinned_item,"Excluded from Water Auto (Pinned)"
+tooltip_excluded_pinned_storage,"Excluded from Water Auto (Storage Pinned)"
+tooltip_storage_pinned_excluded,"Containers Inside Excluded (Pinned)"
 toggle_container_auto_refill,Auto-Refill When Empty
-toggle_container_auto_refill_desc,"Automatically refills this container to full from your unlocked wall faucet whenever it becomes empty (applying faucet purification)"
-tooltip_faucet_auto_refill_on,"Auto-Refill from Faucet When Empty: On"
+tooltip_faucet_auto_refill_on,"Auto-Refill When Empty: On"
+toggle_container_skip_uv,Skip UV
+toggle_container_skip_filter,Skip Filters

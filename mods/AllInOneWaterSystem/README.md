@@ -1,7 +1,7 @@
 # 水商一條龍：全自動淨水與定量售水 | All-in-One Water System
 
 > **Author**: `JackGameMods`  
-> **Version**: `0.9.13`  
+> **Version**: `0.9.14`  
 > **Game**: *Probably Stolen*（《深空當鋪：可能是偷的》, Steam AppID `4348910`）  
 > **Steam Workshop**: [Workshop #3852779224](https://steamcommunity.com/sharedfiles/filedetails/?id=3852779224)  
 > **License**: [MIT License](../../LICENSE)
@@ -17,7 +17,7 @@
 - **水龍頭淨水裝備、擴容濾芯槽、自動管理與濾後水質預覽**：
   - **雙擊牆上水龍頭**開啟裝備視窗，可放入**紫外線燈**與**濾水器**（預設擴大為 **6×6＝12 支**，支援設定 3～12 欄即時調整，最高容納 24 支；相容水培蘆葦濾芯與高級濾水器過夜回耐久），並內建**自動管理**面板（自動退還 0 耐久耗盡濾芯、自動從水耕箱補入新鮮水培蘆葦濾芯）；直接拿紫外線燈對準水龍頭也可快速裝入。
   - 接水時自動依 **過濾 → 紫外線殺菌** 順序處理；滑鼠懸停水龍頭即可**即時預覽濾後出水水質與殘留雜質**（不扣耐久）。
-  - 水瓶倒入儲水槽清空後自動從已解鎖水龍頭補滿淨化；此外**所有儲水槽、一般水瓶與濾水壺**雙擊視窗內皆提供獨立的 **「空時自動補水」** 開關（開啟後只要倒空、售水抽乾或機器耗盡歸零，即自動從水龍頭一次補到全滿並合併音效；倒入排水孔則維持清空）。
+  - 水瓶倒入儲水槽清空後自動從已解鎖水龍頭補滿淨化；此外**所有儲水槽、一般水瓶與濾水壺**雙擊視窗內皆提供獨立的 **「空時自動補水」** 開關，並可自由搭配 **「不照 UV」** 與 **「不經過濾器」** 兩個子選項（想讓大水箱或養菌瓶自動接原水時免耗濾芯耐久、不殺微生物；倒入排水孔則維持清空）。
 - **原生儲水槽自動接收 ＆ 金屬升級擴容上限提高**：
   - 直接賦予原生**儲水槽**雙擊設定視窗，支援 **純水 → 優質水 → 基礎水 → 幽靈水 → 鐵鏽水 → 溝渠水** 全 6 階自動接收、「空時自動補水」開關與「立即蒐集」按鈕，正面自帶 10 段式水位計。
   - 提高以廢金屬／金屬錠升級儲水槽的容量上限：由原版 50L 預設提高至 **500L**（可自由設定 **50L～2000L**）。
@@ -50,7 +50,7 @@
 **Tired of manually refilling bottles, checking purifiers one by one, and calculating how much water fits a customer's budget?**  
 **All-in-One Water System** connects your entire water business — from **faucet purification & auto-refill**, **expanded Water Tanks & 4-machine overnight logistics**, to a **budget-matched Quantitative Sales Jug** — into one smooth automated pipeline, while **working seamlessly alongside other popular Workshop water mods**!
 
-- **Wall Faucet Purification, Auto-Manage, Live Output Preview & Per-Container Auto-Refill**: Double-click the wall faucet to equip a **UV Lamp** and up to **24 Water Filters** (6×6 = 12 filters by default, adjustable live from 3–12 columns; supports Hydroreed Filters, overnight Advanced Filter durability recovery, auto-ejecting spent disposable filters, and auto-pulling fresh Hydroreed Filters from Hydroponics). Hover for a live post-filter purity preview without consuming durability, and double-click **any Water Tank, Water Pitcher, or ordinary water bottle** to toggle **Auto-Refill When Empty** (fills all the way to full capacity from your unlocked tap whenever emptied; pouring into the Drain stays empty).
+- **Wall Faucet Purification, Auto-Manage, Live Output Preview & Per-Container Auto-Refill**: Double-click the wall faucet to equip a **UV Lamp** and up to **24 Water Filters** (6×6 = 12 filters by default, adjustable live from 3–12 columns; supports Hydroreed Filters, overnight Advanced Filter durability recovery, auto-ejecting spent disposable filters, and auto-pulling fresh Hydroreed Filters from Hydroponics). Hover for a live post-filter purity preview without consuming durability, and double-click **any Water Tank, Water Pitcher, or ordinary water bottle** to toggle **Auto-Refill When Empty** with optional **Skip UV** and **Skip Filters** sub-toggles (great for raw-water tanks or microbe cultivation without draining filter durability; pouring into the Drain stays empty).
 - **Vanilla Water Tanks: Auto-Receive & Higher Upgrade Cap**: Double-click any vanilla Water Tank to set **Auto-Receive** across all 6 tiers (**Pure → Gutterflow**), toggle **Auto-Refill When Empty**, or click **Collect Now**, and upgrade capacity with Scrap Metal / Ingots up to **500L by default** (configurable **50L–2000L**).
 - **4-Machine Overnight Auto-Ship, Auto-Refill & Smart Chemistry / Pin Exclusion**: Adds **Auto-Ship** & **Ship Now** to **Water Purifiers**, **Moisture Farms**, **Evaporators** (100% Pure Water distillation), and **Hydroponics** (Hydroreed purification), routing finished water into matching tanks overnight without mixing tiers. Automatically protects catalytic cultures, chemical reagents, waterless culture bases, and containers (both bottles and Water Tanks) inside **Chemist Storage Bays** or lab machines from UV & auto-collection — plus you can **Pin** any individual bottle, Water Tank, or storage container to exclude it manually with a clear tooltip indicator.
 - **Quantitative Sales Jug (Budget-Matched Water Selling)**: Automatically appears on the counter for water buyers (protected from *Transfer All Items*), matches remaining budget dynamically across bargain discounts/markups, and supports **double-click auto-fill & excess return** filtered to the exact tiers the current buyer accepts.

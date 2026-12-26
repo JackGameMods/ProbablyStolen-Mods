@@ -750,6 +750,20 @@ namespace AllInOneWaterSystemTests
                 100000, ModEntry.ComputeFaucetFilterAddedDelta(100200, 200));
             AssertEqual("FaucetFilterDelta: no new contaminant added (base=500, cur=500) -> 0 (zero extra durability burn)",
                 0, ModEntry.ComputeFaucetFilterAddedDelta(500, 500));
+
+            // 6. Auto-Refill Sub-Options: Skip UV & Skip Filters gated by Auto-Refill (v0.9.14)
+            AssertEqual("SubOptionGate: Auto-Refill OFF -> sub-options locked",
+                false, ModEntry.ShouldAllowAutoRefillSubOptionEval(false));
+            AssertEqual("SubOptionGate: Auto-Refill ON -> sub-options unlocked",
+                true, ModEntry.ShouldAllowAutoRefillSubOptionEval(true));
+            AssertEqual("SkipUV: Auto-Refill ON + SkipUV tag -> skips UV",
+                true, ModEntry.ShouldApplyContainerSkipUv(true, true));
+            AssertEqual("SkipUV: Auto-Refill OFF + stale SkipUV tag -> does NOT skip UV",
+                false, ModEntry.ShouldApplyContainerSkipUv(false, true));
+            AssertEqual("SkipFilter: Auto-Refill ON + SkipFilter tag -> skips faucet filters & durability drain",
+                true, ModEntry.ShouldApplyContainerSkipFilter(true, true, true));
+            AssertEqual("SkipFilter: Auto-Refill OFF + stale SkipFilter tag -> does NOT skip faucet filters",
+                false, ModEntry.ShouldApplyContainerSkipFilter(true, false, true));
         }
 
         private static void CollectAllTypes(IEnumerable<TypeDefinition> types, List<TypeDefinition> outList)

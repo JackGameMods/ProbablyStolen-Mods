@@ -64,11 +64,9 @@ panel_filters,濾水器
 panel_tablets,淨水藥片
 panel_faucet_auto,自動管理
 faucet_toggle_eject,自動退還廢芯
-faucet_toggle_eject_desc,耗盡（0 耐久）的一般濾水器與水培蘆葦濾芯自動退回物品欄（高級自回耐久濾水器會保留）
+faucet_toggle_eject_desc,0 耐久消耗芯自動退回（保留高級濾芯）
 faucet_toggle_receive_hydroreed,自動接收蘆葦芯
-faucet_toggle_receive_hydroreed_desc,自動從水耕箱輸出格接收新鮮水培蘆葦濾芯至水龍頭濾水器槽
 btn_sync_filters,立即整理濾芯
-btn_sync_filters_desc,立刻退還耗盡的非自回耐久濾芯，並從水耕箱補入水培蘆葦濾芯
 tier_off,關閉
 tier_pure,純水
 tier_hq,優質水
@@ -80,29 +78,21 @@ tier_any_match,自動配對儲水槽
 panel_auto_receive,自動接收品質
 panel_auto_ship,自動出貨
 btn_collect_now,立即蒐集
-btn_collect_now_desc,立即從所有符合品質的自動出貨淨水器、產水器、蒸發器與水耕箱蒐集水分
 btn_ship_now,立即出貨
-btn_ship_now_desc,立即將符合條件的水送入店內對應水質的儲水槽
 sales_jug_name,定量售水專用桶
 sales_jug_desc,自動依顧客剩餘預算截斷水量的售水桶。雙擊可從儲水槽一鍵抽水或退回超額水量，顧客離開時餘水自動退回。
 tooltip_ship_target,自動出貨目標：
-tooltip_ship_off,自動出貨：關閉
 tooltip_tank_target,自動接收水質：
-tooltip_tank_off,自動接收水質：關閉（雙擊設定）
 tooltip_jug_budget,"此桶可用預算上限："
-tooltip_jug_dblclick,提示：雙擊一鍵從儲水槽精準抽水／退回超額水量
 tooltip_faucet_filtered_water,濾後出水水質：
 tooltip_faucet_remaining_contam,濾後殘留：
 tooltip_faucet_no_contam,無
 panel_water_source,供水水源
 tier_ultrapure,超純水 (100%)
-tooltip_excluded_chem_liquid,水商自動化：已排除（含化學成分／菌種）
-tooltip_excluded_chem_host,水商自動化：已排除（化學儲藏／設備）
-tooltip_excluded_pinned_item,水商自動化：已排除（已釘選）
-tooltip_excluded_pinned_storage,水商自動化：已排除（所在儲物空間已釘選）
-tooltip_storage_chem_auto_excluded,水商自動化：此儲藏區內容器自動排除
-tooltip_storage_pinned_excluded,水商自動化：此儲物空間內容器已排除（已釘選）
-panel_container_auto_refill,自動補水
+tooltip_excluded_pinned_item,已排除自動收補水（已固定）
+tooltip_excluded_pinned_storage,已排除自動收補水（所在容器已固定）
+tooltip_storage_pinned_excluded,此容器內水瓶已排除自動收補水（已固定）
 toggle_container_auto_refill,空時自動補水
-toggle_container_auto_refill_desc,此容器變空時，自動從已解鎖的牆上水龍頭補滿（並套用水龍頭淨水裝備）
-tooltip_faucet_auto_refill_on,空時自動從水龍頭補水：開啟
+tooltip_faucet_auto_refill_on,空時自動補水：開啟
+toggle_container_skip_uv,不照 UV
+toggle_container_skip_filter,不經過濾器
