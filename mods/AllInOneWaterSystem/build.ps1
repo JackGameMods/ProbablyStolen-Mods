@@ -120,12 +120,20 @@ if ($Deploy) {
     $TargetModDir = Join-Path $GameDir "Mods\AllInOneWaterSystem"
     $TargetLocDir = Join-Path $TargetModDir "Localization"
     New-Item -ItemType Directory -Force -Path $TargetLocDir | Out-Null
-    Copy-Item -Force (Join-Path $ModStagingDir "manifest.xml") (Join-Path $TargetModDir "manifest.xml")
+    $TargetManifestPath = Join-Path $TargetModDir "manifest.xml"
+    [xml]$devManifest = [System.IO.File]::ReadAllText((Join-Path $ModStagingDir "manifest.xml"), [System.Text.Encoding]::UTF8)
+    $cleanName = $devManifest.Manifest.Name.Trim()
+    if (-not $cleanName.StartsWith("[DEV] ")) {
+        $devManifest.Manifest.Name = "[DEV] " + $cleanName
+    }
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    $sw = New-Object System.IO.StreamWriter($TargetManifestPath, $false, $utf8NoBom)
+    try { $devManifest.Save($sw) } finally { $sw.Dispose() }
     Copy-Item -Force $OutDll (Join-Path $TargetModDir "AllInOneWaterSystem.dll")
     $PreviewPng = Join-Path $ModStagingDir "preview.png"
     if (Test-Path $PreviewPng) {
         Copy-Item -Force $PreviewPng (Join-Path $TargetModDir "preview.png")
     }
     Copy-Item -Force (Join-Path $ModStagingDir "Localization\*.csv") $TargetLocDir
-    Write-Host "[Deploy] Deployed cleanly to $TargetModDir" -ForegroundColor Green
+    Write-Host "[Deploy] Deployed [DEV] build cleanly to $TargetModDir" -ForegroundColor Green
 }

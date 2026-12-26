@@ -96,7 +96,15 @@ if ($Audit) {
 if ($Deploy) {
     $TargetModDir = Join-Path $GameDir "Mods\TraditionalChineseTW"
     New-Item -ItemType Directory -Force -Path (Join-Path $TargetModDir "data") | Out-Null
-    Copy-Item -LiteralPath (Join-Path $ModStagingDir "manifest.xml") -Destination (Join-Path $TargetModDir "manifest.xml") -Force
+    $TargetManifestPath = Join-Path $TargetModDir "manifest.xml"
+    [xml]$devManifest = [System.IO.File]::ReadAllText((Join-Path $ModStagingDir "manifest.xml"), [System.Text.Encoding]::UTF8)
+    $cleanName = $devManifest.Manifest.Name.Trim()
+    if (-not $cleanName.StartsWith("[DEV] ")) {
+        $devManifest.Manifest.Name = "[DEV] " + $cleanName
+    }
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    $sw = New-Object System.IO.StreamWriter($TargetManifestPath, $false, $utf8NoBom)
+    try { $devManifest.Save($sw) } finally { $sw.Dispose() }
     Copy-Item -LiteralPath $OutDll -Destination (Join-Path $TargetModDir "TraditionalChineseTW.dll") -Force
     Copy-Item -Path (Join-Path $ModStagingDir "data\*.tsv") -Destination (Join-Path $TargetModDir "data\") -Force
     Write-Host "[Deploy] Deployed to $TargetModDir" -ForegroundColor Green

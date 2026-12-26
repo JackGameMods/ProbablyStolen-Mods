@@ -699,6 +699,57 @@ namespace AllInOneWaterSystemTests
                 false, ModEntry.ShouldAutoSterilizeMachineOutputEval(true, "hydroponic", true, 4, false, false, false));
             AssertEqual("MachineUV: hydroponic Auto-Match overnight WITH hydroreed purifying plant -> true",
                 true, ModEntry.ShouldAutoSterilizeMachineOutputEval(true, "hydroponic", true, 4, false, true, false));
+
+            // 5. Per-Container Faucet Auto-Refill Eligibility, Multi-Pass Tank Fill & Machine Output Protection (v0.9.13)
+            AssertEqual("RefillEligible: water_tank -> true",
+                true, ModEntry.IsEligibleForFaucetAutoRefillToggleEval("water_tank", false, true, true, false, false, false, false));
+            AssertEqual("RefillEligible: bottled_water -> true",
+                true, ModEntry.IsEligibleForFaucetAutoRefillToggleEval("bottled_water", false, true, false, false, false, false, false));
+            AssertEqual("RefillEligible: water_pitcher -> true",
+                true, ModEntry.IsEligibleForFaucetAutoRefillToggleEval("water_pitcher", false, true, false, false, false, false, false));
+            AssertEqual("RefillEligible: 100ml_cylinder -> true",
+                true, ModEntry.IsEligibleForFaucetAutoRefillToggleEval("100ml_cylinder", false, true, false, false, false, false, false));
+            AssertEqual("RefillEligible: jgm_sales_jug -> false",
+                false, ModEntry.IsEligibleForFaucetAutoRefillToggleEval("jgm_sales_jug", true, true, false, false, false, false, false));
+            AssertEqual("RefillEligible: 1ml_dropper / pipette -> false (preserves pipette double-click toggle)",
+                false, ModEntry.IsEligibleForFaucetAutoRefillToggleEval("1ml_dropper", false, true, false, false, true, false, false));
+            AssertEqual("RefillEligible: med_bottle_catalytic_culture -> false",
+                false, ModEntry.IsEligibleForFaucetAutoRefillToggleEval("med_bottle_catalytic_culture", false, true, false, false, false, false, false));
+            AssertEqual("RefillEligible: WINE_CONTAINER_TAG -> false",
+                false, ModEntry.IsEligibleForFaucetAutoRefillToggleEval("wine_bottle", false, true, false, false, false, true, false));
+            AssertEqual("RefillEligible: ras_water_tank -> false",
+                false, ModEntry.IsEligibleForFaucetAutoRefillToggleEval("ras_water_tank", false, true, false, false, false, false, true));
+
+            AssertEqual("RefillPasses: 750mL bottle (750,000 parts <= 10L) -> 1 pass",
+                1, ModEntry.ComputeMaxFaucetRefillPasses(750000));
+            AssertEqual("RefillPasses: 6L water_jug (6,000,000 parts <= 10L) -> 1 pass",
+                1, ModEntry.ComputeMaxFaucetRefillPasses(6000000));
+            AssertEqual("RefillPasses: 25L water_tank (25,000,000 parts) -> >= 3 passes (never stops at 10L!)",
+                true, ModEntry.ComputeMaxFaucetRefillPasses(25000000) >= 3);
+            AssertEqual("RefillPasses: 500L upgraded water_tank (500,000,000 parts) -> >= 51 passes",
+                true, ModEntry.ComputeMaxFaucetRefillPasses(500000000) >= 51);
+            AssertEqual("RefillPasses: 2000L max water_tank (2,000,000,000 parts) -> >= 201 & <= 256 passes",
+                true, ModEntry.ComputeMaxFaucetRefillPasses(2000000000) >= 201 && ModEntry.ComputeMaxFaucetRefillPasses(2000000000) <= 256);
+
+            AssertEqual("MachineOwner: moisture_farm -> true (protects distillate output bottle from tap water)",
+                true, ModEntry.IsMachineOwnerEval("moisture_farm", true, false, true));
+            AssertEqual("MachineOwner: evaporator -> true (protects distillate output bottle from tap water)",
+                true, ModEntry.IsMachineOwnerEval("evaporator", true, false, true));
+            AssertEqual("MachineOwner: blender -> true",
+                true, ModEntry.IsMachineOwnerEval("blender", false, true, true));
+            AssertEqual("MachineOwner: storage_bay -> false (bottles inside normal storage bay CAN refill)",
+                false, ModEntry.IsMachineOwnerEval("storage_bay", false, false, false));
+            AssertEqual("MachineOwner: storage_bay_chem -> false (handled by EXCLUDE_CHEMISTRY_HOST)",
+                false, ModEntry.IsMachineOwnerEval("storage_bay_chem", false, true, false));
+            AssertEqual("MachineOwner: machine_bay -> false",
+                false, ModEntry.IsMachineOwnerEval("machine_bay", false, false, false));
+
+            AssertEqual("FaucetFilterDelta: empty container (base=0, cur=100000) -> filters full 100000",
+                100000, ModEntry.ComputeFaucetFilterAddedDelta(100000, 0));
+            AssertEqual("FaucetFilterDelta: pass 2 with 200 residual (base=200, cur=100200) -> filters ONLY newly dispensed 100000",
+                100000, ModEntry.ComputeFaucetFilterAddedDelta(100200, 200));
+            AssertEqual("FaucetFilterDelta: no new contaminant added (base=500, cur=500) -> 0 (zero extra durability burn)",
+                0, ModEntry.ComputeFaucetFilterAddedDelta(500, 500));
         }
 
         private static void CollectAllTypes(IEnumerable<TypeDefinition> types, List<TypeDefinition> outList)
@@ -739,6 +790,8 @@ namespace AllInOneWaterSystemTests
             bool foundOnLiquidChangedUvCall = false;
             bool foundBuyItemUvCall = false;
             bool foundTryPurifyChemGuard = false;
+            bool foundDoubleClickBottleAttachPatch = false;
+            bool foundPourOutOfRefillPatch = false;
 
             for (int tIdx = 0; tIdx < allModTypes.Count; tIdx++)
             {
@@ -853,6 +906,16 @@ namespace AllInOneWaterSystemTests
                         {
                             foundTryPurifyChemGuard = true;
                         }
+
+                        if (t.Name == "Patch_ItemMouseDoubleClickHandler_DoubleClickAction" && opStr.Contains("ModEntry::AttachWaterContainerConfigWindow"))
+                        {
+                            foundDoubleClickBottleAttachPatch = true;
+                        }
+
+                        if (t.Name == "Patch_WaterFeatureHelper_OnLiquidContainerPourOutOf" && opStr.Contains("ModEntry::TryRefillContainerFromFaucet"))
+                        {
+                            foundPourOutOfRefillPatch = true;
+                        }
                     }
                 }
             }
@@ -889,6 +952,10 @@ namespace AllInOneWaterSystemTests
                 !foundBuyItemUvCall, "Patch_PlayerStore_BuyItem still calls TryPurifyItem");
             AssertTrue("IL: TryPurifyItem enforces IsContainerExcludedFromWaterAutomation guard",
                 foundTryPurifyChemGuard, "Missing IsContainerExcludedFromWaterAutomation guard in TryPurifyItem");
+            AssertTrue("IL: Patch_ItemMouseDoubleClickHandler_DoubleClickAction attaches bottle config window before contentWindow null check",
+                foundDoubleClickBottleAttachPatch, "Missing AttachWaterContainerConfigWindow in Patch_ItemMouseDoubleClickHandler_DoubleClickAction");
+            AssertTrue("IL: Patch_WaterFeatureHelper_OnLiquidContainerPourOutOf triggers faucet auto-refill on pour/consume depletion",
+                foundPourOutOfRefillPatch, "Missing TryRefillContainerFromFaucet in Patch_WaterFeatureHelper_OnLiquidContainerPourOutOf");
 
             // 2. Harmony Patch Target & Parameter Name Audit
             int patchClassCount = 0;

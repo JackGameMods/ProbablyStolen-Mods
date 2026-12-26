@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "modId": "jackgamemods.all_in_one_water",
-  "targetModVersion": "0.9.12",
+  "targetModVersion": "0.9.13",
   "description": "AllInOneWaterSystem 開發與驗收測試資料集（涵蓋邊界值、歷史回歸與全子系統邊緣測資）",
   "purityTierBoundaries": [
     { "id": "PUR-01", "purity": 10000, "expectedTier": 0, "tierName": "Pure", "expectedHex": "#2EE6FF", "note": "100.00% 純水上限" },
@@ -460,6 +460,9 @@
     "panel_water_source", "tier_ultrapure",
     "tooltip_excluded_chem_liquid", "tooltip_excluded_chem_host",
     "tooltip_excluded_pinned_item", "tooltip_excluded_pinned_storage",
-    "tooltip_storage_chem_auto_excluded", "tooltip_storage_pinned_excluded"
+    "tooltip_storage_chem_auto_excluded", "tooltip_storage_pinned_excluded",
+    "panel_container_auto_refill",
+    "toggle_container_auto_refill", "toggle_container_auto_refill_desc",
+    "tooltip_faucet_auto_refill_on"
   ]
 }

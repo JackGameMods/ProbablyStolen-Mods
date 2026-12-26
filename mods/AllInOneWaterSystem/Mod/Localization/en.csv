@@ -102,3 +102,7 @@ tooltip_excluded_pinned_item,"Water Automation: Excluded (Pinned)"
 tooltip_excluded_pinned_storage,"Water Automation: Excluded (Pinned Storage)"
 tooltip_storage_chem_auto_excluded,"Water Automation: Containers Inside Auto-Excluded"
 tooltip_storage_pinned_excluded,"Water Automation: Containers Inside Excluded (Pinned)"
+panel_container_auto_refill,Auto-Refill
+toggle_container_auto_refill,Auto-Refill When Empty
+toggle_container_auto_refill_desc,"Automatically refills this container to full from your unlocked wall faucet whenever it becomes empty (applying faucet purification)"
+tooltip_faucet_auto_refill_on,"Auto-Refill from Faucet When Empty: On"

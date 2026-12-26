@@ -102,3 +102,7 @@ tooltip_excluded_pinned_item,水商自动化：已排除（已钉选）
 tooltip_excluded_pinned_storage,水商自动化：已排除（所在储物空间已钉选）
 tooltip_storage_chem_auto_excluded,水商自动化：此储藏区内容器自动排除
 tooltip_storage_pinned_excluded,水商自动化：此储物空间内容器已排除（已钉选）
+panel_container_auto_refill,自动补水
+toggle_container_auto_refill,空时自动补水
+toggle_container_auto_refill_desc,此容器变空时，自动从已解锁的墙上水龙头补满（并套用水龙头净水装备）
+tooltip_faucet_auto_refill_on,空时自动从水龙头补水：开启
