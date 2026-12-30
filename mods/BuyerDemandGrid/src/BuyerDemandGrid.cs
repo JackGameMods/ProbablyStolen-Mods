@@ -20,7 +20,8 @@ namespace BuyerDemandGrid
         PriceDesc = 0,
         PriceAsc = 1,
         Source = 2,
-        LowDensity = 3
+        LowDensity = 3,
+        QuantityDesc = 4
     }
 
     public enum MarketFilterMode
@@ -52,6 +53,8 @@ namespace BuyerDemandGrid
         private static ConfigEntry<int> _uiScaleEntry;
         private static ConfigEntry<int> _uiOpacityEntry;
         private static ConfigEntry<bool> _junkFirstEntry;
+        private static ConfigEntry<bool> _autoStockTopPinnedFirstEntry;
+        private static ConfigEntry<string> _topPinnedIdsEntry;
         private static ConfigEntry<bool> _protectPerfumesEntry;
         private static ConfigEntry<bool> _bellControlsShutterEntry;
         private static ConfigEntry<bool> _adaptiveHeightEntry;
@@ -60,6 +63,10 @@ namespace BuyerDemandGrid
         private static ConfigEntry<string> _toggleHotkeyEntry;
         private static string _cachedHotkeyName;
         private static KeyCode _cachedHotkeyCode = KeyCode.F6;
+        private static string _cachedTopPinnedRaw = "";
+        private static readonly List<string> _topPinnedOrder = new List<string>();
+        private static readonly Dictionary<string, int> _topPinnedRankMap = new Dictionary<string, int>(StringComparer.Ordinal);
+        private static int _topPinnedVersion;
         private static bool _tcModCacheValid;
         private static bool _tcModActiveCached;
         private static float _tcModCacheExpireTime;
@@ -189,13 +196,125 @@ namespace BuyerDemandGrid
             get
             {
                 int v = (_sortModeEntry != null) ? _sortModeEntry.Value : 0;
-                if (v < 0 || v > 3) v = 0;
+                if (v < 0 || v > 4) v = 0;
                 return (SortMode)v;
             }
             set
             {
                 if (_sortModeEntry != null) { _sortModeEntry.Set((int)value); SaveConfigSafe(); }
             }
+        }
+
+        public static bool AutoStockTopPinnedFirst
+        {
+            get { return _autoStockTopPinnedFirstEntry != null && _autoStockTopPinnedFirstEntry.Value; }
+            set { if (_autoStockTopPinnedFirstEntry != null) { _autoStockTopPinnedFirstEntry.Set(value); SaveConfigSafe(); } }
+        }
+
+        private static void RebuildTopPinnedFromRaw(string raw)
+        {
+            _topPinnedOrder.Clear();
+            _topPinnedRankMap.Clear();
+            if (!string.IsNullOrEmpty(raw))
+            {
+                string[] parts = raw.Split(new char[] { ',', ';', ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    string id = parts[i].Trim();
+                    if (id.Length == 0 || _topPinnedRankMap.ContainsKey(id)) continue;
+                    _topPinnedRankMap[id] = _topPinnedOrder.Count;
+                    _topPinnedOrder.Add(id);
+                }
+            }
+            _cachedTopPinnedRaw = raw ?? "";
+            _topPinnedVersion++;
+        }
+
+        private static void SyncTopPinnedCacheIfNeeded()
+        {
+            if (_topPinnedIdsEntry == null) return;
+            string raw = _topPinnedIdsEntry.Value ?? "";
+            if (string.Equals(raw, _cachedTopPinnedRaw, StringComparison.Ordinal)) return;
+            RebuildTopPinnedFromRaw(raw);
+        }
+
+        private static void PersistTopPinnedOrder()
+        {
+            _topPinnedRankMap.Clear();
+            for (int i = 0; i < _topPinnedOrder.Count; i++)
+            {
+                _topPinnedRankMap[_topPinnedOrder[i]] = i;
+            }
+            string joined = (_topPinnedOrder.Count > 0) ? string.Join(",", _topPinnedOrder.ToArray()) : "";
+            _cachedTopPinnedRaw = joined;
+            _topPinnedVersion++;
+            if (_topPinnedIdsEntry != null)
+            {
+                _topPinnedIdsEntry.Set(joined);
+                SaveConfigSafe();
+            }
+        }
+
+        public static int TopPinnedVersion
+        {
+            get
+            {
+                SyncTopPinnedCacheIfNeeded();
+                return _topPinnedVersion;
+            }
+        }
+
+        public static int TopPinnedCount
+        {
+            get
+            {
+                SyncTopPinnedCacheIfNeeded();
+                return _topPinnedOrder.Count;
+            }
+        }
+
+        public static int GetTopPinRank(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId)) return -1;
+            SyncTopPinnedCacheIfNeeded();
+            int rank;
+            return _topPinnedRankMap.TryGetValue(itemId, out rank) ? rank : -1;
+        }
+
+        public static bool IsTopPinnedId(string itemId)
+        {
+            return GetTopPinRank(itemId) >= 0;
+        }
+
+        public static bool ToggleTopPinnedId(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId)) return false;
+            string clean = itemId.Trim();
+            if (clean.Length == 0) return false;
+            SyncTopPinnedCacheIfNeeded();
+            bool nowPinned;
+            if (_topPinnedRankMap.ContainsKey(clean))
+            {
+                _topPinnedOrder.Remove(clean);
+                nowPinned = false;
+            }
+            else
+            {
+                _topPinnedOrder.Add(clean);
+                nowPinned = true;
+            }
+            PersistTopPinnedOrder();
+            return nowPinned;
+        }
+
+        public static int ClearTopPinnedIds()
+        {
+            SyncTopPinnedCacheIfNeeded();
+            int prev = _topPinnedOrder.Count;
+            if (prev == 0 && string.IsNullOrEmpty(_cachedTopPinnedRaw)) return 0;
+            _topPinnedOrder.Clear();
+            PersistTopPinnedOrder();
+            return prev;
         }
 
         public static MarketFilterMode CurrentMarketFilter
@@ -412,9 +531,9 @@ namespace BuyerDemandGrid
                     delegate { return L("cfg_include_contraband", "包含違禁品"); },
                     delegate { return L("cfg_include_contraband_desc", "是否將違禁品納入列表與自動上貨（仍會自動排除拒收違禁品的客人）。"); }, false);
                 _sortModeEntry = cfg.Define("sort_mode", 0, sec,
-                    delegate { return L("cfg_sort_mode", "預設排序 (0=價高 1=價低 2=來源 3=清空間)"); },
-                    0, 3,
-                    delegate { return L("cfg_sort_mode_desc", "虛擬物品欄的預設排序方式。"); }, false);
+                    delegate { return L("cfg_sort_mode", "預設排序 (0=價高 1=價低 2=來源 3=清空間 4=數量)"); },
+                    0, 4,
+                    delegate { return L("cfg_sort_mode_desc", "虛擬物品欄的預設排序方式（4=按商品堆疊與總數量由多到少排序，適合後期大量販售）。"); }, false);
                 _marketFilterEntry = cfg.Define("market_filter_mode", 0, sec,
                     delegate { return L("cfg_market_filter", "市價篩選 (0=全部 1=漲價 2=不降 3=降價)"); },
                     0, 3,
@@ -430,6 +549,14 @@ namespace BuyerDemandGrid
                 _junkFirstEntry = cfg.Define("auto_stock_junk_first", false, sec,
                     delegate { return L("cfg_junk_first", "按預算上貨優先清垃圾（低性價比優先）"); },
                     delegate { return L("cfg_junk_first_desc", "開啟後按預算上貨會優先挑選「每格單價最低」的佔空間低價品先賣掉，關閉則以 0/1 背包最大化總金額。"); }, false);
+                _autoStockTopPinnedFirstEntry = cfg.Define("auto_stock_top_pinned_first", false, sec,
+                    delegate { return L("cfg_top_pin_autostock", "自動上貨優先置頂商品"); },
+                    delegate { return L("cfg_top_pin_autostock_desc", "開啟後點擊「上貨」會先將已置頂（頂）的商品依置頂順序填入預算；預設關閉（建議直接對置頂格按 Alt+左鍵 單獨批量賣出）。"); }, false);
+                _topPinnedIdsEntry = cfg.Define("top_pinned_ids", "", sec,
+                    delegate { return L("cfg_top_pinned_ids", "已置頂商品 ID 清單"); },
+                    (string[])null,
+                    delegate { return L("cfg_top_pinned_ids_desc", "以逗號分隔的置頂商品 ID（遊戲內可直接對商品格按 Ctrl+左鍵 切換置頂，或在左上角視窗設定一鍵清除）。"); }, false);
+                SyncTopPinnedCacheIfNeeded();
                 _protectPerfumesEntry = cfg.Define("protect_desk_perfumes", true, sec,
                     delegate { return L("cfg_protect_perfumes", "預設保護功能香水（自動上貨略過）"); },
                     delegate { return L("cfg_protect_perfumes_desc", "預設將費洛蒙香水、自動回充香水與神經活性香水視為受保護物品，自動上貨時不會誤賣。"); }, false);
@@ -858,10 +985,27 @@ namespace BuyerDemandGrid
         }
     }
 
+    internal class RightClickTrigger : MonoBehaviour, IPointerClickHandler
+    {
+        public Action OnRightClick;
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData != null && eventData.button == PointerEventData.InputButton.Right)
+            {
+                if (OnRightClick != null) OnRightClick();
+            }
+        }
+    }
+
     internal class DemandItemGroup
     {
         public readonly List<GameItem> Items = new List<GameItem>();
         public GameItem PrimaryItem { get { return Items.Count > 0 ? Items[0] : null; } }
+        public string ItemId = "";
+        public string SpritePath = "";
+        public int TopPinRank = -1;
+        public bool IsTopPinned { get { return TopPinRank >= 0; } }
         public long EstimatedPrice;
         public bool OnCounter;
         public bool IsStolen;
@@ -879,6 +1023,7 @@ namespace BuyerDemandGrid
         public string SourceLabel;
         public int SourceOrder;
         public int TotalUnits;
+        public int TotalProductUnits;
     }
 
     internal struct DemandItemInfo
@@ -946,6 +1091,8 @@ namespace BuyerDemandGrid
         private RectTransform _zoomBtnRt;
         private TMP_InputField _scaleInput;
         private TMP_InputField _opacityInput;
+        private Button _clearTopPinsBtn;
+        private TextMeshProUGUI _clearTopPinsText;
         private Image _panelBgImg;
         private Image _headerBgImg;
         private Image _budgetBarBgImg;
@@ -1012,6 +1159,7 @@ namespace BuyerDemandGrid
         private int _lastBargainVersion = -1;
         private float _nextBargainSyncTime;
         private int _lastConfigMask = int.MinValue;
+        private int _lastTopPinnedVersion = -1;
         private KeyCode _lastHotkeyApplied = (KeyCode)(-1);
         private int _lastScaleApplied = -1;
         private int _lastOpacityApplied = -1;
@@ -1413,14 +1561,17 @@ namespace BuyerDemandGrid
                 | (ModEntry.JunkFirstAutoStock ? (1 << 4) : 0)
                 | (ModEntry.ProtectDeskPerfumes ? (1 << 5) : 0)
                 | (ModEntry.AdaptiveHeight ? (1 << 6) : 0)
+                | (ModEntry.AutoStockTopPinnedFirst ? (1 << 7) : 0)
                 | (((int)ModEntry.CurrentSortMode & 0x7) << 8)
                 | (((int)ModEntry.CurrentMarketFilter & 0x7) << 12)
                 | (((int)ModEntry.DisplayMode & 0x7) << 16);
             KeyCode curHotkey = ModEntry.ToggleHotkey;
-            if (cfgMask != _lastConfigMask || curHotkey != _lastHotkeyApplied)
+            int topPinVer = ModEntry.TopPinnedVersion;
+            if (cfgMask != _lastConfigMask || curHotkey != _lastHotkeyApplied || topPinVer != _lastTopPinnedVersion)
             {
                 _lastConfigMask = cfgMask;
                 _lastHotkeyApplied = curHotkey;
+                _lastTopPinnedVersion = topPinVer;
                 UpdateToggleVisuals();
                 _pendingPassiveOnly = false;
                 _dirty = true;
@@ -2481,12 +2632,18 @@ namespace BuyerDemandGrid
             AddFlexLayout(_sortBtn.gameObject, 52f, 1.25f);
             _sortBtn.onClick.AddListener(delegate
             {
-                int next = ((int)ModEntry.CurrentSortMode + 1) % 4;
-                ModEntry.CurrentSortMode = (SortMode)next;
+                ModEntry.CurrentSortMode = GetNextSortMode(ModEntry.CurrentSortMode, 1);
                 UpdateToggleVisuals();
                 _dirty = true;
             });
-            AttachSimpleTooltip(_sortBtn.gameObject, delegate { return ModEntry.L("tip_sort_btn", "切換格網排序：價高↓ / 價低↑ / 來源 / 清空間（單格低價優先）"); });
+            RightClickTrigger sortRightClick = _sortBtn.gameObject.AddComponent<RightClickTrigger>();
+            sortRightClick.OnRightClick = delegate
+            {
+                ModEntry.CurrentSortMode = GetNextSortMode(ModEntry.CurrentSortMode, -1);
+                UpdateToggleVisuals();
+                _dirty = true;
+            };
+            AttachSimpleTooltip(_sortBtn.gameObject, delegate { return ModEntry.L("tip_sort_btn", "切換格網排序：價高↓ / 價低↑ / 數量↓ / 來源 / 清空間（右鍵反向切換）"); });
 
             // Pixel-art beveled green call-bell button (flush right)
             _nextClientBtn = CreateIconButton(actionBar.transform, "NextClientBtn", GetNextClientSprite());
@@ -2735,7 +2892,7 @@ namespace BuyerDemandGrid
             _popoverRt.anchorMin = new Vector2(0f, 1f);
             _popoverRt.anchorMax = new Vector2(0f, 1f);
             _popoverRt.pivot = new Vector2(0f, 1f);
-            _popoverRt.sizeDelta = new Vector2(198f, 82f);
+            _popoverRt.sizeDelta = new Vector2(198f, 106f);
             _popoverRt.anchoredPosition = new Vector2(4f, -27f);
 
             Image pbg = _scalePopoverObj.GetComponent<Image>();
@@ -2766,7 +2923,30 @@ namespace BuyerDemandGrid
             apRt.anchoredPosition = new Vector2(-6f, -6f);
             applyBtn.onClick.AddListener(delegate { ApplyScaleFromPopover(); });
 
-            // Row 3: Reset Position button
+            // Row 3: Clear Top-Pinned Products button
+            Image clrBg;
+            _clearTopPinsBtn = CreateBevelButton(_scalePopoverObj.transform, "ClearTopPinsBtn",
+                string.Format(ModEntry.L("btn_clear_top_pins_fmt", "清除置頂商品 ({0})"), ModEntry.TopPinnedCount),
+                9f, new Color(0.36f, 0.48f, 0.54f, 0.96f), new Color(0.76f, 0.94f, 1.00f, 1f), out clrBg, out _clearTopPinsText);
+            RectTransform clrRt = _clearTopPinsBtn.GetComponent<RectTransform>();
+            clrRt.anchorMin = new Vector2(0f, 0f);
+            clrRt.anchorMax = new Vector2(1f, 0f);
+            clrRt.pivot = new Vector2(0.5f, 0f);
+            clrRt.sizeDelta = new Vector2(-12f, 20f);
+            clrRt.anchoredPosition = new Vector2(0f, 29f);
+            _clearTopPinsBtn.onClick.AddListener(delegate
+            {
+                int cleared = ModEntry.ClearTopPinnedIds();
+                UpdateToggleVisuals();
+                _dirty = true;
+                CloseScalePopover();
+                if (cleared > 0)
+                {
+                    NotifyUser(string.Format(ModEntry.L("notify_top_pins_cleared", "已清除全部 {0} 種置頂商品"), cleared));
+                }
+            });
+
+            // Row 4: Reset Position button
             Image rstBg;
             TextMeshProUGUI rstTxt;
             Button resetPosBtn = CreateBevelButton(_scalePopoverObj.transform, "ResetPosBtn",
@@ -3432,8 +3612,16 @@ namespace BuyerDemandGrid
                 SortMode sm = ModEntry.CurrentSortMode;
                 if (sm == SortMode.PriceDesc) _sortBtnText.text = ModEntry.L("sort_desc", "價高↓");
                 else if (sm == SortMode.PriceAsc) _sortBtnText.text = ModEntry.L("sort_asc", "價低↑");
+                else if (sm == SortMode.QuantityDesc) _sortBtnText.text = ModEntry.L("sort_qty", "數量↓");
                 else if (sm == SortMode.LowDensity) _sortBtnText.text = ModEntry.L("sort_density", "清空間");
                 else _sortBtnText.text = ModEntry.L("sort_src", "來源");
+            }
+
+            if (_clearTopPinsBtn != null && _clearTopPinsText != null)
+            {
+                int pinCnt = ModEntry.TopPinnedCount;
+                _clearTopPinsBtn.interactable = pinCnt > 0;
+                _clearTopPinsText.text = string.Format(ModEntry.L("btn_clear_top_pins_fmt", "清除置頂商品 ({0})"), pinCnt);
             }
         }
 
@@ -3549,8 +3737,8 @@ namespace BuyerDemandGrid
             }
 
             List<DemandItemInfo> items = CollectMatchingItems(store, entry, client, false);
-            SortDemandItems(items, ModEntry.CurrentSortMode);
             List<DemandItemGroup> groups = BuildGroupedItems(items);
+            SortDemandGroups(groups, ModEntry.CurrentSortMode);
 
             bool hasReturnableOnCounter = HasReturnableCounterItems(entry, client);
             bool hasOffCounterCandidates = false;
@@ -3599,7 +3787,7 @@ namespace BuyerDemandGrid
                     _emptyRetryRemaining = 0;
                     _nextEmptyRetryTime = 0f;
                     _statusText.text = string.Format(
-                        ModEntry.L("status_count_short", "共 {0} 件（中鍵鎖定）"),
+                        ModEntry.L("status_count_short", "共 {0} 件（Ctrl+左鍵置頂 · 中鍵鎖定）"),
                         items.Count);
                 }
             }
@@ -3633,18 +3821,28 @@ namespace BuyerDemandGrid
         {
             List<DemandItemGroup> groups = new List<DemandItemGroup>();
             Dictionary<string, DemandItemGroup> map = new Dictionary<string, DemandItemGroup>();
+            Dictionary<string, int> productTotals = new Dictionary<string, int>(StringComparer.Ordinal);
 
             for (int i = 0; i < sortedItems.Count; i++)
             {
                 DemandItemInfo it = sortedItems[i];
                 if (it.Item == null) continue;
 
+                string itemId = it.Item.identifier ?? "";
+                string itemSprite = it.Item.spritePath ?? "";
+                int units = (it.Item.unitCount > 0) ? it.Item.unitCount : 1;
+                if (itemId.Length > 0)
+                {
+                    int prevTotal;
+                    productTotals[itemId] = (productTotals.TryGetValue(itemId, out prevTotal) ? prevTotal : 0) + units;
+                }
+
                 int heat = it.IsStolen ? StolenHelper.GetFoundChance(it.Item) : 0;
                 int cLvl = it.IsContraband ? ContrabandHelper.GetContrabandLevelInInt(it.Item) : 0;
-                string pkgSprite = IsRetailPackageContainer(it.Item) ? (it.Item.spritePath ?? "") : "";
-                // Include SourceLabel and MarketEventMod so Showcase/Smuggler items never silently merge with normal storage
+                // Include spritePath, SourceLabel, and MarketEventMod so different crop sizes or Showcase/Smuggler items never merge
                 string key = (it.OnCounter ? "1|" : "0|")
-                    + (it.Item.identifier ?? "")
+                    + itemId
+                    + "|" + itemSprite
                     + "|" + it.EstimatedPrice
                     + "|" + it.MarketEventMod
                     + "|" + (it.IsStolen ? heat : -1)
@@ -3654,13 +3852,15 @@ namespace BuyerDemandGrid
                     + "|" + (it.WillBeExposed ? "X" : "O")
                     + "|" + (it.IsRepRisk ? "D" : "S")
                     + "|" + (it.LabelSignature ?? "")
-                    + "|" + pkgSprite
                     + "|" + (it.SourceLabel ?? "");
 
                 DemandItemGroup grp;
                 if (!map.TryGetValue(key, out grp))
                 {
                     grp = new DemandItemGroup();
+                    grp.ItemId = itemId;
+                    grp.SpritePath = itemSprite;
+                    grp.TopPinRank = ModEntry.GetTopPinRank(itemId);
                     grp.EstimatedPrice = it.EstimatedPrice;
                     grp.OnCounter = it.OnCounter;
                     grp.IsStolen = it.IsStolen;
@@ -3682,7 +3882,15 @@ namespace BuyerDemandGrid
                 }
 
                 grp.Items.Add(it.Item);
-                grp.TotalUnits += (it.Item.unitCount > 0) ? it.Item.unitCount : 1;
+                grp.TotalUnits += units;
+            }
+
+            for (int i = 0; i < groups.Count; i++)
+            {
+                DemandItemGroup g = groups[i];
+                int tot;
+                g.TotalProductUnits = (!string.IsNullOrEmpty(g.ItemId) && productTotals.TryGetValue(g.ItemId, out tot))
+                    ? tot : g.TotalUnits;
             }
 
             return groups;
@@ -3814,6 +4022,7 @@ namespace BuyerDemandGrid
                 + "|" + (group.IsRepRisk ? 1 : 0)
                 + "|" + (group.HasFakeLabel ? 1 : 0)
                 + "|" + (group.IsPinned ? 1 : 0)
+                + "|" + (group.IsTopPinned ? 1 : 0)
                 + "|" + opPct;
 
             if (h.LastVisualSig == visSig)
@@ -3869,13 +4078,18 @@ namespace BuyerDemandGrid
             {
                 h.DefaultBgColor = new Color(0.24f, 0.18f, 0.31f, Mathf.Clamp01(cellAlpha + 0.12f));
             }
+            else if (group.IsTopPinned)
+            {
+                h.DefaultBgColor = new Color(0.14f, 0.23f, 0.30f, Mathf.Clamp01(cellAlpha + 0.12f));
+            }
             else
             {
                 h.DefaultBgColor = new Color(0.165f, 0.170f, 0.195f, cellAlpha);
             }
 
-            // Show ★ inside BuyerDemandGrid for locked/protected items (without altering real inventory icons!)
+            // Show ★ inside BuyerDemandGrid for locked/protected items, and 頂/▲ for top-pinned commodities
             string star = group.IsPinned ? "★" : "";
+            string topMark = group.IsTopPinned ? ModEntry.L("badge_top_pin", "頂") : "";
 
             if (group.OnCounter)
             {
@@ -3889,13 +4103,13 @@ namespace BuyerDemandGrid
                 else if (group.IsContraband)
                 {
                     h.DefaultBorderColor = new Color(0.84f, 0.34f, 0.34f, 1f);
-                    h.BadgeText.text = cBadge + star;
+                    h.BadgeText.text = cBadge + topMark + star;
                     h.BadgeText.color = new Color(0.95f, 0.56f, 0.48f, 1f);
                 }
                 else if (group.IsStolen)
                 {
                     h.DefaultBorderColor = new Color(0.84f, 0.62f, 0.24f, 1f);
-                    h.BadgeText.text = cBadge + star;
+                    h.BadgeText.text = cBadge + topMark + star;
                     h.BadgeText.color = new Color(0.95f, 0.78f, 0.38f, 1f);
                 }
                 else if (group.HasFakeLabel)
@@ -3907,8 +4121,8 @@ namespace BuyerDemandGrid
                 else
                 {
                     h.DefaultBorderColor = new Color(0.29f, 0.78f, 0.35f, 1f);
-                    h.BadgeText.text = cBadge + star;
-                    h.BadgeText.color = new Color(0.35f, 0.86f, 0.42f, 1f);
+                    h.BadgeText.text = cBadge + topMark + star;
+                    h.BadgeText.color = group.IsTopPinned ? new Color(0.42f, 0.92f, 0.88f, 1f) : new Color(0.35f, 0.86f, 0.42f, 1f);
                 }
             }
             else
@@ -3925,6 +4139,10 @@ namespace BuyerDemandGrid
                 {
                     h.DefaultBorderColor = new Color(0.76f, 0.28f, 0.28f, 0.90f);
                 }
+                else if (group.IsTopPinned)
+                {
+                    h.DefaultBorderColor = new Color(0.30f, 0.76f, 0.92f, 0.96f);
+                }
                 else
                 {
                     h.DefaultBorderColor = new Color(0.11f, 0.115f, 0.13f, 0.95f);
@@ -3932,13 +4150,18 @@ namespace BuyerDemandGrid
 
                 if (isDanger)
                 {
-                    h.BadgeText.text = star + "!";
+                    h.BadgeText.text = topMark + star + "!";
                     h.BadgeText.color = new Color(0.96f, 0.32f, 0.32f, 1f);
                 }
                 else if (group.HasFakeLabel)
                 {
-                    h.BadgeText.text = star + ModEntry.L("badge_fake", "假");
+                    h.BadgeText.text = topMark + star + ModEntry.L("badge_fake", "假");
                     h.BadgeText.color = new Color(0.84f, 0.72f, 0.96f, 1f);
+                }
+                else if (group.IsTopPinned)
+                {
+                    h.BadgeText.text = topMark + star;
+                    h.BadgeText.color = new Color(0.40f, 0.90f, 1.00f, 1f);
                 }
                 else if (group.IsPinned)
                 {
@@ -3953,6 +4176,36 @@ namespace BuyerDemandGrid
             h.RefreshVisualState();
         }
 
+        private static bool IsCtrlOrCmdHeld()
+        {
+            return Input.GetKey(KeyCode.LeftControl)
+                || Input.GetKey(KeyCode.RightControl)
+                || Input.GetKey(KeyCode.LeftCommand)
+                || Input.GetKey(KeyCode.RightCommand);
+        }
+
+        private void ToggleTopPinForGroup(DemandItemGroup group)
+        {
+            if (group == null || group.PrimaryItem == null) return;
+            string itemId = !string.IsNullOrEmpty(group.ItemId) ? group.ItemId : group.PrimaryItem.identifier;
+            if (string.IsNullOrEmpty(itemId)) return;
+
+            string dispName = itemId;
+            try
+            {
+                string n = group.PrimaryItem.GetDisplayName(false);
+                if (!string.IsNullOrEmpty(n)) dispName = n;
+            }
+            catch { }
+
+            bool nowPinned = ModEntry.ToggleTopPinnedId(itemId);
+            UpdateToggleVisuals();
+            NotifyUser(nowPinned
+                ? string.Format(ModEntry.L("notify_top_pinned", "已置頂「{0}」（固定於最上方不亂動）"), dispName)
+                : string.Format(ModEntry.L("notify_top_unpinned", "已取消置頂「{0}」"), dispName));
+            _dirty = true;
+        }
+
         public void OnSlotLeftClick(DemandItemGroup group)
         {
             if (_suppressSlotClickFrame == Time.frameCount)
@@ -3960,16 +4213,32 @@ namespace BuyerDemandGrid
                 return;
             }
             if (group == null || group.Items.Count == 0) return;
-            EmporiumEntry entry = EmporiumEntry.Instance;
-            if (entry == null || entry.backInvinvElement == null) return;
 
             HideTooltipSafe();
 
-            bool moveAll = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)
-                || Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+            if (IsCtrlOrCmdHeld())
+            {
+                ToggleTopPinForGroup(group);
+                return;
+            }
+
+            EmporiumEntry entry = EmporiumEntry.Instance;
+            if (entry == null || entry.backInvinvElement == null) return;
+
+            bool shiftHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            bool altHeld = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
             StoreClient client = GetActiveBuyingClient(PlayerStore.Instance);
 
-            // Prevent sending duplicate variety items or multiple items to single-buy buyers on Shift/Alt+Click
+            // Alt+Left-Click on off-counter stock: batch-fill counter with THIS single commodity up to remaining budget!
+            if (!group.OnCounter && altHeld && !shiftHeld)
+            {
+                FillGroupWithinBudget(group, entry, client);
+                return;
+            }
+
+            bool moveAll = shiftHeld || (group.OnCounter && altHeld);
+
+            // Prevent sending duplicate variety items or multiple items to single-buy buyers on Shift+Click
             int limit = moveAll ? group.Items.Count : 1;
             if (!group.OnCounter && moveAll && client != null && (client.isRequireVariety || client.isMultiBuyDisabled))
             {
@@ -4008,10 +4277,180 @@ namespace BuyerDemandGrid
             _dirty = true;
         }
 
+        private void FillGroupWithinBudget(DemandItemGroup group, EmporiumEntry entry, StoreClient client)
+        {
+            if (group == null || group.Items.Count == 0 || entry == null || entry.backInvinvElement == null)
+                return;
+
+            bool useBudget = (client != null && client.useClientBudget);
+            long budgetLimit = useBudget ? client.GetBudget() : long.MaxValue;
+            long currentTotal = GetCounterTotalValue(entry, client);
+
+            if (useBudget && currentTotal >= budgetLimit)
+            {
+                NotifyUser(ModEntry.L("notify_budget_full", "櫃台金額已達買家預算上限"));
+                return;
+            }
+
+            if (client != null && client.isMultiBuyDisabled && GetBuyableCounterItemCount(entry, client) > 0)
+            {
+                return;
+            }
+
+            string groupId = !string.IsNullOrEmpty(group.ItemId)
+                ? group.ItemId
+                : ((group.PrimaryItem != null) ? group.PrimaryItem.identifier : "");
+
+            if (client != null && client.isRequireVariety && !string.IsNullOrEmpty(groupId))
+            {
+                if (group.PrimaryItem != null && client.IsItemInVarietyList(group.PrimaryItem))
+                    return;
+                if (entry.backInvinvElement.childItems != null)
+                {
+                    for (int i = 0; i < entry.backInvinvElement.childItems.Count; i++)
+                    {
+                        GameItem ci = entry.backInvinvElement.childItems[i];
+                        if (ci != null && ci.identifier == groupId && IsItemCountedForBuyer(ci, client))
+                            return;
+                    }
+                }
+            }
+
+            int placedUnits = 0;
+            bool hitCounterFull = false;
+            bool stopBudget = false;
+
+            for (int i = 0; i < group.Items.Count; i++)
+            {
+                GameItem it = group.Items[i];
+                if (it == null || it.parentInventory == entry.backInvinvElement) continue;
+
+                int startUnits = (it.unitCount > 0) ? it.unitCount : 1;
+                if (startUnits <= 1 || !useBudget)
+                {
+                    GameInventory prevInv = it.parentInventory;
+                    if (!MoveItemToCounter(it, entry, startUnits, true))
+                    {
+                        hitCounterFull = true;
+                        break;
+                    }
+                    try { if (PlayerStore.Instance != null) PlayerStore.Instance.RefreshCounterItem(); } catch { }
+                    long newTotal = GetCounterTotalValue(entry, client);
+                    if (useBudget && newTotal > budgetLimit)
+                    {
+                        RollbackSinglePlacement(it, prevInv, entry, startUnits);
+                        currentTotal = GetCounterTotalValue(entry, client);
+                        stopBudget = true;
+                        break;
+                    }
+                    currentTotal = newTotal;
+                    placedUnits += startUnits;
+                }
+                else
+                {
+                    // Stackable item (unitCount > 1) with active budget cap: move 1 unit at a time up to exact budget
+                    GameInventory prevInv = it.parentInventory;
+                    for (int u = 0; u < startUnits; u++)
+                    {
+                        if (useBudget && group.EstimatedPrice > 0 && currentTotal >= budgetLimit)
+                        {
+                            stopBudget = true;
+                            break;
+                        }
+                        if (!MoveItemToCounter(it, entry, 1, true))
+                        {
+                            hitCounterFull = true;
+                            break;
+                        }
+                        try { if (PlayerStore.Instance != null) PlayerStore.Instance.RefreshCounterItem(); } catch { }
+                        long newTotal = GetCounterTotalValue(entry, client);
+                        if (useBudget && newTotal > budgetLimit)
+                        {
+                            RollbackOneStackedUnitFromCounter(groupId, prevInv, entry);
+                            currentTotal = GetCounterTotalValue(entry, client);
+                            stopBudget = true;
+                            break;
+                        }
+                        currentTotal = newTotal;
+                        placedUnits++;
+                    }
+                }
+
+                if (stopBudget || hitCounterFull) break;
+                if (client != null && (client.isRequireVariety || client.isMultiBuyDisabled)) break;
+                if (useBudget && currentTotal >= budgetLimit) break;
+            }
+
+            if (placedUnits > 0)
+            {
+                string dispName = groupId;
+                try
+                {
+                    if (group.PrimaryItem != null)
+                    {
+                        string n = group.PrimaryItem.GetDisplayName(false);
+                        if (!string.IsNullOrEmpty(n)) dispName = n;
+                    }
+                }
+                catch { }
+                NotifyUser(string.Format(
+                    ModEntry.L("notify_fill_item_done", "已依預算上櫃 {0} 件「{1}」（櫃台總計 {2}₡）"),
+                    placedUnits, dispName, currentTotal));
+            }
+            else if (hitCounterFull)
+            {
+                NotifyUser(ModEntry.L("notify_counter_full", "櫃台空間不足，無法放入該物品"));
+            }
+            else
+            {
+                NotifyUser(ModEntry.L("notify_autostock_none", "預算內沒有合適的商品可上櫃台"));
+            }
+            _dirty = true;
+        }
+
+        private void RollbackSinglePlacement(GameItem item, GameInventory prevInv, EmporiumEntry entry, int count)
+        {
+            if (item == null || entry == null || item.parentInventory != entry.backInvinvElement) return;
+            bool rolledBack = false;
+            int rw = (item.unitCount > 0) ? Math.Min(count, item.unitCount) : 1;
+            if (prevInv != null)
+            {
+                int r1 = GraphUtils.TryAcceptAll(prevInv, item, rw);
+                rolledBack = (r1 <= 0 || item.parentInventory == prevInv);
+            }
+            if (!rolledBack && entry.invElement != null)
+            {
+                int r2 = GraphUtils.TryAcceptAll(entry.invElement, item, rw);
+                rolledBack = (r2 <= 0 || item.parentInventory == entry.invElement);
+            }
+            if (rolledBack && item.parentInventory != entry.backInvinvElement)
+                _originMap.Remove(item);
+            try { if (PlayerStore.Instance != null) PlayerStore.Instance.RefreshCounterItem(); } catch { }
+        }
+
+        private void RollbackOneStackedUnitFromCounter(string itemId, GameInventory prevInv, EmporiumEntry entry)
+        {
+            if (entry == null || entry.backInvinvElement == null || entry.backInvinvElement.childItems == null) return;
+            List<GameItem> list = entry.backInvinvElement.childItems;
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                GameItem ci = list[i];
+                if (ci == null || !GeneralHelper.IsItemOwned(ci)) continue;
+                if (!string.IsNullOrEmpty(itemId) && ci.identifier != itemId) continue;
+                RollbackSinglePlacement(ci, prevInv, entry, 1);
+                break;
+            }
+        }
+
         public void OnSlotRightClick(DemandItemGroup group)
         {
             if (group == null || group.PrimaryItem == null) return;
             HideTooltipSafe();
+            if (IsCtrlOrCmdHeld())
+            {
+                ToggleTopPinForGroup(group);
+                return;
+            }
             OpenItemContainerWindow(group.PrimaryItem);
         }
 
@@ -4279,6 +4718,11 @@ namespace BuyerDemandGrid
             }
 
             b.AddEmptyLine(4);
+            if (group.IsTopPinned)
+            {
+                b.AddLine(ModEntry.L("tip_top_pinned_item", "▲ 已置頂商品（固定於最上方不亂動，Ctrl+左鍵取消）"), true, RenderHandler.ColorPalette.Cyan, false, false, false, false,
+                    RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None);
+            }
             if (group.IsPinned)
             {
                 string lockLine = group.IsProtectedPerfume
@@ -4299,7 +4743,7 @@ namespace BuyerDemandGrid
             }
             if (group.IsRepRisk)
             {
-                b.AddLine(ModEntry.L("tip_rep_risk", "⚠ 藥品過純／高風險會扣聲望或索賠（自動上貨已略過）"), true, RenderHandler.ColorPalette.Red, true, false, false, false,
+                b.AddLine(ModEntry.L("tip_rep_risk", "⚠ 毒性過量／藥效不足風險（會扣聲望或索賠，自動上貨已略過）"), true, RenderHandler.ColorPalette.Red, true, false, false, false,
                     RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None);
             }
             if (group.MarketEventMod != 0)
@@ -4323,8 +4767,8 @@ namespace BuyerDemandGrid
                 RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None);
 
             string hint = group.OnCounter
-                ? ModEntry.L("tip_hint_counter", "[左鍵] 收回1件  [Alt/Shift+左鍵] 整組  [中鍵] 鎖定  [右鍵] 開容器")
-                : ModEntry.L("tip_hint_normal", "[左鍵] 上櫃1件  [Alt/Shift+左鍵] 整組  [中鍵] 鎖定  [右鍵] 開容器");
+                ? ModEntry.L("tip_hint_counter", "[左鍵] 收回1件  [Alt/Shift+左鍵] 整組收回  [Ctrl+左鍵] 置頂  [中鍵] 鎖定  [右鍵] 開容器")
+                : ModEntry.L("tip_hint_normal", "[左鍵] 上櫃1件  [Alt+左鍵] 依預算上滿  [Shift+左鍵] 整組  [Ctrl+左鍵] 置頂  [中鍵] 鎖定  [右鍵] 開容器");
             b.AddLine(hint, true, RenderHandler.ColorPalette.Green, false, false, false, false,
                 RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None, RenderHandler.ColorPalette.None);
 
@@ -4497,12 +4941,23 @@ namespace BuyerDemandGrid
             }
 
             bool junkFirst = ModEntry.JunkFirstAutoStock;
+            bool topPinFirst = ModEntry.AutoStockTopPinnedFirst && ModEntry.TopPinnedCount > 0;
 
-            // Priority sort: clean normal items first, then stolen, then contraband;
+            // Priority sort: optional top-pinned priority first, then clean normal items -> stolen -> contraband;
             // within same risk tier: safe fake-labeled items FIRST (sell fakes when buyer cannot expose them!);
             // then lowest value-per-cell first if JunkFirst, else highest value first
             pool.Sort(delegate (DemandItemInfo a, DemandItemInfo b)
             {
+                if (topPinFirst)
+                {
+                    int pinA = (a.Item != null) ? ModEntry.GetTopPinRank(a.Item.identifier) : -1;
+                    int pinB = (b.Item != null) ? ModEntry.GetTopPinRank(b.Item.identifier) : -1;
+                    bool hasA = pinA >= 0;
+                    bool hasB = pinB >= 0;
+                    if (hasA != hasB) return hasA ? -1 : 1;
+                    if (hasA && pinA != pinB) return pinA.CompareTo(pinB);
+                }
+
                 int riskA = a.IsContraband ? 2 : (a.IsStolen ? 1 : 0);
                 int riskB = b.IsContraband ? 2 : (b.IsStolen ? 1 : 0);
                 if (riskA != riskB) return riskA.CompareTo(riskB);
@@ -4537,40 +4992,88 @@ namespace BuyerDemandGrid
                 pool = dedup;
             }
 
+            HashSet<GameItem> attempted = new HashSet<GameItem>();
+            int placedCount = 0;
+
+            // Phase 0 (optional): place top-pinned products first in pin order before solving general knapsack
+            if (topPinFirst)
+            {
+                for (int i = 0; i < pool.Count; i++)
+                {
+                    DemandItemInfo cand = pool[i];
+                    if (cand.Item == null || !ModEntry.IsTopPinnedId(cand.Item.identifier)) break;
+                    if (client.isMultiBuyDisabled && GetBuyableCounterItemCount(entry, client) > 0) break;
+                    if (client.isRequireVariety && !string.IsNullOrEmpty(cand.Item.identifier) && usedIds.Contains(cand.Item.identifier))
+                        continue;
+
+                    long rem = useBudget ? (budgetLimit - currentTotal) : long.MaxValue;
+                    if (useBudget && cand.EstimatedPrice > rem) continue;
+
+                    attempted.Add(cand.Item);
+                    if (TryPlaceWithinBudget(cand, entry, client, useBudget, budgetLimit, ref currentTotal))
+                    {
+                        placedCount++;
+                        if (!string.IsNullOrEmpty(cand.Item.identifier)) usedIds.Add(cand.Item.identifier);
+                        if (client.isMultiBuyDisabled || (useBudget && currentTotal >= budgetLimit)) break;
+                    }
+                }
+            }
+
+            // Build remaining pool for Phase 1 knapsack / junk-first planning
+            long remForPlan = useBudget ? (budgetLimit - currentTotal) : long.MaxValue;
+            List<DemandItemInfo> planPool = pool;
+            if (attempted.Count > 0)
+            {
+                planPool = new List<DemandItemInfo>();
+                for (int i = 0; i < pool.Count; i++)
+                {
+                    DemandItemInfo cand = pool[i];
+                    if (cand.Item == null || attempted.Contains(cand.Item)) continue;
+                    if (useBudget && cand.EstimatedPrice > remForPlan) continue;
+                    if (client.isRequireVariety && !string.IsNullOrEmpty(cand.Item.identifier) && usedIds.Contains(cand.Item.identifier))
+                        continue;
+                    planPool.Add(cand);
+                }
+            }
+
             // Select optimal subset: Junk-First greedy packing, or 0/1 Knapsack DP for max value
             List<DemandItemInfo> plan;
             if (client.isMultiBuyDisabled)
             {
                 plan = new List<DemandItemInfo>();
-                if (GetBuyableCounterItemCount(entry, client) == 0 && pool.Count > 0)
+                if (GetBuyableCounterItemCount(entry, client) == 0 && planPool.Count > 0)
                 {
-                    plan.Add(pool[0]);
+                    plan.Add(planPool[0]);
                 }
             }
-            else if (junkFirst)
+            else if (!useBudget || remForPlan > 0)
             {
-                plan = new List<DemandItemInfo>();
-                long rem = useBudget ? remBudgetInitial : long.MaxValue;
-                for (int i = 0; i < pool.Count; i++)
+                if (junkFirst)
                 {
-                    if (!useBudget || pool[i].EstimatedPrice <= rem)
+                    plan = new List<DemandItemInfo>();
+                    long rem = useBudget ? remForPlan : long.MaxValue;
+                    for (int i = 0; i < planPool.Count; i++)
                     {
-                        plan.Add(pool[i]);
-                        if (useBudget) rem -= pool[i].EstimatedPrice;
+                        if (!useBudget || planPool[i].EstimatedPrice <= rem)
+                        {
+                            plan.Add(planPool[i]);
+                            if (useBudget) rem -= planPool[i].EstimatedPrice;
+                        }
                     }
                 }
-            }
-            else if (useBudget)
-            {
-                plan = SolveKnapsackPlan(pool, remBudgetInitial);
+                else if (useBudget)
+                {
+                    plan = SolveKnapsackPlan(planPool, remForPlan);
+                }
+                else
+                {
+                    plan = new List<DemandItemInfo>(planPool);
+                }
             }
             else
             {
-                plan = new List<DemandItemInfo>(pool);
+                plan = new List<DemandItemInfo>();
             }
-
-            HashSet<GameItem> attempted = new HashSet<GameItem>();
-            int placedCount = 0;
 
             // Phase 1: place knapsack-selected items
             for (int i = 0; i < plan.Count; i++)
@@ -5008,29 +5511,140 @@ namespace BuyerDemandGrid
             return total;
         }
 
+        internal static bool EvaluateChemicalRiskFlags(
+            bool hasPurity,
+            bool gradeAccepted,
+            bool isEndangermentItem,
+            bool clientNoEvidence,
+            int intentCode,
+            bool isLethal,
+            bool isToxic,
+            bool isBirthControl,
+            bool isSynaprest,
+            bool isNarcotic,
+            int euphoriaLevel,
+            double purity,
+            int purityGradeDiff,
+            int rawFeedbackLevel,
+            bool isContraband,
+            bool hasClient,
+            bool clientPersonalUse,
+            bool clientCanReturn,
+            bool clientIsAug,
+            string clientFaction)
+        {
+            if (hasPurity && !gradeAccepted) return true;
+            if (isEndangermentItem && !clientNoEvidence) return true;
+
+            // ChemicalFeedbackHelper.ChemicalIntent:
+            // 0=NONE, 1=HYDRATION, 2=NUTRITION, 3=NARCOTIC, 4=MEDICAL, 5=POISON, 6=BIRTH_CONTROL, 7=SYNAPREST
+            if (intentCode == 0) return false;
+
+            bool canCustomerComplain = !hasClient
+                || (clientPersonalUse
+                    && clientCanReturn
+                    && !clientIsAug
+                    && !string.Equals(clientFaction, "FACTION_TOURIST", StringComparison.Ordinal));
+
+            if (canCustomerComplain)
+            {
+                if (intentCode == 5)
+                {
+                    // POISON (zyanide_pill, nightmare_dust): lethal = effective, non-lethal = customer complaint
+                    if (!isLethal || !isToxic) return true;
+                }
+                else
+                {
+                    // Non-poison items: toxic (>=750) or lethal (>=1000) causes overdose rep loss & 2x compensation
+                    // (e.g. >=75% pure fanta_pill; whereas lab-pure dream_dust has 0 lethality and only brings repeat buyers!)
+                    if (isLethal || isToxic) return true;
+
+                    // Ineffective birth control (<50 contraceptive)
+                    if (intentCode == 6 && !isBirthControl) return true;
+
+                    // Ineffective synaprest (<1000 synaprest)
+                    if (intentCode == 7 && !isSynaprest) return true;
+
+                    // Weak / bunk narcotic (<1000 euphoria -> euphoriaLevel 0 or 1 causes -3/-4 rep & refund demand)
+                    if (intentCode == 3 && euphoriaLevel <= 1) return true;
+
+                    // Weak medical product (<45% purity causes -5 rep loss)
+                    if (intentCode == 4 && hasPurity && purity < 45.0) return true;
+
+                    // Unintended contraceptive side-effect contamination on non-birth-control items
+                    if (intentCode != 6 && isBirthControl) return true;
+
+                    // Forged inflated chemical purity grade triggers overnight scam complaint (-3/-4 rep) even if unexposed at counter
+                    if (hasPurity && purityGradeDiff > 0) return true;
+                }
+            }
+
+            // SecData.CheckSoldChem: reportable legal items sold to non-BlackMarket / non-Revolution factions
+            bool canSecReport = !isContraband
+                && (!hasClient
+                    || (!string.Equals(clientFaction, "FACTION_BLACK_MARKET", StringComparison.Ordinal)
+                        && !string.Equals(clientFaction, "FACTION_REVOLUTION", StringComparison.Ordinal)));
+            if (canSecReport)
+            {
+                int secScore = rawFeedbackLevel;
+                if (isNarcotic)
+                    secScore -= euphoriaLevel;
+                if (secScore > 0)
+                    return true;
+            }
+
+            return false;
+        }
+
         private static bool CheckChemicalRepRisk(GameItem item, StoreClient client)
         {
             if (item == null) return false;
             try
             {
                 bool hasPurity = ChemicalProductHelper.HasChemicalPurity(item);
-                bool mightBeLethal = hasPurity
-                    || item.IsTag("LIQUID_CONTAINER_TAG")
-                    || item.HaveType("NARCOTIC")
-                    || item.HaveType("POISON")
-                    || item.HaveType("MEDICAL");
-
-                if (mightBeLethal && ChemicalFeedbackHelper.IsLethal(item)) return true;
-                if (hasPurity)
+                bool gradeAccepted = true;
+                if (hasPurity && client != null)
                 {
-                    int fb = ChemicalFeedbackHelper.GetItemFeedbackLevel(item);
-                    if (fb >= 4) return true;
-                    if (client != null && client.acceptedChemicalProductGrade > 0)
-                    {
-                        if (!ChemicalProductHelper.WillAcceptNarcotic(item, client.acceptedChemicalProductGrade))
-                            return true;
-                    }
+                    gradeAccepted = ChemicalProductHelper.WillAcceptNarcotic(item, client.acceptedChemicalProductGrade);
                 }
+
+                bool isEndangerment = item.IsTag("ENDANGERMENT_ITEM_TAG");
+                bool noEvidence = (client != null) && client.isNoContributeToEvidence;
+
+                if (!isEndangerment && !hasPurity && item.IsTag("LIQUID_CONTAINER_TAG") && WaterHelper.IsEmpty(item))
+                    return false;
+
+                int intentCode = (int)ChemicalFeedbackHelper.GetChemicalIntent(item);
+                if (intentCode == 0)
+                {
+                    return EvaluateChemicalRiskFlags(
+                        hasPurity, gradeAccepted, isEndangerment, noEvidence,
+                        0, false, false, false, false, false, 0, 100.0, 0, 0,
+                        false, client != null, true, true, false, null);
+                }
+
+                bool isLethal = ChemicalFeedbackHelper.IsLethal(item);
+                bool isToxic = isLethal || ChemicalFeedbackHelper.IsToxic(item);
+                bool isBirthControl = ChemicalFeedbackHelper.IsBirthControl(item);
+                bool isSynaprest = (intentCode == 7) && ChemicalFeedbackHelper.IsSynaprest(item);
+                bool isNarcotic = ChemicalFeedbackHelper.IsNarcotic(item);
+                int euphoriaLevel = (intentCode == 3 || isNarcotic) ? ChemicalFeedbackHelper.GetEuphoriaLevel(item) : 0;
+                double purity = hasPurity ? ChemicalProductHelper.GetPurity(item) : 100.0;
+                int purityGradeDiff = hasPurity ? ChemicalFeedbackHelper.GetPurityGradeDifference(item) : 0;
+                int rawFeedbackLevel = ChemicalFeedbackHelper.GetItemFeedbackLevel(item);
+                bool isContraband = ContrabandHelper.IsContraband(item);
+
+                bool hasClient = (client != null);
+                bool personalUse = !hasClient || client.IsPersonalConsumption;
+                bool canReturn = !hasClient || client.CanReturn;
+                bool isAug = hasClient && client.isAug;
+                string faction = hasClient ? client.clientFaction : null;
+
+                return EvaluateChemicalRiskFlags(
+                    hasPurity, gradeAccepted, isEndangerment, noEvidence,
+                    intentCode, isLethal, isToxic, isBirthControl, isSynaprest, isNarcotic,
+                    euphoriaLevel, purity, purityGradeDiff, rawFeedbackLevel, isContraband,
+                    hasClient, personalUse, canReturn, isAug, faction);
             }
             catch { }
             return false;
@@ -5085,13 +5699,73 @@ namespace BuyerDemandGrid
             return 1;
         }
 
-        private static void SortDemandItems(List<DemandItemInfo> list, SortMode mode)
+        private static readonly SortMode[] SORT_CYCLE_ORDER = new SortMode[]
         {
-            list.Sort(delegate (DemandItemInfo a, DemandItemInfo b)
-            {
-                // Keep items already on the counter at the very top for visibility
-                if (a.OnCounter != b.OnCounter) return a.OnCounter ? -1 : 1;
+            SortMode.PriceDesc,
+            SortMode.PriceAsc,
+            SortMode.QuantityDesc,
+            SortMode.Source,
+            SortMode.LowDensity
+        };
 
+        internal static SortMode GetNextSortMode(SortMode current, int delta)
+        {
+            int len = SORT_CYCLE_ORDER.Length;
+            int idx = 0;
+            for (int i = 0; i < len; i++)
+            {
+                if (SORT_CYCLE_ORDER[i] == current)
+                {
+                    idx = i;
+                    break;
+                }
+            }
+            int nextIdx = ((idx + delta) % len + len) % len;
+            return SORT_CYCLE_ORDER[nextIdx];
+        }
+
+        internal static int GetGroupSortTier(DemandItemGroup g)
+        {
+            if (g == null) return 4;
+            if (g.TopPinRank >= 0)
+            {
+                // Off-counter stock of top-pinned products stays FIXED at Tier 0 so clicking never shifts the slot!
+                return g.OnCounter ? 1 : 0;
+            }
+            return g.OnCounter ? 2 : 3;
+        }
+
+        internal static void SortDemandGroups(List<DemandItemGroup> groups, SortMode mode)
+        {
+            if (groups == null || groups.Count <= 1) return;
+            groups.Sort(delegate (DemandItemGroup a, DemandItemGroup b)
+            {
+                int tierA = GetGroupSortTier(a);
+                int tierB = GetGroupSortTier(b);
+                if (tierA != tierB) return tierA.CompareTo(tierB);
+
+                // Tiers 0 & 1: Top-pinned products — locked to pin order & quantity-invariant keys so cells never jump!
+                if (tierA <= 1)
+                {
+                    int rc = a.TopPinRank.CompareTo(b.TopPinRank);
+                    if (rc != 0) return rc;
+
+                    int sc = a.SourceOrder.CompareTo(b.SourceOrder);
+                    if (sc != 0) return sc;
+
+                    int slc = string.Compare(a.SourceLabel ?? "", b.SourceLabel ?? "", StringComparison.Ordinal);
+                    if (slc != 0) return slc;
+
+                    int pc = b.EstimatedPrice.CompareTo(a.EstimatedPrice);
+                    if (pc != 0) return pc;
+
+                    int spc = string.Compare(a.SpritePath ?? "", b.SpritePath ?? "", StringComparison.Ordinal);
+                    if (spc != 0) return spc;
+
+                    return string.Compare(a.ItemId ?? "", b.ItemId ?? "", StringComparison.Ordinal);
+                }
+
+                // Tiers 2 & 3: Normal items — sorted by active SortMode
                 if (mode == SortMode.PriceDesc)
                 {
                     int c = b.EstimatedPrice.CompareTo(a.EstimatedPrice);
@@ -5102,24 +5776,39 @@ namespace BuyerDemandGrid
                     int c = a.EstimatedPrice.CompareTo(b.EstimatedPrice);
                     if (c != 0) return c;
                 }
+                else if (mode == SortMode.QuantityDesc)
+                {
+                    int c = b.TotalUnits.CompareTo(a.TotalUnits);
+                    if (c != 0) return c;
+                    int tc = b.TotalProductUnits.CompareTo(a.TotalProductUnits);
+                    if (tc != 0) return tc;
+                    int p = b.EstimatedPrice.CompareTo(a.EstimatedPrice);
+                    if (p != 0) return p;
+                }
                 else if (mode == SortMode.LowDensity)
                 {
                     double da = (double)a.EstimatedPrice / (a.GridCells > 0 ? a.GridCells : 1);
                     double db = (double)b.EstimatedPrice / (b.GridCells > 0 ? b.GridCells : 1);
                     int c = da.CompareTo(db);
                     if (c != 0) return c;
-                    int p = a.EstimatedPrice.CompareTo(b.EstimatedPrice);
+                    int p = a.EstimatedPrice.CompareTo(a.EstimatedPrice);
                     if (p != 0) return p;
                 }
                 else
                 {
                     int c = a.SourceOrder.CompareTo(b.SourceOrder);
                     if (c != 0) return c;
+                    int slc = string.Compare(a.SourceLabel ?? "", b.SourceLabel ?? "", StringComparison.Ordinal);
+                    if (slc != 0) return slc;
                     int p = b.EstimatedPrice.CompareTo(a.EstimatedPrice);
                     if (p != 0) return p;
                 }
 
-                return string.Compare(a.Item.identifier, b.Item.identifier, StringComparison.Ordinal);
+                int idc = string.Compare(a.ItemId ?? "", b.ItemId ?? "", StringComparison.Ordinal);
+                if (idc != 0) return idc;
+                int sp2 = string.Compare(a.SpritePath ?? "", b.SpritePath ?? "", StringComparison.Ordinal);
+                if (sp2 != 0) return sp2;
+                return string.Compare(a.SourceLabel ?? "", b.SourceLabel ?? "", StringComparison.Ordinal);
             });
         }
 

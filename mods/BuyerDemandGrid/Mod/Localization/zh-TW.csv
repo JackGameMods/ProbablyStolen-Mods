@@ -11,8 +11,8 @@ cfg_include_stolen,包含贓物
 cfg_include_stolen_desc,是否將帶有贓物熱度的物品納入列表與自動上貨。
 cfg_include_contraband,包含違禁品
 cfg_include_contraband_desc,是否將違禁品納入列表與自動上貨（仍會自動排除拒收違禁品的客人）。
-cfg_sort_mode,預設排序 (0=價高 1=價低 2=來源 3=清空間)
-cfg_sort_mode_desc,虛擬物品欄的預設排序方式。
+cfg_sort_mode,預設排序 (0=價高 1=價低 2=來源 3=清空間 4=數量)
+cfg_sort_mode_desc,虛擬物品欄的預設排序方式（4=按商品堆疊與總數量由多到少排序，適合後期大量販售）。
 cfg_ui_scale,視窗縮放比例 (%)
 cfg_ui_scale_desc,虛擬物品欄視窗的縮放百分比（也可直接點擊視窗左上角縮放按鈕切換）。
 btn_next_client,下一位
@@ -32,7 +32,7 @@ btn_junk_on,清倉
 btn_junk_off,高價
 sort_density,清空間
 status_empty_short,無符合庫存
-status_count_short,共 {0} 件（中鍵鎖定）
+status_count_short,共 {0} 件（Ctrl+左鍵置頂 · 中鍵鎖定）
 notify_mode_junk,上貨模式：低性價比優先（先賣佔空間低價垃圾）
 notify_mode_high,上貨模式：高價優先（最大化填滿預算）
 notify_pinned,已鎖定 {0} 件物品（自動上貨將略過）
@@ -73,12 +73,12 @@ badge_fake,假
 tip_will_expose,⚠ 此買家會拆穿虛假標籤／瑕疵（自動上貨已略過）
 tip_safe_fake,虛假標籤：此買家無法拆穿（自動上貨優先售出）
 lbl_variety_tag," [不重複]"
-tip_rep_risk,⚠ 藥品過純／高風險會扣聲望（自動上貨已略過）
+tip_rep_risk,⚠ 毒性過量／藥效不足風險（會扣聲望或索賠，自動上貨已略過）
 tip_loss_risk,⚠ 進價 {0}₡，賣出將虧損（自動上貨已略過）
 tip_source,"來源："
 tip_est_price,"預估售價："
-tip_hint_counter,[左鍵] 收回1件  [Alt/Shift+左鍵] 整組  [中鍵] 鎖定  [右鍵] 開容器
-tip_hint_normal,[左鍵] 上櫃1件  [Alt/Shift+左鍵] 整組  [中鍵] 鎖定  [右鍵] 開容器
+tip_hint_counter,[左鍵] 收回1件  [Alt/Shift+左鍵] 整組收回  [Ctrl+左鍵] 置頂  [中鍵] 鎖定  [右鍵] 開容器
+tip_hint_normal,[左鍵] 上櫃1件  [Alt+左鍵] 依預算上滿  [Shift+左鍵] 整組  [Ctrl+左鍵] 置頂  [中鍵] 鎖定  [右鍵] 開容器
 notify_batch_moved,已框選上櫃 {0} 件物品
 notify_counter_full,櫃台空間不足，無法放入該物品
 notify_return_fail,原容器空間不足，無法收回該物品
@@ -122,7 +122,7 @@ cfg_panel_pos_x_desc,視窗右上角相對於畫面右緣的水平偏移（可�
 cfg_panel_pos_y,視窗垂直位置偏移 (Y)
 cfg_panel_pos_y_desc,視窗右上角相對於畫面頂端的垂直偏移（可直接拖曳標題列調整，雙擊標題列重設）。
 tip_auto_btn_fmt,切換視窗顯示模式：自動（買家來才開）/ 固定（常駐不關）/ 手動（{0}）
-tip_sort_btn,切換格網排序：價高↓ / 價低↑ / 來源 / 清空間（單格低價優先）
+tip_sort_btn,切換格網排序：價高↓ / 價低↑ / 數量↓ / 來源 / 清空間（右鍵反向切換）
 tip_flt_showcase,切換是否納入展示櫃商品（預設關閉避免誤賣）
 tip_flt_smuggler,切換是否納入暗格儲藏區與海報密室物品
 tip_flt_stolen,切換是否納入帶有贓物熱度的物品
@@ -135,3 +135,15 @@ tip_locked_item,★ 已鎖定（自動上貨已略過，中鍵可解除）
 tip_market_surge,市場事件：漲價 +{0}%
 tip_market_disc,市場事件：降價 {0}%
 tip_density_suffix,（{0}格 · {1}₡/格）
+sort_qty,數量↓
+badge_top_pin,頂
+cfg_top_pin_autostock,自動上貨優先置頂商品
+cfg_top_pin_autostock_desc,開啟後點擊「上貨」會先將已置頂（頂）的商品依置頂順序填入預算；預設關閉（建議直接對置頂格按 Alt+左鍵 單獨批量賣出）。
+cfg_top_pinned_ids,已置頂商品 ID 清單
+cfg_top_pinned_ids_desc,以逗號分隔的置頂商品 ID（遊戲內可直接對商品格按 Ctrl+左鍵 切換置頂，或在左上角視窗設定一鍵清除）。
+btn_clear_top_pins_fmt,清除置頂商品 ({0})
+notify_top_pins_cleared,已清除全部 {0} 種置頂商品
+notify_top_pinned,已置頂「{0}」（固定於最上方不亂動）
+notify_top_unpinned,已取消置頂「{0}」
+notify_fill_item_done,已依預算上櫃 {0} 件「{1}」（櫃台總計 {2}₡）
+tip_top_pinned_item,▲ 已置頂商品（固定於最上方不亂動，Ctrl+左鍵取消）

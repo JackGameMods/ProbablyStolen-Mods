@@ -431,6 +431,264 @@ namespace BuyerDemandGridTests
                 "IncludeSmuggler must default to true so clean merchandise stored inside high-capacity Smuggler Bays is visible out of the box."
             );
 
+            // ------------------------------------------------------------------
+            // T26: Bug Fix — Lab-Pure Dream Dust NOT blacklisted; exact vanilla chemical risk matrix
+            // ------------------------------------------------------------------
+            MethodInfo evalChem = _controllerType.GetMethod("EvaluateChemicalRiskFlags", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+            bool chemMatrixOk = false;
+            if (evalChem != null)
+            {
+                // 1) 100% Lab-Pure Dream Dust (NARCOTIC=3, lethal=false, toxic=false, euphoriaLevel=3, rawFb=5, contraband=true) -> SAFE (false)
+                bool labPureDreamDustAddict = (bool)evalChem.Invoke(null, new object[] {
+                    true, true, false, false, 3, false, false, false, false, true, 3, 100.0, 0, 5, true,
+                    true, true, true, false, "FACTION_LOWER_LEVEL"
+                });
+                // 2) 60% Street-Standard Fanta Pill (NARCOTIC=3, lethal=false, toxic=false, euphoriaLevel=4, rawFb=5, contraband=true) -> SAFE (false)
+                bool streetFantaAddict = (bool)evalChem.Invoke(null, new object[] {
+                    true, true, false, false, 3, false, false, false, false, true, 4, 60.0, 0, 5, true,
+                    true, true, true, false, "FACTION_LOWER_LEVEL"
+                });
+                // 3) 90-100% Pure Fanta Pill sold to Personal-Consumption Addict (toxic/lethal=true) -> RISK (true)
+                bool pureFantaAddict = (bool)evalChem.Invoke(null, new object[] {
+                    true, true, false, false, 3, true, true, false, false, true, 4, 100.0, 0, 10, true,
+                    true, true, true, false, "FACTION_LOWER_LEVEL"
+                });
+                // 4) 100% Pure Fanta Pill sold to Wholesale Cartel Dealer (IsPersonalConsumption=false, contraband=true) -> SAFE (false)
+                bool pureFantaWholesaleDealer = (bool)evalChem.Invoke(null, new object[] {
+                    true, true, false, false, 3, true, true, false, false, true, 4, 100.0, 0, 10, true,
+                    true, false, true, false, "FACTION_BLACK_MARKET"
+                });
+                // 5) 45% Cut Dream Dust (euphoriaLevel=1) sold to Personal-Consumption Addict -> RISK (true, weak drug -3 rep)
+                bool cutDreamDustAddict = (bool)evalChem.Invoke(null, new object[] {
+                    true, true, false, false, 3, false, false, false, false, true, 1, 45.0, 0, 1, true,
+                    true, true, true, false, "FACTION_LOWER_LEVEL"
+                });
+                // 6) 45% Cut Dream Dust sold to Wholesale Dealer (IsPersonalConsumption=false) -> SAFE (false)
+                bool cutDreamDustDealer = (bool)evalChem.Invoke(null, new object[] {
+                    true, true, false, false, 3, false, false, false, false, true, 1, 45.0, 0, 1, true,
+                    true, false, true, false, "FACTION_BLACK_MARKET"
+                });
+                // 7) Effective Lethal Poison (POISON=5, lethal=true, toxic=true) sold to Poison Buyer -> SAFE (false)
+                bool effectivePoison = (bool)evalChem.Invoke(null, new object[] {
+                    true, true, false, false, 5, true, true, false, false, false, 0, 60.0, 0, 0, true,
+                    true, true, true, false, "FACTION_BLACK_MARKET"
+                });
+                // 8) Diluted Non-Lethal Poison (POISON=5, lethal=false) sold to Personal Buyer -> RISK (true)
+                bool weakPoison = (bool)evalChem.Invoke(null, new object[] {
+                    true, true, false, false, 5, false, true, false, false, false, 0, 20.0, 0, 2, true,
+                    true, true, true, false, "FACTION_BLACK_MARKET"
+                });
+                // 9) Forged Inflated Purity Label (purityGradeDiff = +2) on Dream Dust -> RISK (true, overnight purity scam)
+                bool forgedChemPurity = (bool)evalChem.Invoke(null, new object[] {
+                    true, true, false, false, 3, false, false, false, false, true, 2, 60.0, 2, 2, true,
+                    true, true, true, false, "FACTION_LOWER_LEVEL"
+                });
+                // 10) Legal Diluted Medical Pill (<45% purity) sold to Hospital Admin (IsPersonalConsumption=false, legal faction SecData fraud) -> RISK (true)
+                bool dilutedMedsLegalWholesale = (bool)evalChem.Invoke(null, new object[] {
+                    true, true, false, false, 4, false, false, false, false, false, 0, 35.0, 0, 1, false,
+                    true, false, true, false, "FACTION_UPPER_LEVEL"
+                });
+
+                chemMatrixOk = !labPureDreamDustAddict
+                    && !streetFantaAddict
+                    && pureFantaAddict
+                    && !pureFantaWholesaleDealer
+                    && cutDreamDustAddict
+                    && !cutDreamDustDealer
+                    && !effectivePoison
+                    && weakPoison
+                    && forgedChemPurity
+                    && dilutedMedsLegalWholesale;
+            }
+            Assert(
+                chemMatrixOk && !_srcText.Contains("if (fb >= 4)"),
+                "T26_LabPureDreamDustSafeAndExactVanillaChemicalRiskMatrix",
+                "Lab-pure Dream Dust & 60% Fanta Pill must NOT be blacklisted; toxic overdose, weak drugs, ineffective poison, forged purity, and SecData fraud must match vanilla."
+            );
+
+            // ------------------------------------------------------------------
+            // T27: Feature — SortMode.QuantityDesc (數量↓) sorts grouped TotalUnits descending
+            //      & 5-mode SortBtn forward/reverse cycle
+            // ------------------------------------------------------------------
+            Type groupType = _modAsm.GetType("BuyerDemandGrid.DemandItemGroup", true);
+            Type sortModeType = _modAsm.GetType("BuyerDemandGrid.SortMode", true);
+            MethodInfo sortGroups = _controllerType.GetMethod("SortDemandGroups", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+            MethodInfo nextSort = _controllerType.GetMethod("GetNextSortMode", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+
+            Func<string, long, int, bool, int, int, string, object> makeGroup = delegate (string id, long price, int units, bool onCounter, int topRank, int srcOrder, string srcLbl)
+            {
+                object g = Activator.CreateInstance(groupType);
+                groupType.GetField("ItemId").SetValue(g, id);
+                groupType.GetField("SpritePath").SetValue(g, id);
+                groupType.GetField("EstimatedPrice").SetValue(g, price);
+                groupType.GetField("TotalUnits").SetValue(g, units);
+                groupType.GetField("TotalProductUnits").SetValue(g, units);
+                groupType.GetField("OnCounter").SetValue(g, onCounter);
+                groupType.GetField("TopPinRank").SetValue(g, topRank);
+                groupType.GetField("SourceOrder").SetValue(g, srcOrder);
+                groupType.GetField("SourceLabel").SetValue(g, srcLbl);
+                groupType.GetField("GridCells").SetValue(g, 1);
+                return g;
+            };
+
+            Type groupListType = typeof(List<>).MakeGenericType(groupType);
+            object qtyList = Activator.CreateInstance(groupListType);
+            MethodInfo grpAdd = groupListType.GetMethod("Add");
+            PropertyInfo grpIdx = groupListType.GetProperty("Item");
+            FieldInfo grpIdField = groupType.GetField("ItemId");
+            FieldInfo grpCounterField = groupType.GetField("OnCounter");
+
+            grpAdd.Invoke(qtyList, new object[] { makeGroup("pistol", 450, 1, false, -1, 2, "儲物區") });
+            grpAdd.Invoke(qtyList, new object[] { makeGroup("hydroreed_filter", 30, 35, false, -1, 2, "儲物區") });
+            grpAdd.Invoke(qtyList, new object[] { makeGroup("kotton_fabric", 65, 80, false, -1, 2, "儲物區") });
+            grpAdd.Invoke(qtyList, new object[] { makeGroup("kotton_fiber", 46, 35, false, -1, 2, "儲物區") });
+
+            object qtySortVal = Enum.ToObject(sortModeType, 4); // QuantityDesc = 4
+            sortGroups.Invoke(null, new object[] { qtyList, qtySortVal });
+
+            string q0 = (string)grpIdField.GetValue(grpIdx.GetValue(qtyList, new object[] { 0 }));
+            string q1 = (string)grpIdField.GetValue(grpIdx.GetValue(qtyList, new object[] { 1 }));
+            string q2 = (string)grpIdField.GetValue(grpIdx.GetValue(qtyList, new object[] { 2 }));
+            string q3 = (string)grpIdField.GetValue(grpIdx.GetValue(qtyList, new object[] { 3 }));
+
+            // Verify 5-mode cycle: PriceDesc(0) -> PriceAsc(1) -> QuantityDesc(4) -> Source(2) -> LowDensity(3) -> PriceDesc(0)
+            int s0 = (int)nextSort.Invoke(null, new object[] { Enum.ToObject(sortModeType, 0), 1 });
+            int s1 = (int)nextSort.Invoke(null, new object[] { Enum.ToObject(sortModeType, s0), 1 });
+            int s2 = (int)nextSort.Invoke(null, new object[] { Enum.ToObject(sortModeType, s1), 1 });
+            int s3 = (int)nextSort.Invoke(null, new object[] { Enum.ToObject(sortModeType, s2), 1 });
+            int s4 = (int)nextSort.Invoke(null, new object[] { Enum.ToObject(sortModeType, s3), 1 });
+            int sRev = (int)nextSort.Invoke(null, new object[] { Enum.ToObject(sortModeType, 0), -1 });
+
+            Assert(
+                q0 == "kotton_fabric" && q1 == "kotton_fiber" && q2 == "hydroreed_filter" && q3 == "pistol"
+                && s0 == 1 && s1 == 4 && s2 == 2 && s3 == 3 && s4 == 0 && sRev == 3,
+                "T27_QuantityDescSortsGroupedUnitsDescendingAndFiveModeCycle",
+                "Expected kotton_fabric(80) > kotton_fiber(35,46) > hydroreed_filter(35,30) > pistol(1); got " + q0 + "," + q1 + "," + q2 + "," + q3
+            );
+
+            // ------------------------------------------------------------------
+            // T28: Feature — Top-Pinned products stay locked at fixed top slots without jumping
+            //      even as units move onto the counter or drop below other quantities
+            // ------------------------------------------------------------------
+            MethodInfo clearPins = modEntryType.GetMethod("ClearTopPinnedIds", BindingFlags.Public | BindingFlags.Static);
+            MethodInfo togglePin = modEntryType.GetMethod("ToggleTopPinnedId", BindingFlags.Public | BindingFlags.Static);
+            MethodInfo getRank = modEntryType.GetMethod("GetTopPinRank", BindingFlags.Public | BindingFlags.Static);
+            PropertyInfo pinCntProp = modEntryType.GetProperty("TopPinnedCount", BindingFlags.Public | BindingFlags.Static);
+
+            clearPins.Invoke(null, null);
+            bool p1 = (bool)togglePin.Invoke(null, new object[] { "kotton_fiber" });   // rank 0
+            bool p2 = (bool)togglePin.Invoke(null, new object[] { "kotton_fabric" });  // rank 1
+            int rFiber = (int)getRank.Invoke(null, new object[] { "kotton_fiber" });
+            int rFabric = (int)getRank.Invoke(null, new object[] { "kotton_fabric" });
+
+            bool zeroJitterAcrossClicks = (p1 && p2 && rFiber == 0 && rFabric == 1);
+            for (int clicked = 0; clicked <= 12 && zeroJitterAcrossClicks; clicked++)
+            {
+                int stockFiber = 15 - clicked; // drops from 15 down to 3 (below kotton_fabric=30 and scrap=50!)
+                object simList = Activator.CreateInstance(groupListType);
+                grpAdd.Invoke(simList, new object[] { makeGroup("scrap_metal", 15, 50, false, -1, 2, "儲物區") });
+                grpAdd.Invoke(simList, new object[] { makeGroup("pistol", 450, 1, true, -1, 0, "後櫃台") });
+                grpAdd.Invoke(simList, new object[] { makeGroup("kotton_fabric", 65, 30, false, rFabric, 2, "儲物區") });
+                if (clicked > 0)
+                {
+                    grpAdd.Invoke(simList, new object[] { makeGroup("kotton_fiber", 46, clicked, true, rFiber, 0, "後櫃台") });
+                }
+                grpAdd.Invoke(simList, new object[] { makeGroup("kotton_fiber", 46, stockFiber, false, rFiber, 2, "儲物區") });
+
+                // Must hold under BOTH QuantityDesc and PriceDesc!
+                foreach (int sm in new int[] { 0, 4 })
+                {
+                    sortGroups.Invoke(null, new object[] { simList, Enum.ToObject(sortModeType, sm) });
+                    object slot0 = grpIdx.GetValue(simList, new object[] { 0 });
+                    object slot1 = grpIdx.GetValue(simList, new object[] { 1 });
+                    bool ok0 = (string)grpIdField.GetValue(slot0) == "kotton_fiber" && !(bool)grpCounterField.GetValue(slot0);
+                    bool ok1 = (string)grpIdField.GetValue(slot1) == "kotton_fabric" && !(bool)grpCounterField.GetValue(slot1);
+                    if (!ok0 || !ok1) zeroJitterAcrossClicks = false;
+                    if (clicked > 0)
+                    {
+                        object slot2 = grpIdx.GetValue(simList, new object[] { 2 });
+                        bool ok2 = (string)grpIdField.GetValue(slot2) == "kotton_fiber" && (bool)grpCounterField.GetValue(slot2);
+                        if (!ok2) zeroJitterAcrossClicks = false;
+                    }
+                }
+            }
+            Assert(
+                zeroJitterAcrossClicks,
+                "T28_TopPinnedProductsStayLockedAtSlot0AndSlot1AcrossRapidClicks",
+                "Top-pinned off-counter stock cells must remain glued to Slot 0 and Slot 1 without being displaced by OnCounter cells or quantity drops."
+            );
+
+            // ------------------------------------------------------------------
+            // T29: Feature — Top-Pin unpin/re-order, ClearTopPinnedIds, Ctrl+Click & Alt+Click budget fill
+            // ------------------------------------------------------------------
+            bool unpinnedFiber = !(bool)togglePin.Invoke(null, new object[] { "kotton_fiber" });
+            int fabricPromotedRank = (int)getRank.Invoke(null, new object[] { "kotton_fabric" });
+            int unpinnedRank = (int)getRank.Invoke(null, new object[] { "kotton_fiber" });
+            bool repinnedFiber = (bool)togglePin.Invoke(null, new object[] { "kotton_fiber" });
+            int fiberNewRank = (int)getRank.Invoke(null, new object[] { "kotton_fiber" });
+            int clearedCount = (int)clearPins.Invoke(null, null);
+            int afterClearCount = (int)pinCntProp.GetValue(null, null);
+
+            Assert(
+                unpinnedFiber && fabricPromotedRank == 0 && unpinnedRank == -1
+                && repinnedFiber && fiberNewRank == 1 && clearedCount == 2 && afterClearCount == 0
+                && _srcText.Contains("FillGroupWithinBudget(")
+                && _srcText.Contains("ToggleTopPinForGroup(")
+                && _srcText.Contains("(group.IsTopPinned ? 1 : 0)"),
+                "T29_TopPinLifecycleAndSingleCommodityBudgetFill",
+                "Top-Pin toggle/re-rank/clear lifecycle, visual cache key invalidation, and Alt+LMB single-commodity budget fill must all function cleanly."
+            );
+
+            // ------------------------------------------------------------------
+            // T30: Localization — 3-way key parity across zh-TW.csv, zh.csv, and en.csv
+            // ------------------------------------------------------------------
+            string modRoot = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourceCs), ".."));
+            string locDir = Path.Combine(Path.Combine(modRoot, "Mod"), "Localization");
+            if (!Directory.Exists(locDir))
+            {
+                string gameRoot = Path.GetFullPath(Path.Combine(managedDir, @"..\.."));
+                locDir = Path.Combine(Path.Combine(Path.Combine(gameRoot, "Mods"), "BuyerDemandGrid"), "Localization");
+            }
+            Func<string, HashSet<string>> readCsvKeys = delegate (string fileName)
+            {
+                HashSet<string> keys = new HashSet<string>(StringComparer.Ordinal);
+                string fp = Path.Combine(locDir, fileName);
+                if (!File.Exists(fp)) return keys;
+                string[] lines = File.ReadAllLines(fp);
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string ln = lines[i].Trim();
+                    if (ln.Length == 0 || ln.StartsWith("#")) continue;
+                    int comma = ln.IndexOf(',');
+                    if (comma > 0)
+                    {
+                        string k = ln.Substring(0, comma).Trim();
+                        string v = ln.Substring(comma + 1).Trim();
+                        if (k.Length > 0 && v.Length > 0) keys.Add(k);
+                    }
+                }
+                return keys;
+            };
+            HashSet<string> kTw = readCsvKeys("zh-TW.csv");
+            HashSet<string> kZh = readCsvKeys("zh.csv");
+            HashSet<string> kEn = readCsvKeys("en.csv");
+            string[] reqKeys = new string[]
+            {
+                "sort_qty", "badge_top_pin", "cfg_top_pin_autostock", "cfg_top_pinned_ids",
+                "btn_clear_top_pins_fmt", "notify_top_pins_cleared", "notify_top_pinned",
+                "notify_top_unpinned", "notify_fill_item_done", "tip_top_pinned_item"
+            };
+            bool locOk = kTw.Count > 100 && kTw.SetEquals(kZh) && kTw.SetEquals(kEn);
+            for (int i = 0; i < reqKeys.Length; i++)
+            {
+                if (!kTw.Contains(reqKeys[i])) locOk = false;
+            }
+            Assert(
+                locOk,
+                "T30_ThreeLanguageLocalizationParity",
+                string.Format("Expected identical non-empty key sets in zh-TW({0}), zh({1}), en({2}).", kTw.Count, kZh.Count, kEn.Count)
+            );
+
             Console.WriteLine(string.Format("\nSummary: {0} passed, {1} failed.", _passed, _failed));
             return _failed == 0 ? 0 : 1;
         }

@@ -11,8 +11,8 @@ cfg_include_stolen,Include Stolen Items
 cfg_include_stolen_desc,Include stolen items in the grid and auto-stock.
 cfg_include_contraband,Include Contraband Items
 cfg_include_contraband_desc,Include contraband items in the grid and auto-stock (buyers refusing contraband are always respected).
-cfg_sort_mode,Default Sort (0=High 1=Low 2=Source 3=Low$/Cell)
-cfg_sort_mode_desc,Default sorting mode for the virtual inventory grid.
+cfg_sort_mode,Default Sort (0=High 1=Low 2=Source 3=Low$/Cell 4=Count)
+cfg_sort_mode_desc,Default sorting mode for the virtual inventory grid (4=sort by quantity descending for bulk selling).
 cfg_ui_scale,Window Scale (%)
 cfg_ui_scale_desc,Scale percentage of the virtual inventory window (can also click the top-left scale button).
 btn_next_client,Next
@@ -32,7 +32,7 @@ btn_junk_on,Junk
 btn_junk_off,Best
 sort_density,Low$/Cell
 status_empty_short,No stock
-status_count_short,{0} items (MMB:Pin)
+status_count_short,{0} items (Ctrl+LMB:Top · MMB:Lock)
 notify_mode_junk,Auto-Stock: Low Value/Slot First (Sell Junk First)
 notify_mode_high,Auto-Stock: Max Value First (Fill Budget)
 notify_pinned,Pinned {0} item(s) (skipped by Auto-Stock)
@@ -73,12 +73,12 @@ badge_fake,F
 tip_will_expose,⚠ Buyer will expose fake label/defect (skipped by Auto-Stock)
 tip_safe_fake,Fake label: safe for this buyer (prioritized by Auto-Stock)
 lbl_variety_tag," [No Dup]"
-tip_rep_risk,⚠ Too pure / lethal risk (causes rep loss; skipped by Auto-Stock)
+tip_rep_risk,⚠ Toxic/lethal or ineffective chemical risk (causes rep loss; skipped by Auto-Stock)
 tip_loss_risk,⚠ Bought for {0}₡; selling loses money (skipped by Auto-Stock)
 tip_source,"Source: "
 tip_est_price,"Est. Price: "
-tip_hint_counter,[LMB] Return 1  [Alt/Shift+LMB] All  [MMB] Lock  [RMB] Open
-tip_hint_normal,[LMB] Send 1  [Alt/Shift+LMB] All  [MMB] Lock  [RMB] Open
+tip_hint_counter,[LMB] Return 1  [Alt/Shift+LMB] Return All  [Ctrl+LMB] Top-Pin  [MMB] Lock  [RMB] Open
+tip_hint_normal,[LMB] Send 1  [Alt+LMB] Fill Budget  [Shift+LMB] All  [Ctrl+LMB] Top-Pin  [MMB] Lock  [RMB] Open
 notify_batch_moved,Box-selected {0} item(s) to counter
 notify_counter_full,Counter is full; cannot place item
 notify_return_fail,Original container is full; cannot return item
@@ -122,7 +122,7 @@ cfg_panel_pos_x_desc,Horizontal offset of top-right corner from right screen edg
 cfg_panel_pos_y,Window Position Y Offset
 cfg_panel_pos_y_desc,Vertical offset of top-right corner from top screen edge (drag header to move, double-click header to reset).
 tip_auto_btn_fmt,Cycle window mode: Auto (buyer arrives) / Pinned (always open) / Manual ({0})
-tip_sort_btn,Cycle grid sort: Price↓ / Price↑ / Source / Low$/Cell (lowest value per slot)
+tip_sort_btn,Cycle grid sort: Price↓ / Price↑ / Count↓ / Source / Low$/Cell (RMB reverses)
 tip_flt_showcase,Toggle Display Showcase items (off by default to protect display items)
 tip_flt_smuggler,Toggle Smuggler Bays and Behind-Poster hidden compartment items
 tip_flt_stolen,Toggle items carrying stolen heat
@@ -135,3 +135,15 @@ tip_locked_item,★ Locked (skipped by Auto-Stock; MMB to unlock)
 tip_market_surge,Market Event: Surge +{0}%
 tip_market_disc,Market Event: Discount {0}%
 tip_density_suffix," ({0} cells · {1}₡/cell)"
+sort_qty,Count↓
+badge_top_pin,▲
+cfg_top_pin_autostock,Auto-Stock Top-Pinned Items First
+cfg_top_pin_autostock_desc,When enabled, Auto-Stock fills the buyer's budget with Top-Pinned (▲) products first in pin order; off by default (use Alt+LMB on any cell to batch-fill that item).
+cfg_top_pinned_ids,Top-Pinned Product IDs
+cfg_top_pinned_ids_desc,Comma-separated product IDs pinned to the top of the grid (Ctrl+LMB any slot in-game to toggle, or clear in top-left Window Settings).
+btn_clear_top_pins_fmt,Clear Top Pins ({0})
+notify_top_pins_cleared,Cleared all {0} top-pinned product(s)
+notify_top_pinned,Pinned "{0}" to top (locked in place)
+notify_top_unpinned,Unpinned "{0}" from top
+notify_fill_item_done,Filled {0}× "{1}" within budget (Counter: {2}₡)
+tip_top_pinned_item,▲ Top-Pinned Product (locked at top; Ctrl+LMB to unpin)
