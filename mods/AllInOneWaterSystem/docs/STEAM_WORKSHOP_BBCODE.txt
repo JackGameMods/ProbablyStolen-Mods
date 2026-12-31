@@ -3,11 +3,13 @@
 
 [h2]Key Features[/h2]
 [list]
-[*][b]Wall Faucet Purification, Auto-Manage & Live Output Preview[/b]:
-  — Double-click the wall faucet to equip a [b]UV Lamp[/b] and [b]Water Filters[/b] (expanded [b]6×6 grid = 12 filters[/b] by default, adjustable live from 3 to 12 columns up to 24 filters; supports Hydroreed Filters and overnight Advanced Filter durability recovery), plus an [b]Auto-Manage[/b] panel that auto-ejects spent disposable filters and auto-pulls fresh Hydroreed Filters from Hydroponics.
-  — Automatically purifies tap water in order: [b]Filters → UV[/b].
-  — Hover over the faucet to see a [b]live post-filter water quality & remaining contaminants preview[/b] without consuming durability.
-  — Emptying a bottle into a Water Tank automatically refills and purifies it from your unlocked tap (overnight and batch refills play the faucet sound just once).
+[*][b]Unified Faucet Filter Hub & Store Water Container Manager[/b]:
+  — Double-click the wall faucet (or press an optional hotkey) to open the [b]Purify & Filter Hub[/b]: equip a [b]UV Lamp[/b], store up to 24 fine filters in the [b]Good Filter Grid[/b] ([b]6×6 = 12 filters[/b] by default, adjustable live from 3–12 columns) alongside a dedicated [b]Spent Filter Grid[/b], and automate filter upkeep with [b]Aquaculture Tank (RAS) auto-filter replacement[/b], [b]auto-discarding 0-durability spent Hydroreed Filters[/b], [b]nightly 3-for-1 spent standard Water Filter Underground Exchange barter[/b], auto-pulling fresh Hydroreed Filters from Hydroponics, and 1-click [b]Sync / Collect[/b] buttons.
+  — Click [b]Containers[/b] in the faucet titlebar to switch to the [b]5×4 Visual Store Container Manager[/b]: automatically excludes pinned & chemistry containers, supports single and [b]Ctrl/Shift multi-select[/b] across all [b]Water Tanks, Filter Pitchers, and Water Bottles[/b], batch-sets [b]Auto-Receive, Auto-Replace Filter/Cloth, Auto-Refill When Empty (with Skip UV / Skip Filters), Fill Now, Collect Now[/b], and [b]Right-Click Locate[/b] to jump straight to that container's Storage Bay tab.
+  — Automatically purifies tap water ([b]Filters → UV[/b]) with a [b]live hover post-filter purity preview[/b] that consumes zero durability.
+[*][b]Single-Pour Filter Pitcher & Separate Filter / Cloth Auto-Replace[/b]:
+  — Pouring water or blender slurries (mushroom, coffee, plant, or wine extracts) into a [b]Water Pitcher[/b] automatically filters to completion in [b]one single pour[/b] (swapping fresh media mid-pour if needed) — no more pouring back and forth!
+  — Per-pitcher [b]Off / Auto-Replace Filter / Auto-Replace Cloth[/b] modes keep fine water filters and chemistry filter cloths strictly separated.
 [*][b]Vanilla Water Tanks: Auto-Receive & Higher Upgrade Cap[/b]:
   — Double-click any vanilla Water Tank to set [b]Auto-Receive[/b] across all 6 tiers ([b]Pure → High Quality → Base → Ghostwater → Rustwater → Gutterflow[/b]) + a [b]Collect Now[/b] button, complete with a 10-step front level gauge.
   — Raises the Scrap Metal / Ingot upgrade capacity cap from vanilla 50L to [b]500L by default[/b] (configurable from [b]50L to 2000L[/b]).
@@ -33,7 +35,7 @@
 
 [list]
 [*]🌐 Built-in [b]English / 繁體中文 / 简体中文[/b] localization
-[*]⚙️ [b]27 live settings across 5 categories[/b] — toggle or tune any feature anytime without restarting
+[*]⚙️ [b]33 live settings across 5 categories[/b] — toggle or tune any feature anytime without restarting
 [*]💾 [b]Save-safe[/b]: safely install or remove at any time with zero item loss
 [*]🛡️ Passes game security checks with zero warnings
 [/list]

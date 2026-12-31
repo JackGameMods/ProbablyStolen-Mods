@@ -1,10 +1,5 @@
 # English (en) Localization for All-in-One Water System
 __locale_probe__,en
-sec_general,1. General & Engine Fixes
-sec_faucet,2. Faucet Purification & Auto-Refill
-sec_logistics,3. Tank / Purifier / Moisture / Evaporator / Hydroponic Logistics
-sec_sales_jug,4. Quantitative Sales Jug
-sec_visuals,5. Vivid Tier Visuals & Direct Pour
 cfg_enabled,Enable All-in-One Water System
 cfg_enabled_desc,Master switch. Disabling pauses all automation and visual overlays from this mod.
 cfg_fix_drag_overlay,Fix Item Drag Interruption & Floating Overlay Bug
@@ -96,3 +91,59 @@ toggle_container_auto_refill,Auto-Refill When Empty
 tooltip_faucet_auto_refill_on,"Auto-Refill When Empty: On"
 toggle_container_skip_uv,Skip UV
 toggle_container_skip_filter,Skip Filters
+cfg_ras_auto_replace,Auto-Replace Depleted Filters in Aquaculture Tanks (RAS)
+cfg_ras_auto_replace_desc,"Automatically pulls 0-durability expendable filters from active Aquaculture Tanks into the Depleted Filter Grid and installs fresh fine filters from the Good Filter Grid (pinned or empty dry tanks are untouched)."
+cfg_auto_discard_hydroreed,Auto-Discard Depleted Hydroreed Filters (0 Durability)
+cfg_auto_discard_hydroreed_desc,"Depleted Hydroreed Filters cannot be bartered in the Underground Exchange; when enabled, they are automatically destroyed instead of taking up space."
+cfg_auto_barter_filter,Nightly Auto 3-for-1 Barter for Depleted Water Filters
+cfg_auto_barter_filter_desc,"Stores depleted standard Water Filters in the Depleted Filter Grid; when Janitorial Service and Underground Exchange are active, stages exact 3 depleted filters into the Trashcan overnight and moves the fresh exchanged filter into the Good Filter Grid."
+cfg_filter_hub_hotkey,Filter Hub Tab Hotkey
+cfg_filter_hub_hotkey_desc,"Toggle the Faucet window on the Filter Hub tab anywhere in the store (default None; also accessible by double-clicking the wall faucet)."
+cfg_pitcher_multipass,Auto Multi-Pass Filtration on Water Pitchers
+cfg_pitcher_multipass_desc,"Pouring water into a Filter Pitcher or inserting a filter/cloth automatically filters contaminants to that filter's limit in one go without pouring back and forth."
+cfg_container_hub_hotkey,Container Manager Tab Hotkey
+cfg_container_hub_hotkey_desc,"Toggle the Faucet window on the Containers tab anywhere in the store (default None; also accessible by double-clicking the wall faucet)."
+label_filter_hub_summary_short,"Good: "
+label_filter_hub_depleted_short,"Spent: "
+label_filter_hub_barter_count,"3-for-1 Queued: "
+filter_hub_toggle_ras,Auto-Swap RAS Filters
+filter_hub_toggle_ras_desc,"Auto-replaces 0-durability filters in active Aquaculture Tanks from the Good Filter Grid"
+filter_hub_toggle_discard_hydroreed,Discard Spent Hydroreed
+filter_hub_toggle_barter,Auto 3-for-1 Barter
+btn_collect_bag_filters_desc,"Sweep loose unpinned good and depleted filters from your inventory into the Filter Hub"
+panel_good_filters,Good Filters
+panel_depleted_filters,Spent Filters
+btn_open_container_hub_desc,"View and configure automation for all Water Tanks, Filter Pitchers, and bottles in one window"
+pitcher_mode_filter,Auto Filter
+pitcher_mode_cloth,Auto Cloth
+panel_pitcher_auto_replace,Auto-Replace
+tooltip_pitcher_auto_replace,"Auto-Replace Filter: "
+loc_main_inv,Main Bag
+loc_counter,Counter
+loc_showcase,Showcase
+loc_storage,Storage
+btn_hub_locate,Locate
+btn_hub_locate_desc,"Open and focus the Storage Bay tab holding this container and select it"
+hub_tab_all,All
+hub_tab_pitchers,Pitchers
+hub_status_empty,Empty
+btn_fill_now_short,Fill Now
+panel_auto_refill_short,Auto-Refill
+btn_select_all,All
+btn_select_first,Single
+btn_select_all_desc,Select all containers in this category for batch settings
+panel_container_grid,Store Containers
+panel_container_inspector,Selected Settings
+tile_hint_controls,"LMB Select (Ctrl/Shift Multi) · RMB Locate"
+hub_filter_tanks_short,Tanks
+hub_filter_bottles_short,Bottles
+hub_excluded_short,"Excl. "
+hub_no_container_title,No Water Containers
+hub_no_container_sub,Pinned & chemistry containers are protected
+hub_multi_selected_prefix,"Selected "
+hub_multi_selected_suffix," containers"
+hub_total_water_prefix,"Total "
+btn_faucet_view_containers,Containers
+btn_faucet_view_filters,Purify & Filters
+btn_sync_filters_short,Sync
+btn_collect_filters_short,Collect

@@ -1,10 +1,5 @@
 # Simplified Chinese (zh) Localization for All-in-One Water System
 __locale_probe__,zh
-sec_general,1. 总开关与系统修复
-sec_faucet,2. 水龙头净水与自动补水
-sec_logistics,3. 储水槽／净水／产水／蒸发／水芦苇自动收发
-sec_sales_jug,4. 定量售水专用桶
-sec_visuals,5. 鲜明水质配色与直觉倒水
 cfg_enabled,启用水商一条龙系统
 cfg_enabled_desc,模组总开关。关闭时暂停本模组所有自动化与视觉功能。
 cfg_fix_drag_overlay,修复拖拽中断与指示条分离问题
@@ -96,3 +91,59 @@ toggle_container_auto_refill,空时自动补水
 tooltip_faucet_auto_refill_on,空时自动补水：开启
 toggle_container_skip_uv,不照 UV
 toggle_container_skip_filter,不经过滤器
+cfg_ras_auto_replace,水产养殖槽（鱼缸）自动换下废芯与补新芯
+cfg_ras_auto_replace_desc,自动抽走运作中水产养殖槽内 0 耐久的消耗性废滤芯至废滤芯区，并从好滤芯库（或未固定背包）补上细滤芯。已固定或干燥闲置空鱼缸不会被塞入滤芯。
+cfg_auto_discard_hydroreed,废水芦苇滤芯（0 耐久）自动丢弃
+cfg_auto_discard_hydroreed_desc,水芦苇滤芯耗尽后无法参与地下三换一交易，开启后自动清除销毁，不再占用格子。
+cfg_auto_barter_filter,一般废滤芯（0 耐久）过夜自动三换一
+cfg_auto_barter_filter_desc,将一般废滤芯集中保存在废滤芯区；每晚启用清洁服务且已解锁地下交易时，自动精准送出刚好 3 个废滤芯至垃圾桶兑换 1 个全新滤芯并收回好滤芯库（未满 3 个绝不误丢避免被清空）。
+cfg_filter_hub_hotkey,滤芯管理分页快捷键
+cfg_filter_hub_hotkey_desc,在店内一键开关水龙头「滤芯管理」分页（默认 None，亦可直接双击墙上水龙头切换分页）。
+cfg_pitcher_multipass,滤水壶倒水自动多轮一次滤净
+cfg_pitcher_multipass_desc,将水倒入滤水壶或装入滤芯／滤布时，自动连续耗用耐久将壶内杂质一次过滤至该滤材上限（搭配壶内自动换芯／换滤布免来回互倒）。
+cfg_container_hub_hotkey,水容器管理分页快捷键
+cfg_container_hub_hotkey_desc,在店内一键开关水龙头「水容器管理」分页（默认 None，亦可直接双击墙上水龙头切换分页）。
+label_filter_hub_summary_short,"好芯: "
+label_filter_hub_depleted_short,"废芯: "
+label_filter_hub_barter_count,"三换一待换: "
+filter_hub_toggle_ras,养殖槽自动换芯
+filter_hub_toggle_ras_desc,自动抽走运作中水产养殖槽的 0 耐久废芯至废滤芯区，并从好滤芯库补上细滤芯
+filter_hub_toggle_discard_hydroreed,废芦苇芯自动丢弃
+filter_hub_toggle_barter,一般废芯自动三换一
+btn_collect_bag_filters_desc,将背包与未固定储物区中散落的好滤芯与废滤芯一键归入好滤芯库／废滤芯区
+panel_good_filters,好滤芯库
+panel_depleted_filters,废滤芯区
+btn_open_container_hub_desc,集中检视并设定店内所有储水槽、滤水壶与水瓶的自动收补水
+pitcher_mode_filter,自动换滤芯
+pitcher_mode_cloth,自动换滤布
+panel_pitcher_auto_replace,自动换滤材
+tooltip_pitcher_auto_replace,自动换滤材：
+loc_main_inv,主物品栏
+loc_counter,后柜台
+loc_showcase,展示柜
+loc_storage,储物区
+btn_hub_locate,定位
+btn_hub_locate_desc,开启并聚焦此容器所在的储物区分页并选取该容器
+hub_tab_all,全部
+hub_tab_pitchers,滤水壶
+hub_status_empty,空
+btn_fill_now_short,立即补满
+panel_auto_refill_short,自动补水
+btn_select_all,全选
+btn_select_first,单选
+btn_select_all_desc,一次全选当前分类的所有水容器以便批量设定
+panel_container_grid,店内水容器
+panel_container_inspector,所选设定
+tile_hint_controls,左键选取 (Ctrl多选/Shift连选) · 右键定位
+hub_filter_tanks_short,储水罐
+hub_filter_bottles_short,水瓶
+hub_excluded_short,"排除 "
+hub_no_container_title,尚无可用水容器
+hub_no_container_sub,固定或化学容器已自动保护排除
+hub_multi_selected_prefix,"已选取 "
+hub_multi_selected_suffix," 个容器"
+hub_total_water_prefix,"合计 "
+btn_faucet_view_containers,水容器管理
+btn_faucet_view_filters,净水与滤芯
+btn_sync_filters_short,整理滤芯
+btn_collect_filters_short,收纳滤芯

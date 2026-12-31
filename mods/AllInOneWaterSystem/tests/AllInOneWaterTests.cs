@@ -113,6 +113,9 @@ namespace AllInOneWaterSystemTests
             Console.WriteLine("=== 6b. Chemistry Culture Protection & Pin / Storage Exclusion (v0.9.12) ===");
             RunChemistryAndPinExclusionTests();
 
+            Console.WriteLine("=== 6c. Filter Hub, RAS Auto-Swap, Nightly 3-for-1 Barter, Pitcher & Container Hub (v0.10.0) ===");
+            RunFilterHubPitcherRasAndContainerHubTests();
+
             Console.WriteLine("=== 7. Compiled IL & Harmony Signature Static Regression Audit ===");
             RunIlAndHarmonyAudit(modDllPath, gameDllPath);
 
@@ -766,6 +769,205 @@ namespace AllInOneWaterSystemTests
                 false, ModEntry.ShouldApplyContainerSkipFilter(true, false, true));
         }
 
+        private static void RunFilterHubPitcherRasAndContainerHubTests()
+        {
+            // 1. Fine Filter vs Filter Cloth classification (organic_waste particleSize=40 vs kotton_fabric FILTER_SIZE=150)
+            AssertEqual("FineFilter: water_filter (size 22) -> true",
+                true, ModEntry.IsFineWaterFilterIdentity("water_filter", true, 22));
+            AssertEqual("FineFilter: hydroreed_filter (size 22) -> true",
+                true, ModEntry.IsFineWaterFilterIdentity("hydroreed_filter", true, 22));
+            AssertEqual("FineFilter: water_filter_adv (size 22) -> true",
+                true, ModEntry.IsFineWaterFilterIdentity("water_filter_adv", true, 22));
+            AssertEqual("FineFilter: kotton_fabric (size 150) -> false (cannot filter fine / RAS waste)",
+                false, ModEntry.IsFineWaterFilterIdentity("kotton_fabric", true, 150));
+            AssertEqual("FineFilter: uv_filter -> false",
+                false, ModEntry.IsFineWaterFilterIdentity("uv_filter", true, 22));
+            AssertEqual("FilterCloth: kotton_fabric -> true",
+                true, ModEntry.IsFilterClothIdentity("kotton_fabric", true));
+            AssertEqual("FilterCloth: water_filter -> false",
+                false, ModEntry.IsFilterClothIdentity("water_filter", true));
+
+            // 2. Pitcher in-game 3-way replace mode (Off / Auto Filter / Auto Cloth)
+            AssertEqual("PitcherMode: neither tag -> OFF (0)",
+                ModEntry.PITCHER_REPLACE_OFF, ModEntry.ResolvePitcherReplaceMode(false, false));
+            AssertEqual("PitcherMode: filter tag -> FILTER (1)",
+                ModEntry.PITCHER_REPLACE_FILTER, ModEntry.ResolvePitcherReplaceMode(true, false));
+            AssertEqual("PitcherMode: cloth tag -> CLOTH (2)",
+                ModEntry.PITCHER_REPLACE_CLOTH, ModEntry.ResolvePitcherReplaceMode(false, true));
+
+            AssertEqual("PitcherMatch: Mode=Filter accepts water_filter dur=400",
+                true, ModEntry.MatchesPitcherReplaceMode(ModEntry.PITCHER_REPLACE_FILTER, "water_filter", true, 22, 400));
+            AssertEqual("PitcherMatch: Mode=Filter rejects kotton_fabric (never mixes cloth when filter chosen)",
+                false, ModEntry.MatchesPitcherReplaceMode(ModEntry.PITCHER_REPLACE_FILTER, "kotton_fabric", true, 150, 1000));
+            AssertEqual("PitcherMatch: Mode=Filter rejects 0-durability water_filter",
+                false, ModEntry.MatchesPitcherReplaceMode(ModEntry.PITCHER_REPLACE_FILTER, "water_filter", true, 22, 0));
+            AssertEqual("PitcherMatch: Mode=Cloth accepts kotton_fabric dur=1000",
+                true, ModEntry.MatchesPitcherReplaceMode(ModEntry.PITCHER_REPLACE_CLOTH, "kotton_fabric", true, 150, 1000));
+            AssertEqual("PitcherMatch: Mode=Cloth rejects water_filter (never wastes fine filter when cloth chosen)",
+                false, ModEntry.MatchesPitcherReplaceMode(ModEntry.PITCHER_REPLACE_CLOTH, "water_filter", true, 22, 400));
+
+            // 3. Depleted Hydroreed Auto-Discard
+            AssertEqual("HydroreedDiscard: 0-dur hydroreed_filter -> true",
+                true, ModEntry.ShouldAutoDiscardDepletedFilterEval(true, "hydroreed_filter", false, 0));
+            AssertEqual("HydroreedDiscard: >0-dur hydroreed_filter -> false",
+                false, ModEntry.ShouldAutoDiscardDepletedFilterEval(true, "hydroreed_filter", false, 15));
+            AssertEqual("HydroreedDiscard: 0-dur water_filter -> false (must keep for 3-for-1 barter!)",
+                false, ModEntry.ShouldAutoDiscardDepletedFilterEval(true, "water_filter", false, 0));
+            AssertEqual("HydroreedDiscard: 0-dur regenerating filter -> false",
+                false, ModEntry.ShouldAutoDiscardDepletedFilterEval(true, "water_filter_adv", true, 0));
+            AssertEqual("HydroreedDiscard: toggle off -> false",
+                false, ModEntry.ShouldAutoDiscardDepletedFilterEval(false, "hydroreed_filter", false, 0));
+
+            // 4. RAS Aquaculture Tank auto-servicing guard
+            AssertEqual("RASGuard: active tank with water -> true",
+                true, ModEntry.ShouldServiceRasMachineEval(true, false, true, false, false));
+            AssertEqual("RASGuard: active tank with fish -> true",
+                true, ModEntry.ShouldServiceRasMachineEval(true, false, false, true, false));
+            AssertEqual("RASGuard: tank that just ejected depleted filter -> true",
+                true, ModEntry.ShouldServiceRasMachineEval(true, false, false, false, true));
+            AssertEqual("RASGuard: dry empty undeployed spare RAS in storage -> false (never waste 4 filters)",
+                false, ModEntry.ShouldServiceRasMachineEval(true, false, false, false, false));
+            AssertEqual("RASGuard: pinned RAS -> false",
+                false, ModEntry.ShouldServiceRasMachineEval(true, true, true, true, true));
+
+            // 5. Nightly 3-for-1 Trashcan FilterBarter exact staging (barterCounterPerNight = 1 protection)
+            AssertEqual("BarterStage: 0 in trash + 6 depleted in hub -> stage exact 3 (protect remaining 3 from ClearTrash)",
+                3, ModEntry.ComputeNightlyFilterBarterStageCount(true, true, true, true, false, 0, 6));
+            AssertEqual("BarterStage: 2 already in trash + 4 depleted in hub -> stage exact 1",
+                1, ModEntry.ComputeNightlyFilterBarterStageCount(true, true, true, true, false, 2, 4));
+            AssertEqual("BarterStage: 3 already in trash -> stage 0",
+                0, ModEntry.ComputeNightlyFilterBarterStageCount(true, true, true, true, false, 3, 5));
+            AssertEqual("BarterStage: 0 in trash + only 2 depleted in hub -> stage 0 (never lose <3 to ClearTrash!)",
+                0, ModEntry.ComputeNightlyFilterBarterStageCount(true, true, true, true, false, 0, 2));
+            AssertEqual("BarterStage: Janitorial service NOT active tonight -> stage 0",
+                0, ModEntry.ComputeNightlyFilterBarterStageCount(true, true, false, true, false, 0, 5));
+            AssertEqual("BarterStage: Underground Exchange locked -> stage 0 (ClearTrash would wipe!)",
+                0, ModEntry.ComputeNightlyFilterBarterStageCount(true, true, true, false, false, 0, 5));
+            AssertEqual("BarterStage: Black Market distrusted (BM_DISTRUSTED) -> stage 0",
+                0, ModEntry.ComputeNightlyFilterBarterStageCount(true, true, true, true, true, 0, 5));
+
+            // 6. Centralized Water Container Manager classification & exclusion parity
+            AssertEqual("ContainerHub: normal water_tank -> TANK (1)",
+                ModEntry.CONTAINER_HUB_TAB_TANK, ModEntry.ClassifyContainerHubCategory(true, false, true, false, ModEntry.EXCLUDE_NONE));
+            AssertEqual("ContainerHub: normal water_pitcher -> PITCHER (2)",
+                ModEntry.CONTAINER_HUB_TAB_PITCHER, ModEntry.ClassifyContainerHubCategory(false, true, true, false, ModEntry.EXCLUDE_NONE));
+            AssertEqual("ContainerHub: normal water_jug -> BOTTLE (3)",
+                ModEntry.CONTAINER_HUB_TAB_BOTTLE, ModEntry.ClassifyContainerHubCategory(false, false, true, false, ModEntry.EXCLUDE_NONE));
+            AssertEqual("ContainerHub: bottle inside water_purifier -> excluded (-1)",
+                -1, ModEntry.ClassifyContainerHubCategory(false, false, true, true, ModEntry.EXCLUDE_NONE));
+            AssertEqual("ContainerHub: pinned water_tank -> excluded (-1)",
+                -1, ModEntry.ClassifyContainerHubCategory(true, false, true, false, ModEntry.EXCLUDE_PINNED_ITEM));
+            AssertEqual("ContainerHub: bottle in storage_bay_chem -> excluded (-1)",
+                -1, ModEntry.ClassifyContainerHubCategory(false, false, true, false, ModEntry.EXCLUDE_CHEMISTRY_HOST));
+            AssertEqual("ContainerHubTab: TAB_ALL matches TANK/PITCHER/BOTTLE",
+                true, ModEntry.MatchesContainerHubTab(ModEntry.CONTAINER_HUB_TAB_ALL, ModEntry.CONTAINER_HUB_TAB_PITCHER));
+            AssertEqual("ContainerHubTab: TAB_TANK rejects BOTTLE",
+                false, ModEntry.MatchesContainerHubTab(ModEntry.CONTAINER_HUB_TAB_TANK, ModEntry.CONTAINER_HUB_TAB_BOTTLE));
+
+            // 7. Unified Faucet 3-Tab & 5x4 Visual Container Grid layout invariants
+            AssertEqual("FaucetTabs: FAUCET_TAB_PURIFY == 0", 0, ModEntry.FAUCET_TAB_PURIFY);
+            AssertEqual("FaucetTabs: FAUCET_TAB_FILTERS == 1", 1, ModEntry.FAUCET_TAB_FILTERS);
+            AssertEqual("FaucetTabs: FAUCET_TAB_CONTAINERS == 2", 2, ModEntry.FAUCET_TAB_CONTAINERS);
+            AssertEqual("ContainerGrid: 5 columns", 5, ModEntry.CONTAINER_GRID_COLS);
+            AssertEqual("ContainerGrid: 4 rows", 4, ModEntry.CONTAINER_GRID_ROWS);
+            AssertEqual("ContainerGrid: 20 tiles per viewport", 20, ModEntry.CONTAINER_HUB_PAGE_SIZE);
+            AssertEqual("ContainerGrid: 28x28 logical pixel tile size", 28, ModEntry.CONTAINER_TILE_PX);
+
+            // 8. Water Pitcher Filter Slot Save/Load Compatibility & v0.9.14 Inv ID 2 -> 1 Rescue
+            AssertEqual("PitcherSaveHeal: legacy v0.9.14 water_pitcher Inv ID 2 healed to vanilla Inv ID 1",
+                1, ModEntry.HealLegacyPitcherChildInventoryIndex("water_pitcher", 2));
+            AssertEqual("PitcherSaveHeal: vanilla / v0.10.0 water_pitcher Inv ID 1 preserved as 1",
+                1, ModEntry.HealLegacyPitcherChildInventoryIndex("water_pitcher", 1));
+            AssertEqual("PitcherSaveHeal: non-pitcher item Inv ID 2 untouched",
+                2, ModEntry.HealLegacyPitcherChildInventoryIndex("water_purifier", 2));
+            AssertEqual("PitcherSaveHeal: null list safe",
+                0, ModEntry.HealLegacyPitcherSaveNodes(null));
+
+            SaveItemNode brokenPitcherNode = new SaveItemNode();
+            brokenPitcherNode.identifier = "water_pitcher";
+            brokenPitcherNode.childItems = new List<long> { 123456L };
+            brokenPitcherNode.childItemInventoryNode = new List<int> { 2 };
+
+            SaveItemNode cleanPitcherNode = new SaveItemNode();
+            cleanPitcherNode.identifier = "water_pitcher";
+            cleanPitcherNode.childItems = new List<long> { 654321L };
+            cleanPitcherNode.childItemInventoryNode = new List<int> { 1 };
+
+            SaveItemNode purifierNode = new SaveItemNode();
+            purifierNode.identifier = "water_purifier";
+            purifierNode.childItems = new List<long> { 999999L };
+            purifierNode.childItemInventoryNode = new List<int> { 2 };
+
+            List<SaveItemNode> batchNodes = new List<SaveItemNode> { brokenPitcherNode, cleanPitcherNode, purifierNode };
+            int healedCount = ModEntry.HealLegacyPitcherSaveNodes(batchNodes);
+            AssertEqual("PitcherSaveHealBatch: heals exact 1 broken v0.9.14 pitcher node", 1, healedCount);
+            AssertEqual("PitcherSaveHealBatch: broken pitcher Inv ID 2 -> 1", 1, brokenPitcherNode.childItemInventoryNode[0]);
+            AssertEqual("PitcherSaveHealBatch: clean pitcher Inv ID 1 stays 1", 1, cleanPitcherNode.childItemInventoryNode[0]);
+            AssertEqual("PitcherSaveHealBatch: purifier Inv ID 2 stays 2", 2, purifierNode.childItemInventoryNode[0]);
+
+            // On-encode normalization ensures flush MachineryPanelRow pitchers ALWAYS write pure vanilla Inv ID 1 to .es3
+            SaveItemNode encodedWrappedPitcher = new SaveItemNode();
+            encodedWrappedPitcher.identifier = "water_pitcher";
+            encodedWrappedPitcher.childItems = new List<long> { 777777L };
+            encodedWrappedPitcher.childItemInventoryNode = new List<int> { 2 };
+            AssertEqual("PitcherSaveEncode: wrapped water_pitcher Inv ID 2 normalized to 1 on save",
+                1, ModEntry.NormalizePitcherSaveNodeOnEncode(encodedWrappedPitcher));
+            AssertEqual("PitcherSaveEncode: saved childItemInventoryNode[0] == 1 (vanilla compatible)",
+                1, encodedWrappedPitcher.childItemInventoryNode[0]);
+            AssertEqual("PitcherSaveEncode: already-1 water_pitcher returns 0 changes",
+                0, ModEntry.NormalizePitcherSaveNodeOnEncode(encodedWrappedPitcher));
+            AssertEqual("PitcherSaveEncode: non-pitcher Inv ID 2 untouched on save",
+                0, ModEntry.NormalizePitcherSaveNodeOnEncode(purifierNode));
+            AssertEqual("PitcherSaveEncode: purifier Inv ID 2 still 2",
+                2, purifierNode.childItemInventoryNode[0]);
+            AssertEqual("PitcherSaveEncode: null node safe",
+                0, ModEntry.NormalizePitcherSaveNodeOnEncode(null));
+
+            // 9. Code-Review P0/P1 Regressions: Pitcher Cloth Extract Automation, Loose Filter Cloth Protection & AutoFishFarm RAS Isolation
+            AssertEqual("PitcherLiquidCheck: pitcher internal filter/cloth maintenance skips chemistry-liquid block (allows dream_cap_mush / plant_matter)",
+                false, ModEntry.ShouldCheckLiquidContentsForAutomationEval(true, false));
+            AssertEqual("PitcherLiquidCheck: pitcher tap-water auto-refill KEEPS chemistry-liquid block (never overwrites extracts with tap water)",
+                true, ModEntry.ShouldCheckLiquidContentsForAutomationEval(true, true));
+            AssertEqual("PitcherLiquidCheck: non-pitcher containers always check chemistry-liquid block",
+                true, ModEntry.ShouldCheckLiquidContentsForAutomationEval(false, false));
+
+            AssertEqual("LooseFilterCollect: usable water_filter (dur=400) -> collected to Good Filter Grid",
+                true, ModEntry.ShouldCollectLooseFilterToHubEval("water_filter", true, 22, false, 400));
+            AssertEqual("LooseFilterCollect: usable hydroreed_filter (dur=120) -> collected to Good Filter Grid",
+                true, ModEntry.ShouldCollectLooseFilterToHubEval("hydroreed_filter", true, 22, false, 120));
+            AssertEqual("LooseFilterCollect: regenerating water_filter_adv (dur=0) -> collected to Good Filter Grid",
+                true, ModEntry.ShouldCollectLooseFilterToHubEval("water_filter_adv", true, 22, true, 0));
+            AssertEqual("LooseFilterCollect: usable kotton_fabric (dur=1000, trade commodity) -> NOT swept out of storage!",
+                false, ModEntry.ShouldCollectLooseFilterToHubEval("kotton_fabric", true, 150, false, 1000));
+            AssertEqual("LooseFilterCollect: 0-durability spent kotton_fabric -> collected to Depleted Grid",
+                true, ModEntry.ShouldCollectLooseFilterToHubEval("kotton_fabric", true, 150, false, 0));
+            AssertEqual("LooseFilterCollect: uv_filter -> excluded from filter grids",
+                false, ModEntry.ShouldCollectLooseFilterToHubEval("uv_filter", true, 22, false, 100));
+
+            AssertEqual("AutoFishFarmRAS: aff_ras_0 slot -> managed by AutoFishFarm (skip)",
+                true, ModEntry.IsRasManagedByExternalFishFarmEval("aff_ras_0", "storage_bay"));
+            AssertEqual("AutoFishFarmRAS: auto_fish_farm ancestor -> managed by AutoFishFarm (skip)",
+                true, ModEntry.IsRasManagedByExternalFishFarmEval("", "auto_fish_farm"));
+            AssertEqual("AutoFishFarmRAS: standalone ras in machine_bay -> serviced by AllInOneWaterSystem",
+                false, ModEntry.IsRasManagedByExternalFishFarmEval("machine_bay_grid", "machine_bay"));
+
+            // 10. Faucet Good Filter Grid Only Accepts Fine Water Filters (Rejects Kotton Fabric During Gameplay; Allows Decode On Load For Safe Return)
+            AssertEqual("GoodFilterGrid: accepts usable water_filter (dur=400)",
+                true, ModEntry.MayAddItemToGoodFilterGridEval("water_filter", true, 22, false, 400, false));
+            AssertEqual("GoodFilterGrid: accepts usable hydroreed_filter (dur=120)",
+                true, ModEntry.MayAddItemToGoodFilterGridEval("hydroreed_filter", true, 22, false, 120, false));
+            AssertEqual("GoodFilterGrid: accepts regenerating water_filter_adv even at dur=0",
+                true, ModEntry.MayAddItemToGoodFilterGridEval("water_filter_adv", true, 22, true, 0, false));
+            AssertEqual("GoodFilterGrid: rejects kotton_fabric during gameplay (0 tap-water filtration effect)",
+                false, ModEntry.MayAddItemToGoodFilterGridEval("kotton_fabric", true, 150, false, 1000, false));
+            AssertEqual("GoodFilterGrid: temporarily accepts kotton_fabric during save decode so LoadFaucetContents can return it to bag",
+                true, ModEntry.MayAddItemToGoodFilterGridEval("kotton_fabric", true, 150, false, 1000, true));
+            AssertEqual("GoodFilterGrid: rejects uv_filter even during save decode",
+                false, ModEntry.MayAddItemToGoodFilterGridEval("uv_filter", true, 22, false, 100, true));
+            AssertEqual("GoodFilterGrid: rejects 0-durability expendable water_filter during gameplay",
+                false, ModEntry.MayAddItemToGoodFilterGridEval("water_filter", true, 22, false, 0, false));
+        }
+
         private static void CollectAllTypes(IEnumerable<TypeDefinition> types, List<TypeDefinition> outList)
         {
             foreach (TypeDefinition t in types)
@@ -806,6 +1008,20 @@ namespace AllInOneWaterSystemTests
             bool foundTryPurifyChemGuard = false;
             bool foundDoubleClickBottleAttachPatch = false;
             bool foundPourOutOfRefillPatch = false;
+            bool foundRasCreatePatch = false;
+            bool foundJanitorialBarterPatch = false;
+            bool foundPitcherMultiPassHook = false;
+            bool foundPitcherSaveEncodeNormalizePatch = false;
+            bool foundPitcherSaveDecodeHealPatch = false;
+            bool foundPitcherCreateHookPatch = false;
+            bool foundOnWaterAddedPitcherMultiPass = false;
+            bool foundBarterPreSweep = false;
+            bool foundBarterFullGridFallback = false;
+            bool foundFastLocalDispenseFilterCheck = false;
+            bool foundSlowFullSweepInTryPurify = false;
+            bool foundLocateBadTrySelectItem = false;
+            bool foundLocateCleanEndSelect = false;
+            bool foundNativePanelSetHiddenInHub = false;
 
             for (int tIdx = 0; tIdx < allModTypes.Count; tIdx++)
             {
@@ -930,6 +1146,76 @@ namespace AllInOneWaterSystemTests
                         {
                             foundPourOutOfRefillPatch = true;
                         }
+
+                        if (t.Name == "Patch_MachineRAS_CreateRAS" && opStr.Contains("ModEntry::ConfigureRasMachine"))
+                        {
+                            foundRasCreatePatch = true;
+                        }
+
+                        if (t.Name == "Patch_PlayerStore_HandleJanitorial" && opStr.Contains("ModEntry::TryStageNightlyDepletedWaterFilterBarter"))
+                        {
+                            foundJanitorialBarterPatch = true;
+                        }
+
+                        if (t.Name == "Patch_WaterHelper_TransferLiquid" && opStr.Contains("ModEntry::ApplyPitcherMultiPassFiltration"))
+                        {
+                            foundPitcherMultiPassHook = true;
+                        }
+
+                        if (t.Name == "Patch_SaveManager_EncodeNode" && opStr.Contains("ModEntry::NormalizePitcherSaveNodeOnEncode"))
+                        {
+                            foundPitcherSaveEncodeNormalizePatch = true;
+                        }
+
+                        if (t.Name == "Patch_SaveManager_DecodeNodes" && opStr.Contains("ModEntry::HealLegacyPitcherSaveNodes"))
+                        {
+                            foundPitcherSaveDecodeHealPatch = true;
+                        }
+
+                        if (t.Name == "Patch_AmenitiesItemDirectory_WaterPitcher" && opStr.Contains("ModEntry::HookWaterPitcherSlotOnCreate"))
+                        {
+                            foundPitcherCreateHookPatch = true;
+                        }
+
+                        if (m.Name == "OnWaterAdded" && opStr.Contains("ModEntry::ApplyPitcherMultiPassFiltration"))
+                        {
+                            foundOnWaterAddedPitcherMultiPass = true;
+                        }
+
+                        if (m.Name == "TryStageNightlyDepletedWaterFilterBarter" && opStr.Contains("ModEntry::MaintainFaucetFilters"))
+                        {
+                            foundBarterPreSweep = true;
+                        }
+
+                        if (m.Name == "TryCollectNightlyBarteredWaterFilter" && opStr.Contains("ModEntry::MoveItemToPlayerInventoryOrCounter"))
+                        {
+                            foundBarterFullGridFallback = true;
+                        }
+
+                        if (m.Name == "TryPurifyItem" && opStr.Contains("ModEntry::MaintainLocalFaucetFiltersOnDispense"))
+                        {
+                            foundFastLocalDispenseFilterCheck = true;
+                        }
+
+                        if (m.Name == "TryPurifyItem" && opStr.Contains("ModEntry::MaintainFaucetFilters"))
+                        {
+                            foundSlowFullSweepInTryPurify = true;
+                        }
+
+                        if (m.Name == "LocateContainerInStore" && opStr.Contains("ItemSelectHandler::TrySelectItem"))
+                        {
+                            foundLocateBadTrySelectItem = true;
+                        }
+
+                        if (m.Name == "LocateContainerInStore" && opStr.Contains("ItemSelectHandler::EndSelect"))
+                        {
+                            foundLocateCleanEndSelect = true;
+                        }
+
+                        if (m.Name == "RefreshContainerHubUI" && opStr.Contains("MachineryPanel::SetHidden"))
+                        {
+                            foundNativePanelSetHiddenInHub = true;
+                        }
                     }
                 }
             }
@@ -970,6 +1256,33 @@ namespace AllInOneWaterSystemTests
                 foundDoubleClickBottleAttachPatch, "Missing AttachWaterContainerConfigWindow in Patch_ItemMouseDoubleClickHandler_DoubleClickAction");
             AssertTrue("IL: Patch_WaterFeatureHelper_OnLiquidContainerPourOutOf triggers faucet auto-refill on pour/consume depletion",
                 foundPourOutOfRefillPatch, "Missing TryRefillContainerFromFaucet in Patch_WaterFeatureHelper_OnLiquidContainerPourOutOf");
+            AssertTrue("IL: Patch_MachineRAS_CreateRAS hooks ConfigureRasMachine for Aquaculture filter management",
+                foundRasCreatePatch, "Missing ConfigureRasMachine in Patch_MachineRAS_CreateRAS");
+            AssertTrue("IL: Patch_PlayerStore_HandleJanitorial stages exact nightly 3-for-1 FilterBarter",
+                foundJanitorialBarterPatch, "Missing TryStageNightlyDepletedWaterFilterBarter in Patch_PlayerStore_HandleJanitorial");
+            AssertTrue("IL: Patch_WaterHelper_TransferLiquid triggers pitcher multi-pass filtration",
+                foundPitcherMultiPassHook, "Missing ApplyPitcherMultiPassFiltration in Patch_WaterHelper_TransferLiquid");
+            AssertTrue("IL: Patch_SaveManager_EncodeNode normalizes wrapped water_pitcher Inv ID 2 -> 1 on save (vanilla .es3 format)",
+                foundPitcherSaveEncodeNormalizePatch, "Missing NormalizePitcherSaveNodeOnEncode in Patch_SaveManager_EncodeNode");
+            AssertTrue("IL: Patch_SaveManager_DecodeNodes rescues legacy v0.9.14 water_pitcher Inv ID 2 -> 1 on load",
+                foundPitcherSaveDecodeHealPatch, "Missing HealLegacyPitcherSaveNodes in Patch_SaveManager_DecodeNodes");
+            AssertTrue("IL: Patch_AmenitiesItemDirectory_WaterPitcher hooks pitcher filter slot on item creation",
+                foundPitcherCreateHookPatch, "Missing HookWaterPitcherSlotOnCreate in Patch_AmenitiesItemDirectory_WaterPitcher");
+            AssertTrue("IL: OnWaterAdded runs ApplyPitcherMultiPassFiltration when filling a water_pitcher from faucet",
+                foundOnWaterAddedPitcherMultiPass, "Missing ApplyPitcherMultiPassFiltration in OnWaterAdded");
+            AssertTrue("IL: TryStageNightlyDepletedWaterFilterBarter sweeps daytime depleted filters before counting",
+                foundBarterPreSweep, "Missing MaintainFaucetFilters pre-sweep in TryStageNightlyDepletedWaterFilterBarter");
+            AssertTrue("IL: TryCollectNightlyBarteredWaterFilter falls back to player bag/counter if Good Filter Grid is full",
+                foundBarterFullGridFallback, "Missing MoveItemToPlayerInventoryOrCounter fallback in TryCollectNightlyBarteredWaterFilter");
+            AssertTrue("IL: TryPurifyItem uses O(K) MaintainLocalFaucetFiltersOnDispense (zero FindAllItem lag during tank refill)",
+                foundFastLocalDispenseFilterCheck && !foundSlowFullSweepInTryPurify,
+                "TryPurifyItem must call MaintainLocalFaucetFiltersOnDispense and never call full-shop MaintainFaucetFilters");
+            AssertTrue("IL: LocateContainerInStore calls EndSelect and never TrySelectItem (prevents highlighting all shop water containers)",
+                foundLocateCleanEndSelect && !foundLocateBadTrySelectItem,
+                "LocateContainerInStore must call ItemSelectHandler.EndSelect and never TrySelectItem");
+            AssertTrue("IL: RefreshContainerHubUI uses native MachineryPanel.SetHidden (eliminates transparent hole & floating divider)",
+                foundNativePanelSetHiddenInHub,
+                "Missing MachineryPanel.SetHidden in RefreshContainerHubUI");
 
             // 2. Harmony Patch Target & Parameter Name Audit
             int patchClassCount = 0;
