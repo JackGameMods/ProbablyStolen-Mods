@@ -147,3 +147,5 @@ btn_faucet_view_containers,水容器管理
 btn_faucet_view_filters,淨水與濾芯
 btn_sync_filters_short,整理濾芯
 btn_collect_filters_short,收納濾芯
+hub_preview_tag,"[預覽] "
+hub_hint_short,左鍵選取 · 右鍵定位

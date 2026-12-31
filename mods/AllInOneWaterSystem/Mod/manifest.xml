@@ -3,7 +3,7 @@
   <ID>jackgamemods.all_in_one_water</ID>
   <Name>水商一條龍：全自動淨水與定量售水 | All-in-One Water System</Name>
   <Author>JackGameMods</Author>
-  <ModVersion>0.10.0</ModVersion>
+  <ModVersion>0.10.1</ModVersion>
   <Description>水資源自動化整合模組：水龍頭整合式「淨水與濾芯／水容器管理」面板（好／廢濾芯雙倉、水產養殖槽自動換芯、廢水蘆葦芯自動丟棄、一般廢芯過夜精準三換一，以及全店水容器 5×4 視覺化管理）、水龍頭自動補水（支援跳過 UV／濾芯）、濾水壺一次濾淨與濾芯／濾布獨立自動更換、儲水槽升級上限擴充與淨水／產水／蒸發／水耕箱過夜自動收發，以及對齊顧客預算的定量售水專用桶。 | All-in-one water automation: unified Faucet Purify &amp; Filter Hub / Store Container Manager (Good/Spent filter grids, Aquaculture Tank auto-swap, spent Hydroreed discard, nightly 3-for-1 filter barter, and 5x4 visual container grid), faucet auto-refill (with Skip UV/Filters), single-pour Filter Pitcher purification with separate Filter/Cloth auto-swap, raised Water Tank capacity cap, machine overnight logistics, and a budget-matched Quantitative Sales Jug.</Description>
   <GameVersions />
   <Prerequisites />

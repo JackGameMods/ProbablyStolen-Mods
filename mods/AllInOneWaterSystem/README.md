@@ -1,7 +1,7 @@
 # 水商一條龍：全自動淨水與定量售水 | All-in-One Water System
 
 > **Author**: `JackGameMods`  
-> **Version**: `0.10.0`  
+> **Version**: `0.10.1`  
 > **Game**: *Probably Stolen*（《深空當鋪：可能是偷的》, Steam AppID `4348910`）  
 > **Steam Workshop**: [Workshop #3852779224](https://steamcommunity.com/sharedfiles/filedetails/?id=3852779224)  
 > **License**: [MIT License](../../LICENSE)

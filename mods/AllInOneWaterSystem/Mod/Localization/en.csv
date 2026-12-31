@@ -147,3 +147,5 @@ btn_faucet_view_containers,Containers
 btn_faucet_view_filters,Purify & Filters
 btn_sync_filters_short,Sync
 btn_collect_filters_short,Collect
+hub_preview_tag,"[Hover] "
+hub_hint_short,"LMB Select · RMB Locate"

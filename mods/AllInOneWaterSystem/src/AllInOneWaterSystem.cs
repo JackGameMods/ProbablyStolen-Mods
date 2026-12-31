@@ -2495,10 +2495,12 @@ namespace AllInOneWaterSystem
 
             if (wantContainers)
             {
-                RefreshContainerHubUI();
+                _needsContainerHubRelayout = true;
+                RefreshContainerHubUI(true);
             }
             else
             {
+                _hoveredContainerGridCellIdx = -1;
                 SyncFaucetAutoTogglesUI();
                 RelayoutMachineryWindow(_faucetContentWindow);
             }
@@ -2936,7 +2938,8 @@ namespace AllInOneWaterSystem
                     SyncFaucetAutoTogglesUI();
                     if (_faucetActiveTabIndex == FAUCET_TAB_CONTAINERS)
                     {
-                        RefreshContainerHubUI();
+                        _needsContainerHubRelayout = true;
+                        RefreshContainerHubUI(true);
                     }
                     else
                     {
@@ -5411,12 +5414,20 @@ namespace AllInOneWaterSystem
             AttachTankOverlay(tank);
         }
 
+        public static bool ShouldRelayoutContainerPopupWindowEval(bool hasWindow, bool isWindowVisible)
+        {
+            return hasWindow && isWindowVisible;
+        }
+
         public static void AttachTankConfigWindow(GameItem tank)
         {
             if (tank == null || !WaterTankHelper.IsTank(tank)) return;
             if (_attachedTankWindows.Contains(tank) && tank.contentWindow != null)
             {
-                SyncTankRadio(tank);
+                if (ShouldRelayoutContainerPopupWindowEval(true, tank.contentWindow.IsVisible()))
+                {
+                    SyncTankRadio(tank);
+                }
                 return;
             }
 
@@ -5549,7 +5560,7 @@ namespace AllInOneWaterSystem
                 skipFilterToggle.SetOn(refillOn && IsContainerAutoRefillSkipFilterEnabled(tank), false);
                 skipFilterToggle.SetDisabled(!refillOn);
             }
-            if (tank.contentWindow != null)
+            if (ShouldRelayoutContainerPopupWindowEval(tank.contentWindow != null, tank.contentWindow != null && tank.contentWindow.IsVisible()))
             {
                 RelayoutMachineryWindow(tank.contentWindow);
             }
@@ -5571,7 +5582,10 @@ namespace AllInOneWaterSystem
             if (!IsEligibleForFaucetAutoRefillToggle(container)) return;
             if (_attachedBottleWindows.Contains(container) && container.contentWindow != null)
             {
-                SyncBottleRefillToggle(container);
+                if (ShouldRelayoutContainerPopupWindowEval(true, container.contentWindow.IsVisible()))
+                {
+                    SyncBottleRefillToggle(container);
+                }
                 return;
             }
 
@@ -5786,7 +5800,7 @@ namespace AllInOneWaterSystem
                     pitcherRadio.Select(pMode, false);
                 }
             }
-            if (container.contentWindow != null)
+            if (ShouldRelayoutContainerPopupWindowEval(container.contentWindow != null, container.contentWindow != null && container.contentWindow.IsVisible()))
             {
                 RelayoutMachineryWindow(container.contentWindow);
             }
@@ -5820,11 +5834,27 @@ namespace AllInOneWaterSystem
             }
         }
 
+        public const int CONTAINER_INSPECTOR_MIN_WIDTH = 136;
+        public const float CONTAINER_HUB_REFRESH_DEBOUNCE_SEC = 0.18f;
+
         private class ContainerGridCellSlot
         {
             public GameItem BoundItem;
             public int FilteredIndex = -1;
             public MachineryButton TileBtn;
+            public string LastSpriteKey;
+            public bool LastDisabled = true;
+        }
+
+        private struct ContainerSortEntry
+        {
+            public GameItem Item;
+            public int Category;
+            public int ModeKey;
+            public bool ModeActive;
+            public int TotalCapMl;
+            public int CurCapMl;
+            public int UniqueId;
         }
 
         private static readonly Dictionary<string, ContainerTileSpriteSet> _containerTileCache = new Dictionary<string, ContainerTileSpriteSet>();
@@ -5835,9 +5865,17 @@ namespace AllInOneWaterSystem
         private static int _containerHubActiveTab = CONTAINER_HUB_TAB_ALL;
         private static int _containerGridRowOffset = 0;
         private static bool _isSyncingContainerHub = false;
+        private static bool _containerHubDirty = false;
+        private static bool _needsContainerHubRelayout = true;
+        private static int _hoveredContainerGridCellIdx = -1;
         private static readonly HashSet<GameItem> _selectedContainers = new HashSet<GameItem>();
         private static GameItem _lastClickedContainer;
+        private static readonly List<GameItem> _lastAllManagedContainers = new List<GameItem>();
         private static readonly List<GameItem> _lastFilteredContainers = new List<GameItem>();
+        private static int _lastManagedTankCount = 0;
+        private static int _lastManagedPitcherCount = 0;
+        private static int _lastManagedBottleCount = 0;
+        private static int _lastManagedExcludedCount = 0;
 
         private static MachineryButton _chTabAllBtn;
         private static MachineryButton _chTabTankBtn;
@@ -5848,8 +5886,29 @@ namespace AllInOneWaterSystem
         private static MachineryButton _chScrollDownBtn;
         private static MachineryText _chGridSummaryText;
 
+        private static string _lastTabAllText;
+        private static string _lastTabTankText;
+        private static string _lastTabPitcherText;
+        private static string _lastTabBottleText;
+        private static string _lastSelectAllText;
+        private static string _lastGridSummaryText;
+        private static int _lastSelectAllDisabled = -1;
+        private static int _lastScrollUpDisabled = -1;
+        private static int _lastScrollDownDisabled = -1;
+
         private static MachineryText _chSelTitleText;
         private static MachineryText _chSelSubText;
+        private static MachineryText _chSelDetailText;
+        private static TMPro.TextMeshProUGUI _chSelTitleTmp;
+        private static TMPro.TextMeshProUGUI _chSelSubTmp;
+        private static TMPro.TextMeshProUGUI _chSelDetailTmp;
+        private static string _lastSelTitleStr;
+        private static string _lastSelSubStr;
+        private static string _lastSelDetailStr;
+        private static Color _lastSelTitleCol;
+        private static Color _lastSelSubCol;
+        private static Color _lastSelDetailCol;
+
         private static MachineryPanel _chTankPanel;
         private static MachineryRadioList _chTankRadioList;
         private static MachineryPanel _chPitcherPanel;
@@ -5873,8 +5932,27 @@ namespace AllInOneWaterSystem
             _chScrollUpBtn = null;
             _chScrollDownBtn = null;
             _chGridSummaryText = null;
+            _lastTabAllText = null;
+            _lastTabTankText = null;
+            _lastTabPitcherText = null;
+            _lastTabBottleText = null;
+            _lastSelectAllText = null;
+            _lastGridSummaryText = null;
+            _lastSelectAllDisabled = -1;
+            _lastScrollUpDisabled = -1;
+            _lastScrollDownDisabled = -1;
             _chSelTitleText = null;
             _chSelSubText = null;
+            _chSelDetailText = null;
+            _chSelTitleTmp = null;
+            _chSelSubTmp = null;
+            _chSelDetailTmp = null;
+            _lastSelTitleStr = null;
+            _lastSelSubStr = null;
+            _lastSelDetailStr = null;
+            _lastSelTitleCol = Color.clear;
+            _lastSelSubCol = Color.clear;
+            _lastSelDetailCol = Color.clear;
             _chTankPanel = null;
             _chTankRadioList = null;
             _chPitcherPanel = null;
@@ -5885,10 +5963,49 @@ namespace AllInOneWaterSystem
             _chInspFillNowBtn = null;
             _chInspCollectNowBtn = null;
             _chInspLocateBtn = null;
+            _lastAllManagedContainers.Clear();
             _lastFilteredContainers.Clear();
+            _lastManagedTankCount = 0;
+            _lastManagedPitcherCount = 0;
+            _lastManagedBottleCount = 0;
+            _lastManagedExcludedCount = 0;
             _selectedContainers.Clear();
             _lastClickedContainer = null;
+            _hoveredContainerGridCellIdx = -1;
+            _containerHubDirty = false;
+            _needsContainerHubRelayout = true;
             _isSyncingContainerHub = false;
+        }
+
+        private static int ParseHexNibble(char c)
+        {
+            if (c >= '0' && c <= '9') return c - '0';
+            if (c >= 'a' && c <= 'f') return 10 + (c - 'a');
+            if (c >= 'A' && c <= 'F') return 10 + (c - 'A');
+            return -1;
+        }
+
+        public static string QuantizeLiquidColorCacheKey(string hex)
+        {
+            if (string.IsNullOrEmpty(hex)) return "DEF";
+            int start = (hex[0] == '#') ? 1 : 0;
+            int len = hex.Length - start;
+            if (len < 6) return "DEF";
+            int rHi = ParseHexNibble(hex[start]);
+            int gHi = ParseHexNibble(hex[start + 2]);
+            int bHi = ParseHexNibble(hex[start + 4]);
+            if (rHi < 0 || gHi < 0 || bHi < 0) return "DEF";
+            const string HEX_CHARS = "0123456789ABCDEF";
+            char[] buf = new char[3];
+            buf[0] = HEX_CHARS[rHi];
+            buf[1] = HEX_CHARS[gHi];
+            buf[2] = HEX_CHARS[bHi];
+            return new string(buf);
+        }
+
+        public static bool ShouldScheduleDebouncedTimerEval(float currentTimerRemaining)
+        {
+            return currentTimerRemaining <= 0f;
         }
 
         private static void ClearContainerTileSpriteCache()
@@ -6279,9 +6396,13 @@ namespace AllInOneWaterSystem
             return px;
         }
 
-        private static ContainerTileSpriteSet GetOrCreateContainerTileSpriteSet(GameItem item, bool isSelected)
+        private static ContainerTileSpriteSet GetOrCreateContainerTileSpriteSet(GameItem item, bool isSelected, out string outCacheKey)
         {
-            if (item == null) return GetEmptyContainerTileSpriteSet();
+            if (item == null)
+            {
+                outCacheKey = "EMPTY";
+                return GetEmptyContainerTileSpriteSet();
+            }
 
             bool isTank = WaterTankHelper.IsTank(item);
             bool isPitcher = !isTank && IsFilterPitcherItem(item);
@@ -6349,8 +6470,9 @@ namespace AllInOneWaterSystem
             string sprName = (baseSpr != null) ? baseSpr.name : item.identifier;
             string capStep = isTank ? ((barPx + 1) / 2).ToString() : (hasWater ? SpriteHelper.MapCapacity(WaterHelper.GetCurrentCapacity(item)) : "0");
             string vividKey = (VividTankColors ? "T" : "t") + (VividContainerColors ? "C" : "c");
-            string waterHex = hasWater ? (useVivid ? ("V" + waterTier) : ("N" + WaterHelper.GetLiquidContainerColor(item))) : "E";
+            string waterHex = hasWater ? (useVivid ? ("V" + waterTier) : ("N" + QuantizeLiquidColorCacheKey(WaterHelper.GetLiquidContainerColor(item)))) : "E";
             string cacheKey = sprName + "|" + item.spritePath + "|" + vividKey + "|" + capStep + "|" + waterHex + "|" + barPx + "|" + modeKey + "|" + (refillOn ? (skipUv ? "U" : "") + (skipFilter ? "F" : "R") : "0") + "|" + (isSelected ? "1" : "0");
+            outCacheKey = cacheKey;
 
             ContainerTileSpriteSet cached;
             if (_containerTileCache.TryGetValue(cacheKey, out cached) && cached != null && cached.Normal != null)
@@ -6358,7 +6480,7 @@ namespace AllInOneWaterSystem
                 return cached;
             }
 
-            if (_containerTileCache.Count >= 240)
+            if (_containerTileCache.Count >= 512)
             {
                 ClearContainerTileSpriteCache();
             }
@@ -6595,9 +6717,10 @@ namespace AllInOneWaterSystem
             for (int i = 0; i < all.Count; i++)
             {
                 GameItem it = all[i];
-                if (it == null || !seen.Add(it)) continue;
-                if (!IsItemOwnedActiveAndUnlocked(it)) continue;
+                if (it == null || !it.IsTag(WaterHelper.LIQUID_CONTAINER_TAG)) continue;
+                if (!seen.Add(it)) continue;
                 if (IsSalesJugItem(it)) continue;
+                if (!IsItemOwnedActiveAndUnlocked(it)) continue;
                 if (!IsEligibleForFaucetAutoRefillToggle(it)) continue;
 
                 bool isTank = WaterTankHelper.IsTank(it);
@@ -6620,40 +6743,66 @@ namespace AllInOneWaterSystem
                 result.Add(it);
             }
 
-            result.Sort(delegate (GameItem a, GameItem b)
+            SortManagedContainersInPlace(result);
+            return result;
+        }
+
+        private static void SortManagedContainersInPlace(List<GameItem> items)
+        {
+            if (items == null || items.Count <= 1) return;
+            ContainerSortEntry[] entries = new ContainerSortEntry[items.Count];
+            for (int i = 0; i < items.Count; i++)
             {
-                int catA = WaterTankHelper.IsTank(a) ? 1 : (IsFilterPitcherItem(a) ? 2 : 3);
-                int catB = WaterTankHelper.IsTank(b) ? 1 : (IsFilterPitcherItem(b) ? 2 : 3);
-                if (catA != catB) return catA.CompareTo(catB);
-
-                if (catA == 1)
+                GameItem it = items[i];
+                ContainerSortEntry e = new ContainerSortEntry();
+                e.Item = it;
+                if (it != null)
                 {
-                    int ma = GetTankReceiveMode(a);
-                    int mb = GetTankReceiveMode(b);
-                    bool aOn = ma > 0;
-                    bool bOn = mb > 0;
-                    if (aOn != bOn) return aOn ? -1 : 1;
-                    if (ma != mb) return ma.CompareTo(mb);
+                    bool isTank = WaterTankHelper.IsTank(it);
+                    bool isPitcher = !isTank && IsFilterPitcherItem(it);
+                    e.Category = isTank ? 1 : (isPitcher ? 2 : 3);
+                    if (isTank)
+                    {
+                        int tm = GetTankReceiveMode(it);
+                        e.ModeActive = tm > 0;
+                        e.ModeKey = tm;
+                    }
+                    else if (isPitcher)
+                    {
+                        e.ModeKey = GetPitcherReplaceMode(it);
+                    }
+                    e.TotalCapMl = WaterHelper.GetTotalCapacityML(it);
+                    e.CurCapMl = WaterHelper.IsEmpty(it) ? 0 : WaterHelper.GetCurrentCapacityML(it);
+                    e.UniqueId = it.uniqueId;
                 }
-                else if (catA == 2)
+                else
                 {
-                    int pa = GetPitcherReplaceMode(a);
-                    int pb = GetPitcherReplaceMode(b);
-                    if (pa != pb) return pb.CompareTo(pa);
+                    e.Category = 99;
                 }
+                entries[i] = e;
+            }
 
-                int capA = WaterHelper.GetTotalCapacityML(a);
-                int capB = WaterHelper.GetTotalCapacityML(b);
-                if (capA != capB) return capB.CompareTo(capA);
-
-                int volA = WaterHelper.GetCurrentCapacityML(a);
-                int volB = WaterHelper.GetCurrentCapacityML(b);
-                if (volA != volB) return volB.CompareTo(volA);
-
-                return a.uniqueId.CompareTo(b.uniqueId);
+            Array.Sort(entries, delegate (ContainerSortEntry a, ContainerSortEntry b)
+            {
+                if (a.Category != b.Category) return a.Category.CompareTo(b.Category);
+                if (a.Category == 1)
+                {
+                    if (a.ModeActive != b.ModeActive) return a.ModeActive ? -1 : 1;
+                    if (a.ModeKey != b.ModeKey) return a.ModeKey.CompareTo(b.ModeKey);
+                }
+                else if (a.Category == 2)
+                {
+                    if (a.ModeKey != b.ModeKey) return b.ModeKey.CompareTo(a.ModeKey);
+                }
+                if (a.TotalCapMl != b.TotalCapMl) return b.TotalCapMl.CompareTo(a.TotalCapMl);
+                if (a.CurCapMl != b.CurCapMl) return b.CurCapMl.CompareTo(a.CurCapMl);
+                return a.UniqueId.CompareTo(b.UniqueId);
             });
 
-            return result;
+            for (int i = 0; i < entries.Length; i++)
+            {
+                items[i] = entries[i].Item;
+            }
         }
 
         private static List<GameItem> FilterContainersByActiveTab(List<GameItem> allManaged, int tab)
@@ -6739,7 +6888,7 @@ namespace AllInOneWaterSystem
                 _lastClickedContainer = clicked;
             }
 
-            RefreshContainerHubUI();
+            RefreshContainerHubUI(false);
         }
 
         private static void WireContainerTilePointerEvents(MachineryButton btn, int cellIdx)
@@ -6752,6 +6901,32 @@ namespace AllInOneWaterSystem
             if (plateNode == null) return;
             plateNode.InitEventHandler();
             if (plateNode.eventHandler == null) return;
+
+            if (plateNode.eventHandler.mouseEnterFunc != null)
+            {
+                plateNode.eventHandler.mouseEnterFunc.Add(delegate (UnityEngine.EventSystems.PointerEventData evt)
+                {
+                    if (_hoveredContainerGridCellIdx != cellIdx)
+                    {
+                        _hoveredContainerGridCellIdx = cellIdx;
+                        UpdateContainerHubInspectorReadout();
+                    }
+                    return false;
+                });
+            }
+
+            if (plateNode.eventHandler.mouseExitFunc != null)
+            {
+                plateNode.eventHandler.mouseExitFunc.Add(delegate (UnityEngine.EventSystems.PointerEventData evt)
+                {
+                    if (_hoveredContainerGridCellIdx == cellIdx)
+                    {
+                        _hoveredContainerGridCellIdx = -1;
+                        UpdateContainerHubInspectorReadout();
+                    }
+                    return false;
+                });
+            }
 
             if (plateNode.eventHandler.mouseClickFunc != null)
             {
@@ -6787,7 +6962,7 @@ namespace AllInOneWaterSystem
                         if (nextRow != _containerGridRowOffset)
                         {
                             _containerGridRowOffset = nextRow;
-                            RefreshContainerHubUI();
+                            RefreshContainerHubUI(false);
                         }
                         return true;
                     }
@@ -6800,74 +6975,122 @@ namespace AllInOneWaterSystem
         {
             List<GameItem> sel = GetActiveSelectedContainers();
             bool any = false;
-            for (int i = 0; i < sel.Count; i++)
+            BeginDeferFaucetSync();
+            try
             {
-                GameItem it = sel[i];
-                if (it != null && WaterTankHelper.IsTank(it))
+                for (int i = 0; i < sel.Count; i++)
                 {
-                    SetTankReceiveMode(it, mode);
-                    any = true;
+                    GameItem it = sel[i];
+                    if (it != null && WaterTankHelper.IsTank(it))
+                    {
+                        SetTankReceiveMode(it, mode);
+                        any = true;
+                    }
                 }
             }
-            if (any) AudioHelper.UIAudioClicked();
-            RefreshContainerHubUI();
+            finally
+            {
+                EndDeferFaucetSync();
+            }
+            if (any)
+            {
+                SortManagedContainersInPlace(_lastAllManagedContainers);
+                AudioHelper.UIAudioClicked();
+            }
+            RefreshContainerHubUI(false);
         }
 
         private static void ApplySelectedPitchersReplaceMode(int mode)
         {
             List<GameItem> sel = GetActiveSelectedContainers();
             bool any = false;
-            for (int i = 0; i < sel.Count; i++)
+            BeginDeferFaucetSync();
+            try
             {
-                GameItem it = sel[i];
-                if (it != null && !WaterTankHelper.IsTank(it) && IsFilterPitcherItem(it))
+                for (int i = 0; i < sel.Count; i++)
                 {
-                    AttachWaterContainerConfigWindow(it);
-                    SetPitcherReplaceMode(it, mode);
-                    any = true;
+                    GameItem it = sel[i];
+                    if (it != null && !WaterTankHelper.IsTank(it) && IsFilterPitcherItem(it))
+                    {
+                        AttachWaterContainerConfigWindow(it);
+                        SetPitcherReplaceMode(it, mode);
+                        any = true;
+                    }
                 }
             }
-            if (any) AudioHelper.UIAudioClicked();
-            RefreshContainerHubUI();
+            finally
+            {
+                EndDeferFaucetSync();
+            }
+            if (any)
+            {
+                SortManagedContainersInPlace(_lastAllManagedContainers);
+                AudioHelper.UIAudioClicked();
+            }
+            RefreshContainerHubUI(false);
         }
 
         private static void ApplySelectedContainersAutoRefill(bool enableRefill)
         {
             List<GameItem> sel = GetActiveSelectedContainers();
-            for (int i = 0; i < sel.Count; i++)
+            BeginDeferFaucetSync();
+            try
             {
-                if (sel[i] != null)
+                for (int i = 0; i < sel.Count; i++)
                 {
-                    SetContainerAutoRefillFaucet(sel[i], enableRefill, true);
+                    if (sel[i] != null)
+                    {
+                        SetContainerAutoRefillFaucet(sel[i], enableRefill, true);
+                    }
                 }
             }
-            RefreshContainerHubUI();
+            finally
+            {
+                EndDeferFaucetSync();
+            }
+            RefreshContainerHubUI(false);
         }
 
         private static void SetSelectedContainersSkipUv(bool skipUv)
         {
             List<GameItem> sel = GetActiveSelectedContainers();
-            for (int i = 0; i < sel.Count; i++)
+            BeginDeferFaucetSync();
+            try
             {
-                if (sel[i] != null && IsContainerAutoRefillFaucetEnabled(sel[i]))
+                for (int i = 0; i < sel.Count; i++)
                 {
-                    SetContainerAutoRefillSkipUv(sel[i], skipUv);
+                    if (sel[i] != null && IsContainerAutoRefillFaucetEnabled(sel[i]))
+                    {
+                        SetContainerAutoRefillSkipUv(sel[i], skipUv);
+                    }
                 }
             }
-            RefreshContainerHubUI();
+            finally
+            {
+                EndDeferFaucetSync();
+            }
+            RefreshContainerHubUI(false);
         }
 
         private static void SetSelectedContainersSkipFilter(bool skipFilter)
         {
             List<GameItem> sel = GetActiveSelectedContainers();
-            for (int i = 0; i < sel.Count; i++)
+            BeginDeferFaucetSync();
+            try
             {
-                if (sel[i] != null && IsContainerAutoRefillFaucetEnabled(sel[i]))
+                for (int i = 0; i < sel.Count; i++)
                 {
-                    SetContainerAutoRefillSkipFilter(sel[i], skipFilter);
+                    if (sel[i] != null && IsContainerAutoRefillFaucetEnabled(sel[i]))
+                    {
+                        SetContainerAutoRefillSkipFilter(sel[i], skipFilter);
+                    }
                 }
             }
-            RefreshContainerHubUI();
+            finally
+            {
+                EndDeferFaucetSync();
+            }
+            RefreshContainerHubUI(false);
         }
 
         private static void BatchFillSelectedContainersNow()
@@ -6906,25 +7129,33 @@ namespace AllInOneWaterSystem
             {
                 AudioHelper.UIAudioClicked();
             }
-            RefreshContainerHubUI();
+            RefreshContainerHubUI(false);
         }
 
         private static void BatchCollectSelectedTanksNow()
         {
             List<GameItem> sel = GetActiveSelectedContainers();
             int movedTanks = 0;
-            for (int i = 0; i < sel.Count; i++)
+            BeginDeferFaucetSync();
+            try
             {
-                GameItem it = sel[i];
-                if (it != null && WaterTankHelper.IsTank(it) && GetTankReceiveMode(it) > 0)
+                for (int i = 0; i < sel.Count; i++)
                 {
-                    int before = WaterHelper.GetTotalVolume(it);
-                    TryCollectIntoSingleTankNow(it);
-                    if (WaterHelper.GetTotalVolume(it) > before) movedTanks++;
+                    GameItem it = sel[i];
+                    if (it != null && WaterTankHelper.IsTank(it) && GetTankReceiveMode(it) > 0)
+                    {
+                        int before = WaterHelper.GetTotalVolume(it);
+                        TryCollectIntoSingleTankNow(it);
+                        if (WaterHelper.GetTotalVolume(it) > before) movedTanks++;
+                    }
                 }
             }
+            finally
+            {
+                EndDeferFaucetSync();
+            }
             if (movedTanks == 0) AudioHelper.UIAudioClicked();
-            RefreshContainerHubUI();
+            RefreshContainerHubUI(true);
         }
 
         private static PixelElement BuildFaucetContainerManagerTabPage()
@@ -6937,7 +7168,7 @@ namespace AllInOneWaterSystem
                 _containerHubActiveTab = CONTAINER_HUB_TAB_ALL;
                 _containerGridRowOffset = 0;
                 AudioHelper.UIAudioClicked();
-                RefreshContainerHubUI();
+                RefreshContainerHubUI(false);
             }, 0, 0);
 
             _chTabTankBtn = new MachineryButton("", delegate
@@ -6945,7 +7176,7 @@ namespace AllInOneWaterSystem
                 _containerHubActiveTab = CONTAINER_HUB_TAB_TANK;
                 _containerGridRowOffset = 0;
                 AudioHelper.UIAudioClicked();
-                RefreshContainerHubUI();
+                RefreshContainerHubUI(false);
             }, 0, 0);
 
             _chTabPitcherBtn = new MachineryButton("", delegate
@@ -6953,7 +7184,7 @@ namespace AllInOneWaterSystem
                 _containerHubActiveTab = CONTAINER_HUB_TAB_PITCHER;
                 _containerGridRowOffset = 0;
                 AudioHelper.UIAudioClicked();
-                RefreshContainerHubUI();
+                RefreshContainerHubUI(false);
             }, 0, 0);
 
             _chTabBottleBtn = new MachineryButton("", delegate
@@ -6961,7 +7192,7 @@ namespace AllInOneWaterSystem
                 _containerHubActiveTab = CONTAINER_HUB_TAB_BOTTLE;
                 _containerGridRowOffset = 0;
                 AudioHelper.UIAudioClicked();
-                RefreshContainerHubUI();
+                RefreshContainerHubUI(false);
             }, 0, 0);
 
             MachineryStack filterBar = MachineryStack.Horizontal(new PixelElement[]
@@ -6990,8 +7221,11 @@ namespace AllInOneWaterSystem
                     );
                     btn.SetFaceSprites(emptySprites.Normal, emptySprites.Hover, emptySprites.Pressed, emptySprites.Disabled);
                     btn.SetDisabled(true);
+                    btn.SetDescription(null);
                     WireContainerTilePointerEvents(btn, idx);
                     slot.TileBtn = btn;
+                    slot.LastSpriteKey = "EMPTY";
+                    slot.LastDisabled = true;
                     _containerHubGridCells[idx] = slot;
                     tileGrid.AttachPos(btn, c, r);
                 }
@@ -7005,7 +7239,7 @@ namespace AllInOneWaterSystem
                 {
                     _containerGridRowOffset--;
                     AudioHelper.UIAudioClicked();
-                    RefreshContainerHubUI();
+                    RefreshContainerHubUI(false);
                 }
             }, 20, 0);
 
@@ -7016,7 +7250,7 @@ namespace AllInOneWaterSystem
             {
                 _containerGridRowOffset++;
                 AudioHelper.UIAudioClicked();
-                RefreshContainerHubUI();
+                RefreshContainerHubUI(false);
             }, 20, 0);
 
             _chSelectAllBtn = new MachineryButton(L("btn_select_all", "全選"), delegate
@@ -7048,7 +7282,7 @@ namespace AllInOneWaterSystem
                     }
                 }
                 AudioHelper.UIAudioClicked();
-                RefreshContainerHubUI();
+                RefreshContainerHubUI(false);
             }, 0, 0).SetDescription(L("btn_select_all_desc", "一次全選目前分類的所有水容器以便批次設定"));
 
             MachineryStack footerRow = MachineryStack.Horizontal(new PixelElement[]
@@ -7113,11 +7347,20 @@ namespace AllInOneWaterSystem
             _chPitcherRadioList.SetMainAlign(MachineryStack.Align.Start);
             _chPitcherPanel = MachineHelper.Panel(L("panel_pitcher_auto_replace", "自動換濾材"), _chPitcherRadioList, "container_hub_pitcher_mode", false);
 
-            // Panel 4: Selected Info + Native LED Auto-Refill Checkboxes + Actions
-            _chSelTitleText = new MachineryText("", MachineryStyle.TEXT_SIZE, TMPro.HorizontalAlignmentOptions.Left, false)
+            // Panel 4: Selected / Hovered Info (direct TMP readout — zero per-frame OverlayHandler tooltip storm) + Native LED Auto-Refill Checkboxes + Actions
+            _chSelTitleText = new MachineryText(" ", MachineryStyle.TEXT_SIZE, TMPro.HorizontalAlignmentOptions.Left, false)
+                .SetMinHeight(10)
                 .SetColor(new Color(0.92f, 0.96f, 1f, 1f));
-            _chSelSubText = new MachineryText("", MachineryStyle.TEXT_SIZE, TMPro.HorizontalAlignmentOptions.Left, false)
+            _chSelSubText = new MachineryText(" ", MachineryStyle.TEXT_SIZE, TMPro.HorizontalAlignmentOptions.Left, false)
+                .SetMinHeight(10)
                 .SetColor(new Color(0.70f, 0.82f, 0.94f, 1f));
+            _chSelDetailText = new MachineryText(" ", MachineryStyle.TEXT_SIZE, TMPro.HorizontalAlignmentOptions.Left, false)
+                .SetMinHeight(10)
+                .SetColor(new Color(0.58f, 0.66f, 0.76f, 1f));
+
+            _chSelTitleText.ResizePixels(CONTAINER_INSPECTOR_MIN_WIDTH, 10);
+            _chSelSubText.ResizePixels(CONTAINER_INSPECTOR_MIN_WIDTH, 10);
+            _chSelDetailText.ResizePixels(CONTAINER_INSPECTOR_MIN_WIDTH, 10);
 
             _chInspRefillToggle = new MachineryRadioButton(
                 L("toggle_container_auto_refill", "空時自動補水"),
@@ -7171,6 +7414,7 @@ namespace AllInOneWaterSystem
             {
                 _chSelTitleText,
                 _chSelSubText,
+                _chSelDetailText,
                 _chInspRefillToggle,
                 _chInspSkipUvToggle,
                 _chInspSkipFilterToggle,
@@ -7190,57 +7434,208 @@ namespace AllInOneWaterSystem
             return _containerHubTabRoot;
         }
 
-        private static string BuildContainerTileTooltip(GameItem it, int oneBasedIdx)
+        private static TMPro.TextMeshProUGUI ResolveMachineryTextTmp(MachineryText mt, ref TMPro.TextMeshProUGUI cached)
         {
-            if (it == null) return null;
+            if (cached != null) return cached;
+            if (mt == null || mt.handler == null || mt.handler.rectTransform == null) return null;
+            if (mt.handler.rectTransform.childCount <= 0) return null;
+            Transform tf = mt.handler.rectTransform.GetChild(0);
+            if (tf == null) return null;
+            cached = tf.GetComponent<TMPro.TextMeshProUGUI>();
+            if (cached != null)
+            {
+                cached.enableWordWrapping = false;
+                cached.overflowMode = TMPro.TextOverflowModes.Ellipsis;
+            }
+            return cached;
+        }
+
+        private static void SetMachineryTextFast(
+            MachineryText mt,
+            ref TMPro.TextMeshProUGUI cachedTmp,
+            ref string lastText,
+            ref Color lastColor,
+            string newText,
+            Color newColor)
+        {
+            if (mt == null) return;
+            string safe = string.IsNullOrEmpty(newText) ? " " : newText;
+            TMPro.TextMeshProUGUI tmp = ResolveMachineryTextTmp(mt, ref cachedTmp);
+            if (tmp != null)
+            {
+                if (lastText != safe)
+                {
+                    tmp.text = safe;
+                    lastText = safe;
+                }
+                if (lastColor != newColor)
+                {
+                    tmp.color = newColor;
+                    lastColor = newColor;
+                }
+            }
+            else if (lastText != safe)
+            {
+                mt.SetText(safe).SetColor(newColor);
+                lastText = safe;
+                lastColor = newColor;
+            }
+        }
+
+        private static string BuildSingleContainerDetailLine(GameItem it)
+        {
+            if (it == null) return L("hub_hint_short", "左鍵選取 · 右鍵定位");
             bool isTank = WaterTankHelper.IsTank(it);
             bool isPitcher = !isTank && IsFilterPitcherItem(it);
-            bool hasWater = !WaterHelper.IsEmpty(it) && WaterHelper.GetCurrentCapacityML(it) > 0;
-            int curMl = hasWater ? WaterHelper.GetCurrentCapacityML(it) : 0;
-            int capMl = WaterHelper.GetTotalCapacityML(it);
-            string volStr = (curMl / 1000f).ToString("0.#") + " / " + (capMl / 1000f).ToString("0.#") + " L";
-
-            string dispName = it.GetDisplayName();
-            if (string.IsNullOrEmpty(dispName)) dispName = it.identifier;
-            string locName = ResolveContainerLocationLabel(it);
-
-            System.Text.StringBuilder sb = new System.Text.StringBuilder();
-            sb.Append("#").Append(oneBasedIdx).Append(" ").Append(dispName);
-            if (!string.IsNullOrEmpty(locName)) sb.Append(" (").Append(locName).Append(")");
-            sb.Append("\n");
-
-            if (!hasWater)
-            {
-                sb.Append("<color=#9AA4B2>").Append(L("hub_status_empty", "空")).Append(" · ").Append(volStr).Append("</color>");
-            }
-            else
-            {
-                int tier = WaterFeatureHelper.GetWaterIndex(it);
-                sb.Append("<color=").Append(GetTierHex(tier)).Append(">")
-                    .Append(GetTierLabel(tier)).Append(" · ").Append(volStr).Append("</color>");
-            }
+            bool refillOn = IsContainerAutoRefillFaucetEnabled(it);
 
             if (isTank)
             {
                 int rMode = GetTankReceiveMode(it);
                 int targetTier = TankModeToWaterIndex(rMode);
-                sb.Append("\n").Append(L("tooltip_tank_target", "自動接收水質："))
-                    .Append(rMode > 0 ? ("<color=" + GetTierHex(targetTier) + ">" + GetTierLabel(targetTier) + "</color>") : L("tier_off", "關閉"));
+                string recvPart = L("tooltip_tank_target", "自動接收水質：") + (rMode > 0 ? GetTierLabel(targetTier) : L("tier_off", "關閉"));
+                if (refillOn) return recvPart + " · " + L("panel_auto_refill_short", "自動補水");
+                return recvPart;
             }
-            else if (isPitcher)
+            if (isPitcher)
             {
                 int pMode = GetPitcherReplaceMode(it);
-                sb.Append("\n").Append(L("tooltip_pitcher_auto_replace", "自動換濾材："))
-                    .Append(GetPitcherReplaceModeShortLabel(pMode));
+                string repPart = L("tooltip_pitcher_auto_replace", "自動換濾材：") + GetPitcherReplaceModeShortLabel(pMode);
+                if (refillOn) return repPart + " · " + L("panel_auto_refill_short", "自動補水");
+                return repPart;
             }
-
-            if (IsContainerAutoRefillFaucetEnabled(it))
+            if (refillOn)
             {
-                sb.Append("\n<color=#2EE6FF>").Append(BuildAutoRefillTooltipLine(it)).Append("</color>");
+                return BuildAutoRefillTooltipLine(it);
+            }
+            return L("hub_hint_short", "左鍵選取 · 右鍵定位");
+        }
+
+        private static void UpdateContainerHubInspectorReadout()
+        {
+            if (_chSelTitleText == null || _chSelSubText == null || _chSelDetailText == null) return;
+
+            GameItem hoveredItem = null;
+            int hoveredOneBasedIdx = -1;
+            if (_hoveredContainerGridCellIdx >= 0 && _containerHubGridCells != null && _hoveredContainerGridCellIdx < _containerHubGridCells.Length)
+            {
+                ContainerGridCellSlot hSlot = _containerHubGridCells[_hoveredContainerGridCellIdx];
+                if (hSlot != null && hSlot.BoundItem != null && IsLiveGameItem(hSlot.BoundItem))
+                {
+                    hoveredItem = hSlot.BoundItem;
+                    hoveredOneBasedIdx = hSlot.FilteredIndex + 1;
+                }
             }
 
-            sb.Append("\n<color=#8C99AA>").Append(L("tile_hint_controls", "左鍵選取 (Ctrl多選/Shift連選) · 右鍵定位")).Append("</color>");
-            return sb.ToString();
+            if (hoveredItem != null)
+            {
+                bool isAlsoSingleSelected = (_selectedContainers.Count == 1 && _selectedContainers.Contains(hoveredItem));
+                string prefix = isAlsoSingleSelected ? "" : L("hub_preview_tag", "[預覽] ");
+                string nm = hoveredItem.GetDisplayName();
+                if (string.IsNullOrEmpty(nm)) nm = hoveredItem.identifier;
+                string loc = ResolveContainerLocationLabel(hoveredItem);
+                string titleStr = prefix + "#" + hoveredOneBasedIdx + " " + nm + (!string.IsNullOrEmpty(loc) ? (" (" + loc + ")") : "");
+                Color titleCol = isAlsoSingleSelected ? new Color(0.92f, 0.96f, 1f, 1f) : new Color(0.56f, 0.93f, 1f, 1f);
+
+                bool hasW = !WaterHelper.IsEmpty(hoveredItem) && WaterHelper.GetCurrentCapacityML(hoveredItem) > 0;
+                int curMl = hasW ? WaterHelper.GetCurrentCapacityML(hoveredItem) : 0;
+                int capMl = WaterHelper.GetTotalCapacityML(hoveredItem);
+                string volTxt = (curMl / 1000f).ToString("0.#") + " / " + (capMl / 1000f).ToString("0.#") + " L";
+                string subStr;
+                Color subCol;
+                if (!hasW)
+                {
+                    subStr = L("hub_status_empty", "空") + " · " + volTxt;
+                    subCol = new Color(0.68f, 0.74f, 0.82f, 1f);
+                }
+                else
+                {
+                    int tier = WaterFeatureHelper.GetWaterIndex(hoveredItem);
+                    subStr = GetTierLabel(tier) + " · " + volTxt;
+                    subCol = (tier >= 0) ? GetTierColor(tier) : new Color(0.76f, 0.88f, 1f, 1f);
+                }
+
+                string detailStr = BuildSingleContainerDetailLine(hoveredItem);
+                Color detailCol = IsContainerAutoRefillFaucetEnabled(hoveredItem)
+                    ? new Color(0.45f, 0.88f, 0.98f, 1f)
+                    : new Color(0.62f, 0.70f, 0.80f, 1f);
+
+                SetMachineryTextFast(_chSelTitleText, ref _chSelTitleTmp, ref _lastSelTitleStr, ref _lastSelTitleCol, titleStr, titleCol);
+                SetMachineryTextFast(_chSelSubText, ref _chSelSubTmp, ref _lastSelSubStr, ref _lastSelSubCol, subStr, subCol);
+                SetMachineryTextFast(_chSelDetailText, ref _chSelDetailTmp, ref _lastSelDetailStr, ref _lastSelDetailCol, detailStr, detailCol);
+                return;
+            }
+
+            List<GameItem> sel = GetActiveSelectedContainers();
+            if (sel.Count == 0)
+            {
+                SetMachineryTextFast(_chSelTitleText, ref _chSelTitleTmp, ref _lastSelTitleStr, ref _lastSelTitleCol,
+                    L("hub_no_container_title", "尚無可用水容器"), new Color(0.92f, 0.96f, 1f, 1f));
+                SetMachineryTextFast(_chSelSubText, ref _chSelSubTmp, ref _lastSelSubStr, ref _lastSelSubCol,
+                    L("hub_no_container_sub", "固定或化學容器已自動保護排除"), new Color(0.68f, 0.74f, 0.82f, 1f));
+                SetMachineryTextFast(_chSelDetailText, ref _chSelDetailTmp, ref _lastSelDetailStr, ref _lastSelDetailCol,
+                    " ", new Color(0.58f, 0.66f, 0.76f, 1f));
+            }
+            else if (sel.Count == 1)
+            {
+                GameItem one = sel[0];
+                int oneIdx = _lastFilteredContainers.IndexOf(one);
+                string idxPrefix = (oneIdx >= 0) ? ("#" + (oneIdx + 1) + " ") : "";
+                string nm = one.GetDisplayName();
+                if (string.IsNullOrEmpty(nm)) nm = one.identifier;
+                string loc = ResolveContainerLocationLabel(one);
+                string titleStr = idxPrefix + nm + (!string.IsNullOrEmpty(loc) ? (" (" + loc + ")") : "");
+
+                bool hasW = !WaterHelper.IsEmpty(one) && WaterHelper.GetCurrentCapacityML(one) > 0;
+                int curMl = hasW ? WaterHelper.GetCurrentCapacityML(one) : 0;
+                int capMl = WaterHelper.GetTotalCapacityML(one);
+                string volTxt = (curMl / 1000f).ToString("0.#") + " / " + (capMl / 1000f).ToString("0.#") + " L";
+                string subStr;
+                Color subCol;
+                if (!hasW)
+                {
+                    subStr = L("hub_status_empty", "空") + " · " + volTxt;
+                    subCol = new Color(0.68f, 0.74f, 0.82f, 1f);
+                }
+                else
+                {
+                    int tier = WaterFeatureHelper.GetWaterIndex(one);
+                    subStr = GetTierLabel(tier) + " · " + volTxt;
+                    subCol = (tier >= 0) ? GetTierColor(tier) : new Color(0.76f, 0.88f, 1f, 1f);
+                }
+
+                string detailStr = BuildSingleContainerDetailLine(one);
+                Color detailCol = IsContainerAutoRefillFaucetEnabled(one)
+                    ? new Color(0.45f, 0.88f, 0.98f, 1f)
+                    : new Color(0.62f, 0.70f, 0.80f, 1f);
+
+                SetMachineryTextFast(_chSelTitleText, ref _chSelTitleTmp, ref _lastSelTitleStr, ref _lastSelTitleCol, titleStr, new Color(0.92f, 0.96f, 1f, 1f));
+                SetMachineryTextFast(_chSelSubText, ref _chSelSubTmp, ref _lastSelSubStr, ref _lastSelSubCol, subStr, subCol);
+                SetMachineryTextFast(_chSelDetailText, ref _chSelDetailTmp, ref _lastSelDetailStr, ref _lastSelDetailCol, detailStr, detailCol);
+            }
+            else
+            {
+                long totalCurMl = 0L;
+                long totalCapMl = 0L;
+                for (int i = 0; i < sel.Count; i++)
+                {
+                    GameItem it = sel[i];
+                    if (!WaterHelper.IsEmpty(it))
+                    {
+                        int ml = WaterHelper.GetCurrentCapacityML(it);
+                        if (ml > 0) totalCurMl += ml;
+                    }
+                    totalCapMl += WaterHelper.GetTotalCapacityML(it);
+                }
+                string titleStr = L("hub_multi_selected_prefix", "已選取 ") + sel.Count + L("hub_multi_selected_suffix", " 個容器");
+                string sumVol = L("hub_total_water_prefix", "合計 ") + (totalCurMl / 1000f).ToString("0.#") + " / " + (totalCapMl / 1000f).ToString("0.#") + " L";
+                SetMachineryTextFast(_chSelTitleText, ref _chSelTitleTmp, ref _lastSelTitleStr, ref _lastSelTitleCol,
+                    titleStr, new Color(0.92f, 0.96f, 1f, 1f));
+                SetMachineryTextFast(_chSelSubText, ref _chSelSubTmp, ref _lastSelSubStr, ref _lastSelSubCol,
+                    sumVol, new Color(0.76f, 0.88f, 1f, 1f));
+                SetMachineryTextFast(_chSelDetailText, ref _chSelDetailTmp, ref _lastSelDetailStr, ref _lastSelDetailCol,
+                    L("hub_hint_short", "左鍵選取 · 右鍵定位"), new Color(0.58f, 0.66f, 0.76f, 1f));
+            }
         }
 
         public static void RefreshContainerHubIfVisible()
@@ -7250,7 +7645,25 @@ namespace AllInOneWaterSystem
             {
                 if (_faucetContentWindow.IsVisible() && _faucetActiveTabIndex == FAUCET_TAB_CONTAINERS)
                 {
-                    RefreshContainerHubUI();
+                    _containerHubDirty = true;
+                    EnsureMaintenanceHost().ScheduleContainerHubRefresh(CONTAINER_HUB_REFRESH_DEBOUNCE_SEC);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public static void ExecutePendingContainerHubRefresh()
+        {
+            if (!_containerHubDirty) return;
+            _containerHubDirty = false;
+            if (_deferFaucetSyncDepth > 0 || _isSyncingContainerHub || _faucetContentWindow == null) return;
+            try
+            {
+                if (_faucetContentWindow.IsVisible() && _faucetActiveTabIndex == FAUCET_TAB_CONTAINERS)
+                {
+                    RefreshContainerHubUI(true);
                 }
             }
             catch
@@ -7260,14 +7673,58 @@ namespace AllInOneWaterSystem
 
         public static void RefreshContainerHubUI()
         {
+            RefreshContainerHubUI(true);
+        }
+
+        public static void RefreshContainerHubUI(bool rescanStore)
+        {
             if (_isSyncingContainerHub || _containerHubTabRoot == null || _containerHubGridCells == null || !IsStoreSceneReady())
                 return;
 
             _isSyncingContainerHub = true;
+            _containerHubDirty = false;
             try
             {
+                if (!rescanStore)
+                {
+                    if (_lastAllManagedContainers.Count == 0)
+                    {
+                        rescanStore = true;
+                    }
+                    else
+                    {
+                        for (int i = 0; i < _lastAllManagedContainers.Count; i++)
+                        {
+                            if (!IsLiveGameItem(_lastAllManagedContainers[i]))
+                            {
+                                rescanStore = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+
                 int tankCount, pitcherCount, bottleCount, excludedCount;
-                List<GameItem> allManaged = CollectManagedWaterContainers(out tankCount, out pitcherCount, out bottleCount, out excludedCount);
+                List<GameItem> allManaged;
+                if (rescanStore)
+                {
+                    allManaged = CollectManagedWaterContainers(out tankCount, out pitcherCount, out bottleCount, out excludedCount);
+                    _lastAllManagedContainers.Clear();
+                    _lastAllManagedContainers.AddRange(allManaged);
+                    _lastManagedTankCount = tankCount;
+                    _lastManagedPitcherCount = pitcherCount;
+                    _lastManagedBottleCount = bottleCount;
+                    _lastManagedExcludedCount = excludedCount;
+                }
+                else
+                {
+                    allManaged = _lastAllManagedContainers;
+                    tankCount = _lastManagedTankCount;
+                    pitcherCount = _lastManagedPitcherCount;
+                    bottleCount = _lastManagedBottleCount;
+                    excludedCount = _lastManagedExcludedCount;
+                }
+
                 List<GameItem> filtered = FilterContainersByActiveTab(allManaged, _containerHubActiveTab);
 
                 _lastFilteredContainers.Clear();
@@ -7294,19 +7751,35 @@ namespace AllInOneWaterSystem
                     _lastClickedContainer = filtered[0];
                 }
 
+                bool layoutChanged = _needsContainerHubRelayout;
+
                 if (_chTabAllBtn != null)
-                    _chTabAllBtn.SetText((_containerHubActiveTab == CONTAINER_HUB_TAB_ALL ? "*" : "") + L("hub_tab_all", "全部") + " " + allManaged.Count);
+                {
+                    string txt = (_containerHubActiveTab == CONTAINER_HUB_TAB_ALL ? "*" : "") + L("hub_tab_all", "全部") + " " + allManaged.Count;
+                    if (_lastTabAllText != txt) { _chTabAllBtn.SetText(txt); _lastTabAllText = txt; layoutChanged = true; }
+                }
                 if (_chTabTankBtn != null)
-                    _chTabTankBtn.SetText((_containerHubActiveTab == CONTAINER_HUB_TAB_TANK ? "*" : "") + L("hub_filter_tanks_short", "儲水罐") + " " + tankCount);
+                {
+                    string txt = (_containerHubActiveTab == CONTAINER_HUB_TAB_TANK ? "*" : "") + L("hub_filter_tanks_short", "儲水罐") + " " + tankCount;
+                    if (_lastTabTankText != txt) { _chTabTankBtn.SetText(txt); _lastTabTankText = txt; layoutChanged = true; }
+                }
                 if (_chTabPitcherBtn != null)
-                    _chTabPitcherBtn.SetText((_containerHubActiveTab == CONTAINER_HUB_TAB_PITCHER ? "*" : "") + L("hub_tab_pitchers", "濾水壺") + " " + pitcherCount);
+                {
+                    string txt = (_containerHubActiveTab == CONTAINER_HUB_TAB_PITCHER ? "*" : "") + L("hub_tab_pitchers", "濾水壺") + " " + pitcherCount;
+                    if (_lastTabPitcherText != txt) { _chTabPitcherBtn.SetText(txt); _lastTabPitcherText = txt; layoutChanged = true; }
+                }
                 if (_chTabBottleBtn != null)
-                    _chTabBottleBtn.SetText((_containerHubActiveTab == CONTAINER_HUB_TAB_BOTTLE ? "*" : "") + L("hub_filter_bottles_short", "水瓶") + " " + bottleCount);
+                {
+                    string txt = (_containerHubActiveTab == CONTAINER_HUB_TAB_BOTTLE ? "*" : "") + L("hub_filter_bottles_short", "水瓶") + " " + bottleCount;
+                    if (_lastTabBottleText != txt) { _chTabBottleBtn.SetText(txt); _lastTabBottleText = txt; layoutChanged = true; }
+                }
                 if (_chSelectAllBtn != null)
                 {
                     bool allSel = filtered.Count > 1 && _selectedContainers.Count >= filtered.Count;
-                    _chSelectAllBtn.SetText(allSel ? L("btn_select_first", "單選") : L("btn_select_all", "全選"));
-                    _chSelectAllBtn.SetDisabled(filtered.Count == 0);
+                    string selTxt = allSel ? L("btn_select_first", "單選") : L("btn_select_all", "全選");
+                    if (_lastSelectAllText != selTxt) { _chSelectAllBtn.SetText(selTxt); _lastSelectAllText = selTxt; layoutChanged = true; }
+                    int disInt = (filtered.Count == 0) ? 1 : 0;
+                    if (_lastSelectAllDisabled != disInt) { _chSelectAllBtn.SetDisabled(filtered.Count == 0); _lastSelectAllDisabled = disInt; }
                 }
 
                 int totalRows = (filtered.Count <= 0) ? 1 : ((filtered.Count + CONTAINER_GRID_COLS - 1) / CONTAINER_GRID_COLS);
@@ -7325,9 +7798,16 @@ namespace AllInOneWaterSystem
                     {
                         slot.BoundItem = null;
                         slot.FilteredIndex = -1;
-                        slot.TileBtn.SetFaceSprites(emptySprites.Normal, emptySprites.Hover, emptySprites.Pressed, emptySprites.Disabled);
-                        slot.TileBtn.SetDisabled(true);
-                        slot.TileBtn.SetDescription(null);
+                        if (slot.LastSpriteKey != "EMPTY")
+                        {
+                            slot.TileBtn.SetFaceSprites(emptySprites.Normal, emptySprites.Hover, emptySprites.Pressed, emptySprites.Disabled);
+                            slot.LastSpriteKey = "EMPTY";
+                        }
+                        if (!slot.LastDisabled)
+                        {
+                            slot.TileBtn.SetDisabled(true);
+                            slot.LastDisabled = true;
+                        }
                         continue;
                     }
 
@@ -7336,19 +7816,30 @@ namespace AllInOneWaterSystem
                     slot.BoundItem = it;
                     slot.FilteredIndex = itemIdx;
 
-                    if (!WaterTankHelper.IsTank(it) && IsFilterPitcherItem(it))
+                    string spriteKey;
+                    ContainerTileSpriteSet sprites = GetOrCreateContainerTileSpriteSet(it, isSel, out spriteKey);
+                    if (slot.LastDisabled)
                     {
-                        AttachWaterContainerConfigWindow(it);
+                        slot.TileBtn.SetDisabled(false);
+                        slot.LastDisabled = false;
                     }
-
-                    ContainerTileSpriteSet sprites = GetOrCreateContainerTileSpriteSet(it, isSel);
-                    slot.TileBtn.SetDisabled(false);
-                    slot.TileBtn.SetFaceSprites(sprites.Normal, sprites.Hover, sprites.Pressed, sprites.Disabled);
-                    slot.TileBtn.SetDescription(BuildContainerTileTooltip(it, itemIdx + 1));
+                    if (slot.LastSpriteKey != spriteKey)
+                    {
+                        slot.TileBtn.SetFaceSprites(sprites.Normal, sprites.Hover, sprites.Pressed, sprites.Disabled);
+                        slot.LastSpriteKey = spriteKey;
+                    }
                 }
 
-                if (_chScrollUpBtn != null) _chScrollUpBtn.SetDisabled(_containerGridRowOffset <= 0);
-                if (_chScrollDownBtn != null) _chScrollDownBtn.SetDisabled(_containerGridRowOffset >= maxOffset);
+                if (_chScrollUpBtn != null)
+                {
+                    int upDis = (_containerGridRowOffset <= 0) ? 1 : 0;
+                    if (_lastScrollUpDisabled != upDis) { _chScrollUpBtn.SetDisabled(_containerGridRowOffset <= 0); _lastScrollUpDisabled = upDis; }
+                }
+                if (_chScrollDownBtn != null)
+                {
+                    int dnDis = (_containerGridRowOffset >= maxOffset) ? 1 : 0;
+                    if (_lastScrollDownDisabled != dnDis) { _chScrollDownBtn.SetDisabled(_containerGridRowOffset >= maxOffset); _lastScrollDownDisabled = dnDis; }
+                }
                 if (_chGridSummaryText != null)
                 {
                     int shownEnd = Mathf.Min(filtered.Count, startIdx + CONTAINER_HUB_PAGE_SIZE);
@@ -7358,13 +7849,18 @@ namespace AllInOneWaterSystem
                     string exclPart = (excludedCount > 0)
                         ? (" (" + L("hub_excluded_short", "排除 ") + excludedCount + ")")
                         : "";
-                    _chGridSummaryText.SetText(rangePart + exclPart);
+                    string summaryStr = rangePart + exclPart;
+                    if (_lastGridSummaryText != summaryStr)
+                    {
+                        _chGridSummaryText.SetText(summaryStr);
+                        _lastGridSummaryText = summaryStr;
+                        layoutChanged = true;
+                    }
                 }
 
-                // Update Right Inspector Panel based on current selection
+                // Update Right Inspector Panel controls based on current selection
                 List<GameItem> sel = GetActiveSelectedContainers();
                 int selTanks = 0, selPitchers = 0, selBottles = 0;
-                long totalCurMl = 0L, totalCapMl = 0L;
                 int sharedTankMode = -2;
                 int sharedPitcherMode = -2;
                 int refillOnCount = 0;
@@ -7374,10 +7870,6 @@ namespace AllInOneWaterSystem
                 for (int i = 0; i < sel.Count; i++)
                 {
                     GameItem it = sel[i];
-                    bool hasW = !WaterHelper.IsEmpty(it) && WaterHelper.GetCurrentCapacityML(it) > 0;
-                    if (hasW) totalCurMl += WaterHelper.GetCurrentCapacityML(it);
-                    totalCapMl += WaterHelper.GetTotalCapacityML(it);
-
                     if (WaterTankHelper.IsTank(it))
                     {
                         selTanks++;
@@ -7405,70 +7897,54 @@ namespace AllInOneWaterSystem
                     }
                 }
 
-                if (sel.Count == 0)
-                {
-                    _chSelTitleText.SetText(L("hub_no_container_title", "尚無可用水容器"));
-                    _chSelSubText.SetText(L("hub_no_container_sub", "固定或化學容器已自動保護排除")).SetColor(new Color(0.68f, 0.74f, 0.82f, 1f));
-                }
-                else if (sel.Count == 1)
-                {
-                    GameItem one = sel[0];
-                    string nm = one.GetDisplayName();
-                    if (string.IsNullOrEmpty(nm)) nm = one.identifier;
-                    string loc = ResolveContainerLocationLabel(one);
-                    _chSelTitleText.SetText(nm + (!string.IsNullOrEmpty(loc) ? (" (" + loc + ")") : ""));
-
-                    bool hasW = !WaterHelper.IsEmpty(one) && WaterHelper.GetCurrentCapacityML(one) > 0;
-                    string volTxt = (totalCurMl / 1000f).ToString("0.#") + " / " + (totalCapMl / 1000f).ToString("0.#") + " L";
-                    if (!hasW)
-                    {
-                        _chSelSubText.SetText(L("hub_status_empty", "空") + " · " + volTxt).SetColor(new Color(0.68f, 0.74f, 0.82f, 1f));
-                    }
-                    else
-                    {
-                        int tier = WaterFeatureHelper.GetWaterIndex(one);
-                        _chSelSubText.SetText(GetTierLabel(tier) + " · " + volTxt).SetColor(tier >= 0 ? GetTierColor(tier) : new Color(0.76f, 0.88f, 1f, 1f));
-                    }
-                }
-                else
-                {
-                    _chSelTitleText.SetText(L("hub_multi_selected_prefix", "已選取 ") + sel.Count + L("hub_multi_selected_suffix", " 個容器"));
-                    string sumVol = L("hub_total_water_prefix", "合計 ") + (totalCurMl / 1000f).ToString("0.#") + " / " + (totalCapMl / 1000f).ToString("0.#") + " L";
-                    _chSelSubText.SetText(sumVol).SetColor(new Color(0.76f, 0.88f, 1f, 1f));
-                }
-
                 // Contextual Tank Panel (native MachineryRadioList + Collect Now)
-                if (_chTankPanel != null) _chTankPanel.SetHidden(selTanks == 0);
+                bool wantTankHidden = (selTanks == 0);
+                if (_chTankPanel != null && _chTankPanel.isHidden != wantTankHidden)
+                {
+                    _chTankPanel.SetHidden(wantTankHidden);
+                    layoutChanged = true;
+                }
                 if (selTanks > 0 && _chTankRadioList != null)
                 {
                     if (sharedTankMode >= 0 && sharedTankMode < 7)
                     {
-                        _chTankRadioList.Select(sharedTankMode, false);
+                        if (_chTankRadioList.selected != sharedTankMode)
+                        {
+                            _chTankRadioList.Select(sharedTankMode, false);
+                        }
                     }
                     else
                     {
                         for (int m = 0; m < 7; m++)
                         {
                             MachineryRadioButton rb = _chTankRadioList.Get(m);
-                            if (rb != null) rb.SetOn(false, false);
+                            if (rb != null && rb.isOn) rb.SetOn(false, false);
                         }
                     }
                 }
 
                 // Contextual Pitcher Panel (native MachineryRadioList)
-                if (_chPitcherPanel != null) _chPitcherPanel.SetHidden(selPitchers == 0);
+                bool wantPitcherHidden = (selPitchers == 0);
+                if (_chPitcherPanel != null && _chPitcherPanel.isHidden != wantPitcherHidden)
+                {
+                    _chPitcherPanel.SetHidden(wantPitcherHidden);
+                    layoutChanged = true;
+                }
                 if (selPitchers > 0 && _chPitcherRadioList != null)
                 {
                     if (sharedPitcherMode >= 0 && sharedPitcherMode < 3)
                     {
-                        _chPitcherRadioList.Select(sharedPitcherMode, false);
+                        if (_chPitcherRadioList.selected != sharedPitcherMode)
+                        {
+                            _chPitcherRadioList.Select(sharedPitcherMode, false);
+                        }
                     }
                     else
                     {
                         for (int pm = 0; pm < 3; pm++)
                         {
                             MachineryRadioButton rb = _chPitcherRadioList.Get(pm);
-                            if (rb != null) rb.SetOn(false, false);
+                            if (rb != null && rb.isOn) rb.SetOn(false, false);
                         }
                     }
                 }
@@ -7479,40 +7955,63 @@ namespace AllInOneWaterSystem
                 bool allRefillOn = hasSel && refillOnCount == sel.Count;
                 if (_chInspRefillToggle != null)
                 {
-                    _chInspRefillToggle.SetHidden(!hasSel);
-                    _chInspRefillToggle.SetOn(allRefillOn, false);
+                    if (_chInspRefillToggle.isHidden != !hasSel) { _chInspRefillToggle.SetHidden(!hasSel); layoutChanged = true; }
+                    if (_chInspRefillToggle.isOn != allRefillOn) _chInspRefillToggle.SetOn(allRefillOn, false);
                 }
                 if (_chInspSkipUvToggle != null)
                 {
-                    _chInspSkipUvToggle.SetHidden(!hasSel);
-                    _chInspSkipUvToggle.SetDisabled(!anyRefillOn);
-                    _chInspSkipUvToggle.SetOn(anyRefillOn && skipUvCount == refillOnCount, false);
+                    if (_chInspSkipUvToggle.isHidden != !hasSel) { _chInspSkipUvToggle.SetHidden(!hasSel); layoutChanged = true; }
+                    if (_chInspSkipUvToggle.isDisabled != !anyRefillOn) _chInspSkipUvToggle.SetDisabled(!anyRefillOn);
+                    bool wantUvOn = anyRefillOn && skipUvCount == refillOnCount;
+                    if (_chInspSkipUvToggle.isOn != wantUvOn) _chInspSkipUvToggle.SetOn(wantUvOn, false);
                 }
                 if (_chInspSkipFilterToggle != null)
                 {
-                    _chInspSkipFilterToggle.SetHidden(!hasSel);
-                    _chInspSkipFilterToggle.SetDisabled(!anyRefillOn);
-                    _chInspSkipFilterToggle.SetOn(anyRefillOn && skipFilterCount == refillOnCount, false);
+                    if (_chInspSkipFilterToggle.isHidden != !hasSel) { _chInspSkipFilterToggle.SetHidden(!hasSel); layoutChanged = true; }
+                    if (_chInspSkipFilterToggle.isDisabled != !anyRefillOn) _chInspSkipFilterToggle.SetDisabled(!anyRefillOn);
+                    bool wantFlOn = anyRefillOn && skipFilterCount == refillOnCount;
+                    if (_chInspSkipFilterToggle.isOn != wantFlOn) _chInspSkipFilterToggle.SetOn(wantFlOn, false);
                 }
 
                 // Action buttons
                 if (_chInspFillNowBtn != null)
                 {
-                    _chInspFillNowBtn.SetHidden(sel.Count == 0);
+                    bool wantHideFill = (sel.Count == 0);
+                    if (_chInspFillNowBtn.isHidden != wantHideFill) { _chInspFillNowBtn.SetHidden(wantHideFill); layoutChanged = true; }
                 }
                 if (_chInspLocateBtn != null)
                 {
-                    _chInspLocateBtn.SetHidden(sel.Count != 1);
+                    bool wantHideLocate = (sel.Count != 1);
+                    if (_chInspLocateBtn.isHidden != wantHideLocate) { _chInspLocateBtn.SetHidden(wantHideLocate); layoutChanged = true; }
                 }
 
-                if (_faucetContentWindow != null && _faucetContentWindow.childElement == _containerHubTabRoot)
+                if (layoutChanged)
                 {
-                    RelayoutMachineryWindow(_faucetContentWindow);
+                    _needsContainerHubRelayout = false;
+                    TMPro.TextMeshProUGUI t1 = ResolveMachineryTextTmp(_chSelTitleText, ref _chSelTitleTmp);
+                    TMPro.TextMeshProUGUI t2 = ResolveMachineryTextTmp(_chSelSubText, ref _chSelSubTmp);
+                    TMPro.TextMeshProUGUI t3 = ResolveMachineryTextTmp(_chSelDetailText, ref _chSelDetailTmp);
+                    if (t1 != null) t1.text = " ";
+                    if (t2 != null) t2.text = " ";
+                    if (t3 != null) t3.text = " ";
+                    _chSelTitleText.ResizePixels(CONTAINER_INSPECTOR_MIN_WIDTH, 10);
+                    _chSelSubText.ResizePixels(CONTAINER_INSPECTOR_MIN_WIDTH, 10);
+                    _chSelDetailText.ResizePixels(CONTAINER_INSPECTOR_MIN_WIDTH, 10);
+                    _lastSelTitleStr = null;
+                    _lastSelSubStr = null;
+                    _lastSelDetailStr = null;
+
+                    if (_faucetContentWindow != null && _faucetContentWindow.childElement == _containerHubTabRoot)
+                    {
+                        RelayoutMachineryWindow(_faucetContentWindow);
+                    }
+                    else
+                    {
+                        _containerHubTabRoot.Validate();
+                    }
                 }
-                else
-                {
-                    _containerHubTabRoot.Validate();
-                }
+
+                UpdateContainerHubInspectorReadout();
             }
             catch (Exception ex)
             {
@@ -12784,6 +13283,7 @@ namespace AllInOneWaterSystem
         private float _postLoadFastTimer = -1f;
         private float _postLoadSlowTimer = -1f;
         private float _visualRefreshTimer = -1f;
+        private float _containerHubRefreshTimer = -1f;
 
         public void SchedulePostLoadChecks()
         {
@@ -12795,6 +13295,15 @@ namespace AllInOneWaterSystem
         public void ScheduleVisualRefresh(float delaySeconds)
         {
             _visualRefreshTimer = delaySeconds > 0f ? delaySeconds : 0.05f;
+            enabled = true;
+        }
+
+        public void ScheduleContainerHubRefresh(float delaySeconds)
+        {
+            if (ModEntry.ShouldScheduleDebouncedTimerEval(_containerHubRefreshTimer))
+            {
+                _containerHubRefreshTimer = delaySeconds > 0f ? delaySeconds : 0.18f;
+            }
             enabled = true;
         }
 
@@ -12833,6 +13342,16 @@ namespace AllInOneWaterSystem
                 }
             }
 
+            if (_containerHubRefreshTimer > 0f)
+            {
+                _containerHubRefreshTimer -= dt;
+                if (_containerHubRefreshTimer <= 0f)
+                {
+                    _containerHubRefreshTimer = -1f;
+                    ModEntry.ExecutePendingContainerHubRefresh();
+                }
+            }
+
             KeyCode filterKey = ModEntry.FilterHubHotkey;
             KeyCode containerKey = ModEntry.ContainerHubHotkey;
             if (filterKey != KeyCode.None && Input.GetKeyDown(filterKey) && ModEntry.CanAcceptHubHotkeyInput())
@@ -12845,6 +13364,7 @@ namespace AllInOneWaterSystem
             }
 
             if (_postLoadFastTimer <= 0f && _postLoadSlowTimer <= 0f && _visualRefreshTimer <= 0f
+                && _containerHubRefreshTimer <= 0f
                 && filterKey == KeyCode.None && containerKey == KeyCode.None)
             {
                 enabled = false;

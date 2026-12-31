@@ -966,6 +966,28 @@ namespace AllInOneWaterSystemTests
                 false, ModEntry.MayAddItemToGoodFilterGridEval("uv_filter", true, 22, false, 100, true));
             AssertEqual("GoodFilterGrid: rejects 0-durability expendable water_filter during gameplay",
                 false, ModEntry.MayAddItemToGoodFilterGridEval("water_filter", true, 22, false, 0, false));
+
+            // 11. v0.10.1 Container Hub 20-Tank Performance & Zero-Tooltip-Storm Optimizations
+            AssertEqual("ColorCacheQuantize: 1-bit chlorine decay #5CA8B7 == #5CA8B8 (zero 60-Texture2D cache thrash)",
+                ModEntry.QuantizeLiquidColorCacheKey("#5CA8B7"), ModEntry.QuantizeLiquidColorCacheKey("#5CA8B8"));
+            AssertEqual("ColorCacheQuantize: #5CA8B7 -> 5AB",
+                "5AB", ModEntry.QuantizeLiquidColorCacheKey("#5CA8B7"));
+            AssertEqual("ColorCacheQuantize: lowercase without # and 8-digit RGBA supported",
+                "5AB", ModEntry.QuantizeLiquidColorCacheKey("5ca8b7ff"));
+            AssertEqual("ColorCacheQuantize: distinct water tiers produce distinct keys",
+                true, ModEntry.QuantizeLiquidColorCacheKey("#5CA8B7") != ModEntry.QuantizeLiquidColorCacheKey("#A87A4C"));
+            AssertEqual("ColorCacheQuantize: null/short fallback -> DEF",
+                "DEF", ModEntry.QuantizeLiquidColorCacheKey(""));
+            AssertEqual("ClosedPopupSkip: closed tank/bottle popup skips RelayoutMachineryWindow",
+                false, ModEntry.ShouldRelayoutContainerPopupWindowEval(true, false));
+            AssertEqual("ClosedPopupSkip: null popup skips RelayoutMachineryWindow",
+                false, ModEntry.ShouldRelayoutContainerPopupWindowEval(false, true));
+            AssertEqual("ClosedPopupSkip: visible popup relayouts normally",
+                true, ModEntry.ShouldRelayoutContainerPopupWindowEval(true, true));
+            AssertEqual("DebounceCoalesce: idle timer (-1f) arms leading-edge refresh",
+                true, ModEntry.ShouldScheduleDebouncedTimerEval(-1f));
+            AssertEqual("DebounceCoalesce: active timer (0.12f) coalesces without postponing deadline",
+                false, ModEntry.ShouldScheduleDebouncedTimerEval(0.12f));
         }
 
         private static void CollectAllTypes(IEnumerable<TypeDefinition> types, List<TypeDefinition> outList)
@@ -1022,6 +1044,11 @@ namespace AllInOneWaterSystemTests
             bool foundLocateBadTrySelectItem = false;
             bool foundLocateCleanEndSelect = false;
             bool foundNativePanelSetHiddenInHub = false;
+            bool foundTileSetDescriptionInRefreshHub = false;
+            bool foundDebouncedHubSchedule = false;
+            bool foundSyncHubRefreshInIfVisible = false;
+            bool foundInPanelHoverEnter = false;
+            bool foundInPanelHoverExit = false;
 
             for (int tIdx = 0; tIdx < allModTypes.Count; tIdx++)
             {
@@ -1216,6 +1243,31 @@ namespace AllInOneWaterSystemTests
                         {
                             foundNativePanelSetHiddenInHub = true;
                         }
+
+                        if (m.Name == "RefreshContainerHubUI" && opStr.Contains("MachineryButton::SetDescription"))
+                        {
+                            foundTileSetDescriptionInRefreshHub = true;
+                        }
+
+                        if (m.Name == "RefreshContainerHubIfVisible" && opStr.Contains("WaterMaintenanceHost::ScheduleContainerHubRefresh"))
+                        {
+                            foundDebouncedHubSchedule = true;
+                        }
+
+                        if (m.Name == "RefreshContainerHubIfVisible" && opStr.Contains("ModEntry::RefreshContainerHubUI"))
+                        {
+                            foundSyncHubRefreshInIfVisible = true;
+                        }
+
+                        if (m.Name == "WireContainerTilePointerEvents" && opStr.Contains("MultiEventHandler::mouseEnterFunc"))
+                        {
+                            foundInPanelHoverEnter = true;
+                        }
+
+                        if (m.Name == "WireContainerTilePointerEvents" && opStr.Contains("MultiEventHandler::mouseExitFunc"))
+                        {
+                            foundInPanelHoverExit = true;
+                        }
                     }
                 }
             }
@@ -1283,6 +1335,15 @@ namespace AllInOneWaterSystemTests
             AssertTrue("IL: RefreshContainerHubUI uses native MachineryPanel.SetHidden (eliminates transparent hole & floating divider)",
                 foundNativePanelSetHiddenInHub,
                 "Missing MachineryPanel.SetHidden in RefreshContainerHubUI");
+            AssertTrue("IL: RefreshContainerHubUI never sets floating SetDescription tooltips on 5x4 grid tiles (zero 60Hz OverlayHandler storm)",
+                !foundTileSetDescriptionInRefreshHub,
+                "RefreshContainerHubUI still calls MachineryButton.SetDescription");
+            AssertTrue("IL: RefreshContainerHubIfVisible debounces via ScheduleContainerHubRefresh (coalesces 20-tank 1s OnLiquidChanged burst)",
+                foundDebouncedHubSchedule && !foundSyncHubRefreshInIfVisible,
+                "RefreshContainerHubIfVisible must call ScheduleContainerHubRefresh and never synchronously call RefreshContainerHubUI");
+            AssertTrue("IL: WireContainerTilePointerEvents wires mouseEnterFunc & mouseExitFunc for 0ms in-panel hover preview",
+                foundInPanelHoverEnter && foundInPanelHoverExit,
+                "Missing mouseEnterFunc/mouseExitFunc wiring in WireContainerTilePointerEvents");
 
             // 2. Harmony Patch Target & Parameter Name Audit
             int patchClassCount = 0;
